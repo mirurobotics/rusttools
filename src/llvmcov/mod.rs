@@ -54,11 +54,11 @@ fn find_covgate_files(src: &Path) -> Vec<PathBuf> {
 
 fn read_threshold(covgate_file: &Path) -> Result<Threshold, String> {
     let content = std::fs::read_to_string(covgate_file)
-        .map_err(|e| format!("could not read {}: {e}", covgate_file.display()))?;
+        .map_err(|error| format!("could not read {}: {error}", covgate_file.display()))?;
     let first_line = content.lines().next().unwrap_or_default().trim();
     let minimum = first_line
         .parse::<f64>()
-        .map_err(|e| format!("could not parse {}: {e}", covgate_file.display()))?;
+        .map_err(|error| format!("could not parse {}: {error}", covgate_file.display()))?;
     if !(0.0..=100.0).contains(&minimum) {
         return Err(format!(
             "{} must be between 0 and 100",
@@ -78,7 +78,7 @@ fn run_llvm_cov(root: &Path) -> Result<Vec<FileCoverage>, String> {
         .current_dir(root)
         .stderr(Stdio::inherit())
         .output()
-        .map_err(|e| format!("could not run cargo llvm-cov: {e}"))?;
+        .map_err(|error| format!("could not run cargo llvm-cov: {error}"))?;
     if !output.status.success() {
         return Err(format!("cargo llvm-cov failed ({})", output.status));
     }
@@ -87,7 +87,7 @@ fn run_llvm_cov(root: &Path) -> Result<Vec<FileCoverage>, String> {
 
 fn parse_report(json: &[u8]) -> Result<Vec<FileCoverage>, String> {
     let report: Report = serde_json::from_slice(json)
-        .map_err(|e| format!("could not parse cargo llvm-cov output: {e}"))?;
+        .map_err(|error| format!("could not parse cargo llvm-cov output: {error}"))?;
     report
         .data
         .into_iter()
@@ -128,8 +128,8 @@ fn coverage_under(dir: &Path, files: &[FileCoverage]) -> Option<f64> {
     if regions.is_empty() {
         return None;
     }
-    let count: u64 = regions.iter().map(|r| r.count).sum();
-    let covered: u64 = regions.iter().map(|r| r.covered).sum();
+    let count: u64 = regions.iter().map(|region| region.count).sum();
+    let covered: u64 = regions.iter().map(|region| region.covered).sum();
     if count == 0 {
         return Some(0.0);
     }
@@ -138,7 +138,7 @@ fn coverage_under(dir: &Path, files: &[FileCoverage]) -> Option<f64> {
 
 pub fn write_threshold(covgate_file: &Path, minimum: f64) -> Result<(), String> {
     std::fs::write(covgate_file, format!("{minimum}\n"))
-        .map_err(|e| format!("could not write {}: {e}", covgate_file.display()))
+        .map_err(|error| format!("could not write {}: {error}", covgate_file.display()))
 }
 
 #[derive(Deserialize)]

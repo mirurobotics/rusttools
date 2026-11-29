@@ -4,12 +4,12 @@ mod literals;
 // internal crates
 use crate::rules::{funclen::*, Limits};
 
-fn src_fn(n: usize) -> String {
-    format!("fn sample() {{\n{}}}\n", body(n))
+fn src_fn(count: usize) -> String {
+    format!("fn sample() {{\n{}}}\n", body(count))
 }
 
-fn body(n: usize) -> String {
-    "    let x = 1;\n".repeat(n)
+fn body(count: usize) -> String {
+    "    let x = 1;\n".repeat(count)
 }
 
 fn check(source: &str, max_lines: usize) -> Vec<Diagnostic> {

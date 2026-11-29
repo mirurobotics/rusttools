@@ -35,15 +35,15 @@ struct NestVisitor<'a> {
 
 impl<'ast> Visit<'ast> for NestVisitor<'_> {
     fn visit_item(&mut self, node: &'ast syn::Item) {
-        self.visit_at_depth_zero(|v| syn::visit::visit_item(v, node));
+        self.visit_at_depth_zero(|visitor| syn::visit::visit_item(visitor, node));
     }
 
     fn visit_expr_closure(&mut self, node: &'ast syn::ExprClosure) {
-        self.visit_at_depth_zero(|v| syn::visit::visit_expr_closure(v, node));
+        self.visit_at_depth_zero(|visitor| syn::visit::visit_expr_closure(visitor, node));
     }
 
     fn visit_expr_async(&mut self, node: &'ast syn::ExprAsync) {
-        self.visit_at_depth_zero(|v| syn::visit::visit_expr_async(v, node));
+        self.visit_at_depth_zero(|visitor| syn::visit::visit_expr_async(visitor, node));
     }
 
     fn visit_expr_if(&mut self, node: &'ast syn::ExprIf) {

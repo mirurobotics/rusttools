@@ -18,7 +18,7 @@ fn exactly_at_limit_no_violation() {
 fn over_limit_reports_violation_on_line_one() {
     let violations: Vec<_> = check(&code(4), 3)
         .into_iter()
-        .map(|d| (d.file, d.line, d.kind, d.message))
+        .map(|diag| (diag.file, diag.line, diag.kind, diag.message))
         .collect();
     let expected = (
         PathBuf::from("src/lib.rs"),
@@ -84,8 +84,8 @@ fn threshold_zero_disables() {
     assert!(check(&code(100), 0).is_empty());
 }
 
-fn code(n: usize) -> String {
-    "const _: u8 = 0;\n".repeat(n)
+fn code(count: usize) -> String {
+    "const _: u8 = 0;\n".repeat(count)
 }
 
 fn check(source: &str, max_lines: usize) -> Vec<Diagnostic> {

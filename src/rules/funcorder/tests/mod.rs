@@ -9,11 +9,11 @@ use std::path::Path;
 use crate::rules::{funcorder::*, Limits};
 
 fn lines(source: &str) -> Vec<usize> {
-    check(source).into_iter().map(|d| d.line).collect()
+    check(source).into_iter().map(|diag| diag.line).collect()
 }
 
 fn messages(source: &str) -> Vec<String> {
-    check(source).into_iter().map(|d| d.message).collect()
+    check(source).into_iter().map(|diag| diag.message).collect()
 }
 
 fn check(source: &str) -> Vec<Diagnostic> {

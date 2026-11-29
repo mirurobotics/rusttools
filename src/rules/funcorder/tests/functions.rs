@@ -15,7 +15,7 @@ fn run() {
 ";
     let violations: Vec<_> = check(source)
         .into_iter()
-        .map(|d| (d.file, d.line, d.kind, d.message))
+        .map(|diag| (diag.file, diag.line, diag.kind, diag.message))
         .collect();
     let expected = (
         PathBuf::from("src/lib.rs"),
