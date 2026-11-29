@@ -2,7 +2,7 @@
 use std::io::Write;
 
 // internal crates
-use crate::llvmcov::{write_threshold, ModuleCoverage, Threshold};
+use crate::llvmcov::{write_threshold, ModuleCoverage};
 
 pub fn run(modules: &[ModuleCoverage], stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
     let _ = writeln!(stdout, "\nUpdating .covgate files (ratchet up only)...\n");
@@ -13,7 +13,7 @@ pub fn run(modules: &[ModuleCoverage], stdout: &mut impl Write, stderr: &mut imp
             let _ = writeln!(stderr, "error: {error}");
             return 1;
         }
-        if matches!(outcome, Outcome::Raised { .. }) {
+        if matches!(outcome, Outcome::New { .. } | Outcome::Raised { .. }) {
             updated += 1;
         }
         write_outcome(stdout, &module.name, &outcome);
@@ -25,10 +25,10 @@ pub fn run(modules: &[ModuleCoverage], stdout: &mut impl Write, stderr: &mut imp
 }
 
 fn outcome_of(module: &ModuleCoverage) -> Outcome {
-    let Threshold::Min(minimum) = module.threshold else {
-        return Outcome::Skipped;
+    let actual = module.coverage;
+    let Some(minimum) = module.threshold else {
+        return Outcome::New { actual };
     };
-    let actual = module.coverage.unwrap_or(0.0);
     if actual > minimum {
         return Outcome::Raised {
             from: minimum,
@@ -39,15 +39,17 @@ fn outcome_of(module: &ModuleCoverage) -> Outcome {
 }
 
 fn save_outcome(module: &ModuleCoverage, outcome: &Outcome) -> Result<(), String> {
-    let Outcome::Raised { to, .. } = outcome else {
-        return Ok(());
+    let minimum = match outcome {
+        Outcome::New { actual } => *actual,
+        Outcome::Raised { to, .. } => *to,
+        Outcome::Kept { .. } => return Ok(()),
     };
-    write_threshold(&module.covgate_file, *to)
+    write_threshold(&module.covgate_file, minimum)
 }
 
 fn write_outcome(stdout: &mut impl Write, name: &str, outcome: &Outcome) {
     let _ = match outcome {
-        Outcome::Skipped => writeln!(stdout, "⏭️  {name}: skipped (threshold: 0)"),
+        Outcome::New { actual } => writeln!(stdout, "🆕 {name}: {actual}%"),
         Outcome::Raised { from, to } => writeln!(stdout, "⬆️  {name}: {from}% → {to}%"),
         Outcome::Kept { actual, minimum } => {
             writeln!(stdout, "─  {name}: {actual}% (threshold: {minimum}%)")
@@ -56,7 +58,7 @@ fn write_outcome(stdout: &mut impl Write, name: &str, outcome: &Outcome) {
 }
 
 enum Outcome {
-    Skipped,
+    New { actual: f64 },
     Raised { from: f64, to: f64 },
     Kept { actual: f64, minimum: f64 },
 }
