@@ -224,7 +224,7 @@ mod tests {
     }
 
     #[test]
-    fn resolve_absolute_path_rejects_too_many_super_segments() {
+    fn resolve_absolute_path_rejects_too_many_supers() {
         let ctx = FileContext {
             module_path: vec!["http".to_string()],
             is_test_path: false,

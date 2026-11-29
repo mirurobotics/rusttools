@@ -221,7 +221,7 @@ fn run_todoissue_check_skips_assert_paths() {
 }
 
 #[test]
-fn run_check_mode_ignores_reexport_shell_after_allow_marker() {
+fn run_check_mode_allows_marked_reexport_shell() {
     let dir = tempdir().unwrap();
     let module_dir = dir.path().join("src/services/deployment");
     fs::create_dir_all(&module_dir).unwrap();

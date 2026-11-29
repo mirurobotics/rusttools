@@ -73,7 +73,7 @@ fn run_check_mode_reports_violations() {
 }
 
 #[test]
-fn run_check_mode_reports_multi_anchor_internal_imports() {
+fn run_check_mode_reports_multi_anchor_imports() {
     let dir = tempdir().unwrap();
     let config_path = dir.path().join(".lint-imports.toml");
     fs::write(&config_path, "internal_crates = []\n").unwrap();

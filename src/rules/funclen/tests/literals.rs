@@ -16,7 +16,7 @@ fn sample() {
 }
 
 #[test]
-fn multi_line_array_and_vec_literals_count_as_one_line() {
+fn array_and_vec_literals_count_as_one_line() {
     let src = "\
 fn sample() {
     let xs = [
@@ -37,7 +37,7 @@ fn sample() {
 }
 
 #[test]
-fn repeat_literals_collapse_and_other_macros_count_every_line() {
+fn repeat_literals_collapse_but_other_macros_do_not() {
     let src = "\
 fn sample() {
     let zs = vec![
@@ -126,7 +126,7 @@ fn literal_inside_non_collapsing_vec_collapses() {
 }
 
 #[test]
-fn code_inside_literal_on_its_closing_line_not_counted() {
+fn code_on_literal_closing_line_not_counted() {
     let src = "fn sample() {\n    let xs = [\n        1,\n        2];\n}\n";
     assert_eq!(count_lines(src), 1);
 }
@@ -172,7 +172,7 @@ fn sample() {
 }
 
 #[test]
-fn method_or_let_after_literal_on_closing_line_counted() {
+fn method_or_let_on_literal_closing_line_counted() {
     let method = "fn sample() {\n    let s = S {\n        a: 1,\n    }.build();\n}\n";
     let binding = "fn sample() {\n    let x = S {\n        a: 1,\n    }; let y;\n}\n";
     assert_eq!((count_lines(method), count_lines(binding)), (2, 2));

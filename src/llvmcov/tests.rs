@@ -44,7 +44,7 @@ fn measure_fails_without_covgate_files() {
 }
 
 #[test]
-fn measure_fails_on_invalid_threshold_before_running_tests() {
+fn measure_fails_on_invalid_threshold_before_tests() {
     let root = tempdir().unwrap();
     write_covgate(&root.path().join("src/app"), "abc\n");
 

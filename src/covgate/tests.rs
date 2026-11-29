@@ -48,7 +48,7 @@ fn run_skips_module_with_zero_threshold() {
 }
 
 #[test]
-fn run_warns_without_failing_when_module_has_no_coverage_data() {
+fn run_warns_without_failing_on_missing_coverage() {
     let (exit_code, stdout) = check(&[module(Threshold::Min(90.0), None)]);
 
     assert_eq!(0, exit_code);
