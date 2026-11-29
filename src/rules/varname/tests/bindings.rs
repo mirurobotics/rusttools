@@ -66,6 +66,7 @@ fn statics_reported_with_their_initializers() {
     let source = "\
 static ST: u8 = 0;
 static CALL: fn(u8) -> u8 = |cv| cv;
+static DB: u8 = 0;
 ";
     assert_eq!(lines(source), vec![1, 2]);
 }

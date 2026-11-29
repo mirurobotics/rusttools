@@ -37,8 +37,10 @@ fn test_case_name_allowed_only_in_test_files() {
     let source = "fn run() {\n    let tc = 1;\n}\n";
     let in_tests_rs = check_file(Path::new("src/checker/tests.rs"), source);
     let in_tests_dir = check_file(Path::new("src/rules/funclen/tests/literals.rs"), source);
+    let under_tests_ancestor = check_file(Path::new("/srv/tests/repo/src/lib.rs"), source);
     assert!(in_tests_rs.is_empty());
     assert!(in_tests_dir.is_empty());
+    assert_eq!(under_tests_ancestor.len(), 1);
     assert_eq!(lines(source), vec![2]);
 }
 
@@ -53,11 +55,14 @@ impl Display for Point {
 
 fn write(
     f: Formatter,
+    fm: &mut Formatter,
     fo: &Other,
     tu: (u8, u8),
 ) {}
+
+fn other(f: u8) {}
 ";
-    assert_eq!(lines(source), vec![9, 10]);
+    assert_eq!(lines(source), vec![10, 11, 14]);
 }
 
 #[test]

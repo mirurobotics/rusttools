@@ -1,4 +1,5 @@
 // standard crates
+use std::ffi::OsStr;
 use std::path::Path;
 
 // internal crates
@@ -83,14 +84,17 @@ impl NameVisitor<'_> {
     fn is_allowed(&self, name: &str) -> bool {
         name.chars().count() >= MIN_CHARS
             || name.starts_with('_')
-            || ALLOWED_NAMES.contains(&name)
+            || ALLOWED_NAMES.contains(&name.to_lowercase().as_str())
             || (self.is_test_file && name == "tc")
     }
 }
 
 fn is_test_file(path: &Path) -> bool {
-    path.iter()
-        .any(|part| part == "tests" || part == "tests.rs")
+    let parts: Vec<&OsStr> = path.iter().collect();
+    let root = parts.iter().rposition(|&part| part == "src").unwrap_or(0);
+    parts[root..]
+        .iter()
+        .any(|&part| part == "tests" || part == "tests.rs")
 }
 
 fn is_constant_pattern(node: &syn::PatIdent) -> bool {
