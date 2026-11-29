@@ -35,7 +35,7 @@ fn main() {}
 ";
     let diags = check_content(content);
     assert!(
-        diags.iter().any(|d| d.kind == "wrong-group-order"),
+        diags.iter().any(|diag| diag.kind == "wrong-group-order"),
         "expected wrong-group-order diagnostic, got: {diags:?}"
     );
 }
@@ -51,7 +51,7 @@ fn main() {}
     let diags = check_content(content);
     let missing: Vec<_> = diags
         .iter()
-        .filter(|d| d.kind == "missing-header")
+        .filter(|diag| diag.kind == "missing-header")
         .collect();
     assert!(
         missing.len() >= 2,
@@ -69,7 +69,7 @@ fn main() {}
 ";
     let diags = check_content(content);
     assert!(
-        diags.iter().any(|d| d.kind == "wrong-header"),
+        diags.iter().any(|diag| diag.kind == "wrong-header"),
         "expected wrong-header diagnostic, got: {diags:?}"
     );
 }
@@ -87,7 +87,7 @@ fn main() {}
     let diags = check_content(content);
     let missing: Vec<_> = diags
         .iter()
-        .filter(|d| d.kind == "missing-header")
+        .filter(|diag| diag.kind == "missing-header")
         .collect();
     assert!(
         missing.is_empty(),
@@ -105,7 +105,7 @@ fn main() {}
 ";
     let diags = check_content(content);
     assert!(
-        diags.iter().any(|d| d.kind == "missing-header"),
+        diags.iter().any(|diag| diag.kind == "missing-header"),
         "expected missing-header for internal imports, got: {diags:?}"
     );
 }

@@ -80,8 +80,8 @@ fn unlinked_markers(group: &[Comment]) -> Vec<(usize, &'static str)> {
     unlinked
 }
 
-fn is_bullet_or_space(c: char) -> bool {
-    matches!(c, '*' | '-') || c.is_whitespace()
+fn is_bullet_or_space(character: char) -> bool {
+    matches!(character, '*' | '-') || character.is_whitespace()
 }
 
 fn todo_marker(text: &str) -> Option<&'static str> {
@@ -94,7 +94,7 @@ fn is_marker_end(suffix: &str) -> bool {
     suffix
         .chars()
         .next()
-        .is_none_or(|c| matches!(c, ':' | '(') || c.is_whitespace())
+        .is_none_or(|character| matches!(character, ':' | '(') || character.is_whitespace())
 }
 
 fn has_link(text: &str) -> bool {
@@ -109,13 +109,15 @@ fn has_host(after_http: &str) -> bool {
     let Some(host) = after_scheme.strip_prefix("://") else {
         return false;
     };
-    let end = host.find(|c: char| !is_host_char(c)).unwrap_or(host.len());
+    let end = host
+        .find(|character: char| !is_host_char(character))
+        .unwrap_or(host.len());
     let mut labels = host[..end].split('.').map(str::is_empty);
     labels.next() == Some(false) && labels.next() == Some(false)
 }
 
-fn is_host_char(c: char) -> bool {
-    c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.')
+fn is_host_char(character: char) -> bool {
+    character.is_ascii_alphanumeric() || matches!(character, '_' | '-' | '.')
 }
 
 #[cfg(test)]

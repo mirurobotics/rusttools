@@ -30,8 +30,10 @@ pub fn check(
     let mut diagnostics = Vec::new();
 
     // Classify all use statements
-    let classified: Vec<(ImportGroup, &crate::parser::UseStatement)> =
-        uses.iter().map(|u| (classifier.classify(u), *u)).collect();
+    let classified: Vec<(ImportGroup, &crate::parser::UseStatement)> = uses
+        .iter()
+        .map(|stmt| (classifier.classify(stmt), *stmt))
+        .collect();
 
     // Build what the "ideal" block looks like and compare
     // 1. Check group ordering: no group should appear after a later group
@@ -86,11 +88,11 @@ fn check_headers(
     // Determine which groups are present
     let mut groups_present = Vec::new();
     let mut seen = [false; 3];
-    for (g, _) in classified {
-        let idx = *g as usize;
+    for (group, _) in classified {
+        let idx = *group as usize;
         if !seen[idx] {
             seen[idx] = true;
-            groups_present.push(*g);
+            groups_present.push(*group);
         }
     }
     groups_present.sort();
@@ -105,7 +107,10 @@ fn check_headers(
         };
 
         // Find the first use statement in this group
-        let first_stmt = classified.iter().find(|(g, _)| g == group).map(|(_, s)| *s);
+        let first_stmt = classified
+            .iter()
+            .find(|(stmt_group, _)| stmt_group == group)
+            .map(|(_, stmt)| *stmt);
 
         let Some(first) = first_stmt else {
             continue;
@@ -165,11 +170,11 @@ fn header_match(trimmed: &str, expected_label: &str) -> HeaderMatch {
 
 /// Check if a comment looks like a group header.
 fn is_group_header(text: &str) -> bool {
-    let t = text.trim().to_lowercase();
-    t.starts_with("// standard")
-        || t.starts_with("// internal")
-        || t.starts_with("// external")
-        || t.starts_with("// std")
+    let lowered = text.trim().to_lowercase();
+    lowered.starts_with("// standard")
+        || lowered.starts_with("// internal")
+        || lowered.starts_with("// external")
+        || lowered.starts_with("// std")
 }
 
 #[cfg(test)]

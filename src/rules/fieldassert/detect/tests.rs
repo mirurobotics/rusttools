@@ -20,8 +20,8 @@ fn test_example() {
     assert_eq!(req.url, "http://mock/deployments");
 }
 "#;
-    let f = write_temp_file(src);
-    let violations = check_file(f.path(), src, 4);
+    let file = write_temp_file(src);
+    let violations = check_file(file.path(), src, 4);
     assert_eq!(violations.len(), 1);
     assert_eq!(
         violations[0].message,
@@ -41,8 +41,8 @@ fn test_example() {
     assert_eq!(req.path, "/deployments");
 }
 "#;
-    let f = write_temp_file(src);
-    let violations = check_file(f.path(), src, 4);
+    let file = write_temp_file(src);
+    let violations = check_file(file.path(), src, 4);
     assert!(violations.is_empty());
 }
 
@@ -57,8 +57,8 @@ fn test_example() {
     assert_eq!(resp.body, "ok");
 }
 "#;
-    let f = write_temp_file(src);
-    let violations = check_file(f.path(), src, 4);
+    let file = write_temp_file(src);
+    let violations = check_file(file.path(), src, 4);
     assert!(violations.is_empty());
 }
 
@@ -76,8 +76,8 @@ fn test_example() {
     assert_eq!(req.body, "{}");
 }
 "#;
-    let f = write_temp_file(src);
-    let violations = check_file(f.path(), src, 4);
+    let file = write_temp_file(src);
+    let violations = check_file(file.path(), src, 4);
     assert!(violations.is_empty());
 }
 
@@ -92,8 +92,8 @@ fn helper() {
     assert_eq!(req.body, "{}");
 }
 "#;
-    let f = write_temp_file(src);
-    let violations = check_file(f.path(), src, 4);
+    let file = write_temp_file(src);
+    let violations = check_file(file.path(), src, 4);
     assert!(violations.is_empty());
 }
 
@@ -109,8 +109,8 @@ async fn test_async_example() {
     assert_eq!(req.url, "http://mock/deployments");
 }
 "#;
-    let f = write_temp_file(src);
-    let violations = check_file(f.path(), src, 4);
+    let file = write_temp_file(src);
+    let violations = check_file(file.path(), src, 4);
     assert_eq!(violations.len(), 1);
     assert!(violations[0].message.contains("`req`"));
 }
@@ -128,8 +128,8 @@ mod tests {
     }
 }
 "#;
-    let f = write_temp_file(src);
-    let violations = check_file(f.path(), src, 4);
+    let file = write_temp_file(src);
+    let violations = check_file(file.path(), src, 4);
     assert_eq!(violations.len(), 1);
     assert_eq!(violations[0].line, 5);
 }
@@ -143,8 +143,8 @@ fn test_example() {
     assert_eq!(req.method, Method::GET);
 }
 "#;
-    let f = write_temp_file(src);
-    let violations = check_file(f.path(), src, 2);
+    let file = write_temp_file(src);
+    let violations = check_file(file.path(), src, 2);
     assert_eq!(violations.len(), 1);
     assert!(violations[0].message.starts_with("2 assert_eq!"));
 }
@@ -200,10 +200,10 @@ fn test_parse_first_arg_with_nested_comma() {
 }
 
 fn write_temp_file(content: &str) -> NamedTempFile {
-    let mut f = NamedTempFile::new().unwrap();
-    f.write_all(content.as_bytes()).unwrap();
-    f.flush().unwrap();
-    f
+    let mut file = NamedTempFile::new().unwrap();
+    file.write_all(content.as_bytes()).unwrap();
+    file.flush().unwrap();
+    file
 }
 
 fn check_file(path: &Path, source: &str, threshold: usize) -> Vec<Diagnostic> {

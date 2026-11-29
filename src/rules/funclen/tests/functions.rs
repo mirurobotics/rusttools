@@ -43,7 +43,7 @@ fn closure_over_limit_reported_without_name() {
     let violations = check(&src, 3);
     let closure = violations
         .iter()
-        .find(|v| v.message.starts_with("closure"))
+        .find(|violation| violation.message.starts_with("closure"))
         .expect("closure violation");
     assert_eq!(closure.message, "closure is 4 lines (limit 3)");
     assert_eq!(closure.line, 2);

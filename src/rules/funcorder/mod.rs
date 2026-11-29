@@ -82,8 +82,8 @@ fn methods(item: &syn::ItemImpl) -> Vec<Function> {
     methods
 }
 
-fn type_name(ty: &syn::Type) -> Option<String> {
-    let syn::Type::Path(syn::TypePath { path, .. }) = ty else {
+fn type_name(self_ty: &syn::Type) -> Option<String> {
+    let syn::Type::Path(syn::TypePath { path, .. }) = self_ty else {
         return None;
     };
     path.segments.last().map(|last| last.ident.to_string())
@@ -136,16 +136,16 @@ impl<'ast> Visit<'ast> for References<'_> {
 
     fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
         self.visit_expr(&node.expr);
-        self.scoped(|v| {
-            v.visit_pat(&node.pat);
-            v.visit_block(&node.body);
+        self.scoped(|visitor| {
+            visitor.visit_pat(&node.pat);
+            visitor.visit_block(&node.body);
         });
     }
 
     fn visit_expr_if(&mut self, node: &'ast syn::ExprIf) {
-        self.scoped(|v| {
-            v.visit_expr(&node.cond);
-            v.visit_block(&node.then_branch);
+        self.scoped(|visitor| {
+            visitor.visit_expr(&node.cond);
+            visitor.visit_block(&node.then_branch);
         });
         if let Some((_, else_branch)) = &node.else_branch {
             self.visit_expr(else_branch);
@@ -153,19 +153,19 @@ impl<'ast> Visit<'ast> for References<'_> {
     }
 
     fn visit_expr_while(&mut self, node: &'ast syn::ExprWhile) {
-        self.scoped(|v| syn::visit::visit_expr_while(v, node));
+        self.scoped(|visitor| syn::visit::visit_expr_while(visitor, node));
     }
 
     fn visit_arm(&mut self, node: &'ast syn::Arm) {
-        self.scoped(|v| syn::visit::visit_arm(v, node));
+        self.scoped(|visitor| syn::visit::visit_arm(visitor, node));
     }
 
     fn visit_expr_closure(&mut self, node: &'ast syn::ExprClosure) {
-        self.scoped(|v| syn::visit::visit_expr_closure(v, node));
+        self.scoped(|visitor| syn::visit::visit_expr_closure(visitor, node));
     }
 
     fn visit_block(&mut self, node: &'ast syn::Block) {
-        self.scoped(|v| syn::visit::visit_block(v, node));
+        self.scoped(|visitor| syn::visit::visit_block(visitor, node));
     }
 
     fn visit_pat_ident(&mut self, node: &'ast syn::PatIdent) {
@@ -244,8 +244,8 @@ impl<'a> Graph<'a> {
             .max_by_key(|caller| caller.line)
     }
 
-    fn reaches(&self, from: &str, to: &str, seen: &mut HashSet<&'a str>) -> bool {
-        if from == to {
+    fn reaches(&self, from: &str, target: &str, seen: &mut HashSet<&'a str>) -> bool {
+        if from == target {
             return true;
         }
         let Some((&name, functions)) = self.index.get_key_value(from) else {
@@ -255,7 +255,7 @@ impl<'a> Graph<'a> {
             return false;
         }
         let mut callees = functions.iter().flat_map(|function| &function.callees);
-        callees.any(|next| self.reaches(next, to, seen))
+        callees.any(|next| self.reaches(next, target, seen))
     }
 }
 

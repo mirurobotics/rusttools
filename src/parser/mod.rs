@@ -46,7 +46,7 @@ impl ImportBlock {
         self.items
             .iter()
             .filter_map(|item| match item {
-                ImportBlockItem::Use(u) => Some(u),
+                ImportBlockItem::Use(stmt) => Some(stmt),
                 _ => None,
             })
             .collect()
@@ -165,15 +165,15 @@ fn parse_use_statement(
     let mut i = start;
 
     loop {
-        let l = lines[i];
-        text.push_str(l);
+        let line = lines[i];
+        text.push_str(line);
         text.push('\n');
 
-        brace_depth += brace_delta(l);
+        brace_depth += brace_delta(line);
         i += 1;
 
         // Statement ends when we hit a semicolon and brace depth is 0
-        if l.trim().ends_with(';') && brace_depth <= 0 {
+        if line.trim().ends_with(';') && brace_depth <= 0 {
             break;
         }
         if i >= lines.len() {
@@ -194,7 +194,7 @@ fn parse_use_statement(
 
 fn brace_delta(line: &str) -> i32 {
     line.chars()
-        .map(|ch| match ch {
+        .map(|character| match character {
             '{' => 1,
             '}' => -1,
             _ => 0,
@@ -234,23 +234,23 @@ fn is_allow_marker(trimmed: &str) -> bool {
 
 /// Check if a comment line looks like a group header.
 fn is_group_header_comment(trimmed: &str) -> bool {
-    let t = trimmed.to_lowercase();
-    t.starts_with("// standard")
-        || t.starts_with("// internal")
-        || t.starts_with("// external")
-        || t.starts_with("// std ")
+    let lowered = trimmed.to_lowercase();
+    lowered.starts_with("// standard")
+        || lowered.starts_with("// internal")
+        || lowered.starts_with("// external")
+        || lowered.starts_with("// std ")
 }
 
 /// Look ahead from position `start` to see if #[attr] lines lead to a use statement.
 fn attrs_lead_to_use(lines: &[&str], start: usize) -> bool {
-    let mut j = start;
-    while j < lines.len() {
-        let t = lines[j].trim();
-        if t.starts_with("#[") {
-            j += 1;
+    let mut index = start;
+    while index < lines.len() {
+        let trimmed = lines[index].trim();
+        if trimmed.starts_with("#[") {
+            index += 1;
             continue;
         }
-        return t.starts_with("use ") || t.starts_with("pub use ");
+        return trimmed.starts_with("use ") || trimmed.starts_with("pub use ");
     }
     false
 }

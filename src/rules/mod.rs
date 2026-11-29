@@ -97,10 +97,10 @@ pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Di
 }
 
 pub fn is_allowed_on_line_or_previous(lines: &[&str], line_number: usize, rule: &str) -> bool {
-    let has_marker = |n: usize| {
-        n >= 1
+    let has_marker = |candidate_line: usize| {
+        candidate_line >= 1
             && lines
-                .get(n - 1)
+                .get(candidate_line - 1)
                 .is_some_and(|text| has_allow_marker(text, rule))
     };
     has_marker(line_number) || has_marker(line_number.saturating_sub(1))
@@ -154,7 +154,10 @@ mod tests {
 
         let diagnostics = check_files(&[b.clone(), a.clone()], &[late, early], &limits);
 
-        let order: Vec<_> = diagnostics.into_iter().map(|d| (d.file, d.line)).collect();
+        let order: Vec<_> = diagnostics
+            .into_iter()
+            .map(|diag| (diag.file, diag.line))
+            .collect();
         assert_eq!(order, vec![(a.clone(), 2), (a, 9), (b.clone(), 2), (b, 9)]);
     }
 
