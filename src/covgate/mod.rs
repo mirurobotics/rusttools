@@ -53,7 +53,9 @@ fn parse_percent(raw: &str) -> Result<f64, String> {
         .parse::<f64>()
         .map_err(|error| format!("expected a number, got {raw:?}: {error}"))?;
     if !(0.0..=100.0).contains(&percent) {
-        return Err(format!("expected a percent between 0 and 100, got {percent}"));
+        return Err(format!(
+            "expected a percent between 0 and 100, got {percent}"
+        ));
     }
     Ok(percent)
 }
@@ -130,14 +132,20 @@ fn write_status(stdout: &mut impl Write, name: &str, status: &Status) {
 }
 
 enum Status {
-    Below { actual: f64, minimum: f64 },
+    Below {
+        actual: f64,
+        minimum: f64,
+    },
     Loose {
         actual: f64,
         minimum: f64,
         gap: f64,
         at_least: f64,
     },
-    Meets { actual: f64, minimum: f64 },
+    Meets {
+        actual: f64,
+        minimum: f64,
+    },
 }
 
 #[cfg(test)]
