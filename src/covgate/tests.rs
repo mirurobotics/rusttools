@@ -58,10 +58,6 @@ fn run_defaults_minimum_without_covgate() {
 }
 
 #[test]
-<<<<<<< HEAD
-fn run_warns_without_failing_on_missing_coverage() {
-    let (exit_code, stdout) = check(&[module(Threshold::Min(90.0), None)]);
-=======
 fn run_applies_custom_default() {
     let opts = CovgateOptions {
         default_threshold: 70.0,
@@ -70,7 +66,6 @@ fn run_applies_custom_default() {
     let cases = [("at default", 70.0, 0), ("below default", 69.99, 1)];
     for (name, coverage, expected) in cases {
         let line = format!("app: {coverage}% (requires 70%)");
->>>>>>> origin/main
 
         let (exit_code, stdout) = check(&[module(None, coverage)], &opts);
 
