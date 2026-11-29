@@ -126,7 +126,7 @@ fn literal_inside_non_collapsing_vec_collapses() {
 }
 
 #[test]
-fn code_on_literal_closing_line_not_counted() {
+fn code_inside_literal_closing_line_not_counted() {
     let src = "fn sample() {\n    let xs = [\n        1,\n        2];\n}\n";
     assert_eq!(count_lines(src), 1);
 }
