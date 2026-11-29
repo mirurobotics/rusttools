@@ -102,19 +102,32 @@ fn run_fails_module_with_loose_minimum() {
 }
 
 #[test]
+fn run_suggests_minimum_within_tolerance() {
+    let opts = CovgateOptions {
+        tightness_tolerance: 0.495,
+        ..CovgateOptions::default()
+    };
+
+    let (_, stdout) = check(&[module(Some(80.0), 90.07)], &opts);
+
+    assert!(stdout.contains("update .covgate to >= 89.58)"));
+}
+
+#[test]
 fn run_allows_gap_up_to_tolerance() {
     let cases = [
-        ("at tolerance", 90.5, 0.5, 0),
-        ("over tolerance", 90.51, 0.5, 1),
-        ("custom tolerance", 92.0, 2.0, 0),
+        ("at tolerance", 90.0, 90.5, 0.5, 0),
+        ("at tolerance with float noise", 15.51, 16.01, 0.5, 0),
+        ("over tolerance", 90.0, 90.51, 0.5, 1),
+        ("custom tolerance", 90.0, 92.0, 2.0, 0),
     ];
-    for (name, coverage, tolerance, expected) in cases {
+    for (name, minimum, coverage, tolerance, expected) in cases {
         let opts = CovgateOptions {
             tightness_tolerance: tolerance,
             ..CovgateOptions::default()
         };
 
-        let (exit_code, _) = check(&[module(Some(90.0), coverage)], &opts);
+        let (exit_code, _) = check(&[module(Some(minimum), coverage)], &opts);
 
         assert_eq!(expected, exit_code, "{name}");
     }

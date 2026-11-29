@@ -95,7 +95,7 @@ fn status_of(module: &ModuleCoverage, opts: &CovgateOptions) -> Status {
     let gap = round_to_hundredths(actual - minimum);
     let checks_tightness = module.threshold.is_some() && opts.tightness;
     if checks_tightness && gap > opts.tightness_tolerance {
-        let at_least = round_to_hundredths(actual - opts.tightness_tolerance);
+        let at_least = tight_minimum(actual, opts.tightness_tolerance);
         return Status::Loose {
             actual,
             minimum,
@@ -104,6 +104,14 @@ fn status_of(module: &ModuleCoverage, opts: &CovgateOptions) -> Status {
         };
     }
     Status::Meets { actual, minimum }
+}
+
+fn tight_minimum(actual: f64, tolerance: f64) -> f64 {
+    let nearest = round_to_hundredths(actual - tolerance);
+    if round_to_hundredths(actual - nearest) > tolerance {
+        return round_to_hundredths(nearest + 0.01);
+    }
+    nearest
 }
 
 fn round_to_hundredths(percent: f64) -> f64 {
