@@ -4,6 +4,7 @@ mod funclen;
 mod funcorder;
 mod nestdepth;
 mod todoissue;
+mod varname;
 
 // standard crates
 use std::path::{Path, PathBuf};
@@ -73,6 +74,7 @@ pub const PATH_RULES: &[Rule] = &[
     nestdepth::check,
     todoissue::check,
     funcorder::check,
+    varname::check,
 ];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {

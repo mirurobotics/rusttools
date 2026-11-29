@@ -4,3 +4,4 @@ mod funcorder;
 mod imports;
 mod nestdepth;
 mod rules;
+mod varname;
