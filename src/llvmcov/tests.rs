@@ -33,30 +33,8 @@ const REPORT: &str = r#"{
 }"#;
 
 #[test]
-fn measure_fails_without_covgate_files() {
-    let root = tempdir().unwrap();
-    fs::create_dir_all(root.path().join("src/app")).unwrap();
-    fs::write(root.path().join("src/app/mod.rs"), "fn main() {}\n").unwrap();
-
-    let error = measure(root.path()).unwrap_err();
-
-    assert!(error.contains("no .covgate files"), "{error}");
-}
-
-#[test]
-fn measure_fails_on_invalid_threshold_before_running_tests() {
-    let root = tempdir().unwrap();
-    write_covgate(&root.path().join("src/app"), "abc\n");
-
-    let error = measure(root.path()).unwrap_err();
-
-    assert!(error.contains("could not parse"), "{error}");
-}
-
-#[test]
 fn measure_fails_when_cargo_llvm_cov_fails() {
     let root = tempdir().unwrap();
-    write_covgate(&root.path().join("src/app"), "90\n");
 
     let error = measure(root.path()).unwrap_err();
 
@@ -84,40 +62,107 @@ fn parse_report_fails_without_coverage_data() {
 }
 
 #[test]
-fn find_covgate_files_returns_sorted_covgate_paths() {
+fn module_coverages_reports_each_measured_dir() {
     let root = tempdir().unwrap();
     let src = root.path().join("src");
-    let expected = vec![
-        write_covgate(&src, "0\n"),
-        write_covgate(&src.join("a"), "90\n"),
-        write_covgate(&src.join("a/nested"), "90\n"),
-        write_covgate(&src.join("b"), "90\n"),
+    write_covgate(&src, "0\n");
+    write_covgate(&src.join("app"), "90\n");
+    let files = [
+        file(src.join("main.rs"), 4, 4),
+        file(src.join("app/mod.rs"), 3, 2),
+        file(src.join("app/nested/mod.rs"), 3, 1),
     ];
-    fs::create_dir_all(src.join("c")).unwrap();
-    fs::write(src.join("c/mod.rs"), "fn main() {}\n").unwrap();
+    let expected = vec![
+        ModuleCoverage {
+            name: "src".to_string(),
+            covgate_file: src.join(".covgate"),
+            threshold: Some(0.0),
+            coverage: 100.0,
+        },
+        ModuleCoverage {
+            name: "app".to_string(),
+            covgate_file: src.join("app/.covgate"),
+            threshold: Some(90.0),
+            coverage: 66.66,
+        },
+        ModuleCoverage {
+            name: "app/nested".to_string(),
+            covgate_file: src.join("app/nested/.covgate"),
+            threshold: None,
+            coverage: 33.33,
+        },
+    ];
 
-    assert_eq!(expected, find_covgate_files(&src));
+    assert_eq!(expected, module_coverages(&src, &files).unwrap());
 }
 
 #[test]
-fn module_coverage_measures_its_directory() {
+fn module_coverages_ignores_covgate_without_measured_files() {
     let root = tempdir().unwrap();
     let src = root.path().join("src");
-    let covgate_file = src.join("app/.covgate");
-    let files = [
-        file(&src.join("app/mod.rs").display().to_string(), 10, 9),
-        file(&src.join("parser/mod.rs").display().to_string(), 10, 0),
+    write_covgate(&src.join("docs"), "90\n");
+    let expected = vec![ModuleCoverage {
+        name: "src".to_string(),
+        covgate_file: src.join(".covgate"),
+        threshold: None,
+        coverage: 100.0,
+    }];
+
+    let files = [file(src.join("main.rs"), 4, 4)];
+
+    assert_eq!(expected, module_coverages(&src, &files).unwrap());
+}
+
+#[test]
+fn module_coverages_fails_without_measured_files() {
+    let root = tempdir().unwrap();
+
+    assert!(module_coverages(&root.path().join("src"), &[]).is_err());
+}
+
+#[test]
+fn module_coverages_fails_on_invalid_threshold() {
+    let root = tempdir().unwrap();
+    let src = root.path().join("src");
+    write_covgate(&src, "abc\n");
+    let files = [file(src.join("main.rs"), 4, 4)];
+
+    assert!(module_coverages(&src, &files).is_err());
+}
+
+#[test]
+fn coverage_by_dir_sums_own_files() {
+    let cases = [
+        (
+            "floor",
+            vec![file("/src/a.rs", 3, 2)],
+            vec![("/src", 66.66)],
+        ),
+        (
+            "exact",
+            vec![file("/src/app/a.rs", 100, 29)],
+            vec![("/src/app", 29.0)],
+        ),
+        (
+            "own files only",
+            vec![
+                file("/src/app/a.rs", 4, 3),
+                file("/src/app/b.rs", 4, 0),
+                file("/src/app/sub/c.rs", 3, 1),
+            ],
+            vec![("/src/app", 37.5), ("/src/app/sub", 33.33)],
+        ),
+        ("no regions", vec![file("/src/app/mod.rs", 0, 0)], vec![]),
+        ("outside src", vec![file("/tests/a.rs", 4, 4)], vec![]),
     ];
-    let expected = ModuleCoverage {
-        name: "app".to_string(),
-        covgate_file: covgate_file.clone(),
-        threshold: Threshold::Min(90.0),
-        coverage: Some(90.0),
-    };
-
-    let module = module_coverage(&src, covgate_file, Threshold::Min(90.0), &files);
-
-    assert_eq!(expected, module);
+    let src = Path::new("/src");
+    for (name, files, expected) in cases {
+        let expected: BTreeMap<PathBuf, f64> = expected
+            .into_iter()
+            .map(|(dir, percent)| (PathBuf::from(dir), percent))
+            .collect();
+        assert_eq!(expected, coverage_by_dir(src, &files), "{name}");
+    }
 }
 
 #[test]
@@ -134,48 +179,18 @@ fn display_name_is_path_relative_to_src() {
 }
 
 #[test]
-fn coverage_under_sums_regions_under_dir() {
-    let dir = Path::new("/src/app");
-    let cases = [
-        ("no files", vec![file("/src/lib.rs", 4, 4)], None),
-        ("empty", vec![file("/src/app/a.rs", 0, 0)], Some(0.0)),
-        ("floor", vec![file("/src/app/a.rs", 3, 2)], Some(66.66)),
-        ("exact", vec![file("/src/app/a.rs", 100, 29)], Some(29.0)),
-        (
-            "nested",
-            vec![
-                file("/src/app/mod.rs", 3, 1),
-                file("/src/app/tests/mod.rs", 3, 1),
-            ],
-            Some(33.33),
-        ),
-        (
-            "sibling prefix",
-            vec![
-                file("/src/app/mod.rs", 4, 3),
-                file("/src/application/mod.rs", 4, 0),
-            ],
-            Some(75.0),
-        ),
-    ];
-    for (name, files, expected) in cases {
-        assert_eq!(expected, coverage_under(dir, &files), "{name}");
-    }
-}
-
-#[test]
 fn read_threshold_parses_first_line() {
     let dir = tempdir().unwrap();
     let cases = [
-        ("minimum", "93.33\n", Threshold::Min(93.33)),
-        ("maximum", "100\n", Threshold::Min(100.0)),
-        ("zero skips", "0\n", Threshold::Skip),
-        ("padded", "  85 \nignored\n", Threshold::Min(85.0)),
+        ("minimum", "93.33\n", 93.33),
+        ("maximum", "100\n", 100.0),
+        ("zero", "0\n", 0.0),
+        ("padded", "  85 \nignored\n", 85.0),
     ];
     for (name, content, expected) in cases {
         let covgate_file = write_covgate(dir.path(), content);
         let threshold = read_threshold(&covgate_file).unwrap();
-        assert_eq!(expected, threshold, "{name}");
+        assert_eq!(Some(expected), threshold, "{name}");
     }
 }
 
@@ -189,9 +204,18 @@ fn read_threshold_fails_on_invalid_content() {
 }
 
 #[test]
-fn read_threshold_fails_when_file_is_missing() {
+fn read_threshold_returns_none_without_file() {
     let dir = tempdir().unwrap();
     let covgate_file = dir.path().join(".covgate");
+
+    assert_eq!(None, read_threshold(&covgate_file).unwrap());
+}
+
+#[test]
+fn read_threshold_fails_when_covgate_is_unreadable() {
+    let dir = tempdir().unwrap();
+    let covgate_file = dir.path().join(".covgate");
+    fs::create_dir(&covgate_file).unwrap();
 
     assert!(read_threshold(&covgate_file).is_err());
 }
@@ -214,9 +238,9 @@ fn write_threshold_fails_when_directory_is_missing() {
     assert!(write_threshold(&covgate_file, 95.5).is_err());
 }
 
-fn file(filename: &str, count: u64, covered: u64) -> FileCoverage {
+fn file(filename: impl Into<PathBuf>, count: u64, covered: u64) -> FileCoverage {
     FileCoverage {
-        filename: PathBuf::from(filename),
+        filename: filename.into(),
         summary: Summary {
             regions: Regions { count, covered },
         },
