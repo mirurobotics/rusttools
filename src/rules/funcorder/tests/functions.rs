@@ -162,41 +162,51 @@ fn run() -> u8 {
 }
 
 #[test]
-fn binding_out_of_scope_does_not_hide_call() {
+fn branch_binding_out_of_scope_does_not_hide_call() {
     let source = "\
 fn b() {}
 fn c() {}
 fn d() {}
 fn e() {}
-fn f() {}
-fn g() {}
-fn h() {}
 
 fn run() {
     if let Some(b) = None {}
-    if let Some(h) = None {
+    if let Some(c) = None {
     } else {
-        h();
+        c();
     }
-    while let Some(c) = None {}
+    while let Some(d) = None {}
     match None {
-        Some(d) => {}
+        Some(e) => {}
         _ => {}
     }
-    let _ = |e: u8| e;
-    for f in [] {}
+    b();
+    d();
+    e();
+}
+";
+    assert_eq!(lines(source), vec![1, 2, 3, 4]);
+}
+
+#[test]
+fn block_binding_out_of_scope_does_not_hide_call() {
+    let source = "\
+fn b() {}
+fn c() {}
+fn d() {}
+
+fn run() {
+    let _ = |b: u8| b;
+    for c in [] {}
     {
-        let g = 1;
+        let d = 1;
     }
     b();
     c();
     d();
-    e();
-    f();
-    g();
 }
 ";
-    assert_eq!(lines(source), vec![1, 2, 3, 4, 5, 6, 7]);
+    assert_eq!(lines(source), vec![1, 2, 3]);
 }
 
 #[test]
