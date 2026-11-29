@@ -24,6 +24,31 @@ mod module_name_over_thirty_chars_long {}
 }
 
 #[test]
+fn item_names_up_to_30_chars_not_reported() {
+    let source = "\
+static STATIC_NAME_UNDER_THE_CAP: u8 = 0;
+type TypeAliasNameUnderTheCap = u8;
+struct StructNameUnderTheCap {
+    field_name_under_the_cap: u8,
+}
+enum EnumTypeNameUnderTheCap {
+    VariantNameUnderTheCap { field_name_under_the_cap: u8 },
+}
+union UnionTypeNameUnderTheCap {
+    value: u8,
+}
+trait TraitTypeNameUnderTheCap {
+    fn trait_method_under_the_cap(&self);
+}
+impl Pair {
+    fn impl_method_under_the_cap(&self) {}
+}
+fn function_name_under_the_cap() {}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
 fn function_names_over_30_chars_reported() {
     let source = "\
 trait TraitNameThatIsFarTooLongToRead {
@@ -35,6 +60,24 @@ impl Pair {
 fn function_name_that_is_far_too_long() {}
 ";
     assert_eq!(lines(source), vec![1, 2, 5, 7]);
+}
+
+#[test]
+fn trait_impl_method_names_not_checked() {
+    let source = "\
+trait Visitor {
+    fn visit_angle_bracketed_generic_arguments(&self);
+}
+impl Visitor for Pair {
+    fn visit_angle_bracketed_generic_arguments(&self) {
+        let local_name_over_limit = 1;
+    }
+}
+impl Pair {
+    fn impl_method_that_is_far_too_long(&self) {}
+}
+";
+    assert_eq!(lines(source), vec![2, 6, 10]);
 }
 
 #[test]
