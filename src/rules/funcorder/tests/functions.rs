@@ -106,10 +106,10 @@ fn value() -> u8 {
 
 fn helper() {}
 
-fn run(value: u8) -> u8 {
+fn run(value: fn() -> u8) -> u8 {
     super::helper();
     skip!(helper =>);
-    let total = value;
+    let total = (value)();
     total
 }
 ";
