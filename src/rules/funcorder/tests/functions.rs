@@ -200,6 +200,35 @@ fn run() {
 }
 
 #[test]
+fn binding_in_scope_hides_same_named_call() {
+    let source = "\
+fn b() {}
+fn c() {}
+fn d() {}
+fn e() {}
+fn f() {}
+
+fn run() {
+    if let Some(b) = None {
+        b();
+    }
+    match None {
+        Some(c) => c(),
+        _ => {}
+    }
+    let _ = |d: fn()| d();
+    for e in [] {
+        e();
+    }
+    while let Some(f) = None {
+        f();
+    }
+}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
 fn parameter_called_like_function_not_counted() {
     let source = "\
 fn helper() {}
