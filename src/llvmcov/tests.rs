@@ -32,22 +32,6 @@ const REPORT: &str = r#"{
   "version": "2.0.1"
 }"#;
 
-fn file(filename: &str, count: u64, covered: u64) -> FileCoverage {
-    FileCoverage {
-        filename: PathBuf::from(filename),
-        summary: Summary {
-            regions: Regions { count, covered },
-        },
-    }
-}
-
-fn write_covgate(dir: &Path, content: &str) -> PathBuf {
-    fs::create_dir_all(dir).unwrap();
-    let covgate_file = dir.join(".covgate");
-    fs::write(&covgate_file, content).unwrap();
-    covgate_file
-}
-
 #[test]
 fn measure_fails_without_covgate_files() {
     let root = tempdir().unwrap();
@@ -228,4 +212,20 @@ fn write_threshold_fails_when_directory_is_missing() {
     let covgate_file = dir.path().join("missing/.covgate");
 
     assert!(write_threshold(&covgate_file, 95.5).is_err());
+}
+
+fn file(filename: &str, count: u64, covered: u64) -> FileCoverage {
+    FileCoverage {
+        filename: PathBuf::from(filename),
+        summary: Summary {
+            regions: Regions { count, covered },
+        },
+    }
+}
+
+fn write_covgate(dir: &Path, content: &str) -> PathBuf {
+    fs::create_dir_all(dir).unwrap();
+    let covgate_file = dir.join(".covgate");
+    fs::write(&covgate_file, content).unwrap();
+    covgate_file
 }
