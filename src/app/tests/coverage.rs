@@ -16,7 +16,7 @@ fn subcommands_parse_into_command() {
 }
 
 #[test]
-fn subcommands_pass_args_after_first_double_dash_verbatim() {
+fn subcommands_pass_args_after_double_dash_verbatim() {
     let llvm_cov_args = ["--", "--skip", "foo"].map(String::from).to_vec();
     let cases = [
         (
