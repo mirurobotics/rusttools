@@ -18,16 +18,13 @@ pub struct ModuleCoverage {
     pub coverage: f64,
 }
 
-pub fn measure(root: &Path) -> Result<Vec<ModuleCoverage>, String> {
-    let files = run_llvm_cov(root)?;
+pub fn measure(root: &Path, llvm_cov_args: &[String]) -> Result<Vec<ModuleCoverage>, String> {
+    let files = run_llvm_cov(root, llvm_cov_args)?;
     module_coverages(&root.join(SRC_DIR), &files)
 }
 
-fn run_llvm_cov(root: &Path) -> Result<Vec<FileCoverage>, String> {
-    let output = Command::new("cargo")
-        .args(["llvm-cov", "--json", "--manifest-path"])
-        .arg(root.join("Cargo.toml"))
-        .current_dir(root)
+fn run_llvm_cov(root: &Path, llvm_cov_args: &[String]) -> Result<Vec<FileCoverage>, String> {
+    let output = llvm_cov_command(root, llvm_cov_args)
         .stderr(Stdio::inherit())
         .output()
         .map_err(|error| format!("could not run cargo llvm-cov: {error}"))?;
@@ -35,6 +32,16 @@ fn run_llvm_cov(root: &Path) -> Result<Vec<FileCoverage>, String> {
         return Err(format!("cargo llvm-cov failed ({})", output.status));
     }
     parse_report(&output.stdout)
+}
+
+fn llvm_cov_command(root: &Path, llvm_cov_args: &[String]) -> Command {
+    let mut command = Command::new("cargo");
+    command
+        .args(["llvm-cov", "--json", "--manifest-path"])
+        .arg(root.join("Cargo.toml"))
+        .args(llvm_cov_args)
+        .current_dir(root);
+    command
 }
 
 fn parse_report(json: &[u8]) -> Result<Vec<FileCoverage>, String> {

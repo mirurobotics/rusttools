@@ -39,6 +39,8 @@ Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov]
 - `lint-imports covgate` runs the tests once and fails if any module is below its minimum. Unless `--no-tightness` is set, it also fails when a `.covgate` minimum lags coverage by more than `--tightness-tolerance`.
 - `lint-imports covratchet` raises each `.covgate` minimum to the module's current coverage, writing a `.covgate` for modules without one, and never lowers a minimum.
 
+Both run `cargo llvm-cov --json --manifest-path Cargo.toml` and append every argument after the first `--` verbatim, so `lint-imports covgate -- --package app -- --skip slow::` passes `--package app` to cargo-llvm-cov and `--skip slow::` to the test binaries.
+
 | Flag | Default | Purpose |
 | --- | --- | --- |
 | `--default-threshold <percent>` | 80 | `covgate`'s minimum for a module without a `.covgate` file |
