@@ -1,0 +1,107 @@
+// standard crates
+use std::path::Path;
+
+// internal crates
+use crate::rules::{is_allowed_on_line_or_previous, macro_args, Diagnostic, Input};
+
+// external crates
+use syn::visit::Visit;
+
+const NAME: &str = "varname";
+const HINT: &str = "use a descriptive name";
+const MIN_CHARS: usize = 3;
+const ALLOWED_NAMES: [&str; 8] = ["i", "a", "b", "ok", "id", "db", "tx", "rx"];
+
+pub fn check(input: &Input) -> Vec<Diagnostic> {
+    let mut visitor = NameVisitor {
+        path: input.path,
+        lines: input.source.lines().collect(),
+        is_test_file: is_test_file(input.path),
+        diagnostics: Vec::new(),
+    };
+    visitor.visit_file(input.ast);
+    visitor.diagnostics
+}
+
+struct NameVisitor<'a> {
+    path: &'a Path,
+    lines: Vec<&'a str>,
+    is_test_file: bool,
+    diagnostics: Vec<Diagnostic>,
+}
+
+impl<'ast> Visit<'ast> for NameVisitor<'_> {
+    fn visit_pat_ident(&mut self, node: &'ast syn::PatIdent) {
+        self.check_ident(&node.ident);
+        syn::visit::visit_pat_ident(self, node);
+    }
+
+    fn visit_item_static(&mut self, node: &'ast syn::ItemStatic) {
+        self.check_ident(&node.ident);
+        syn::visit::visit_item_static(self, node);
+    }
+
+    fn visit_pat_type(&mut self, node: &'ast syn::PatType) {
+        if !is_formatter(&node.ty) {
+            syn::visit::visit_pat_type(self, node);
+        }
+    }
+
+    fn visit_field_pat(&mut self, node: &'ast syn::FieldPat) {
+        if node.colon_token.is_some() {
+            syn::visit::visit_field_pat(self, node);
+        }
+    }
+
+    fn visit_macro(&mut self, node: &'ast syn::Macro) {
+        if let Some(args) = macro_args(node) {
+            self.visit_expr(&args);
+        }
+    }
+}
+
+impl NameVisitor<'_> {
+    fn check_ident(&mut self, ident: &syn::Ident) {
+        let name = ident.to_string();
+        if self.is_allowed(&name) {
+            return;
+        }
+        let line = ident.span().start().line;
+        if is_allowed_on_line_or_previous(&self.lines, line, NAME) {
+            return;
+        }
+        self.diagnostics.push(Diagnostic {
+            file: self.path.to_path_buf(),
+            line,
+            kind: NAME,
+            message: format!("variable name `{name}` is shorter than {MIN_CHARS} chars; {HINT}"),
+        });
+    }
+
+    fn is_allowed(&self, name: &str) -> bool {
+        name.chars().count() >= MIN_CHARS
+            || name.starts_with('_')
+            || ALLOWED_NAMES.contains(&name)
+            || (self.is_test_file && name == "tc")
+    }
+}
+
+fn is_test_file(path: &Path) -> bool {
+    path.iter()
+        .any(|part| part == "tests" || part == "tests.rs")
+}
+
+fn is_formatter(binding_type: &syn::Type) -> bool {
+    match binding_type {
+        syn::Type::Reference(reference) => is_formatter(&reference.elem),
+        syn::Type::Path(path) => path
+            .path
+            .segments
+            .last()
+            .is_some_and(|segment| segment.ident == "Formatter"),
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests;
