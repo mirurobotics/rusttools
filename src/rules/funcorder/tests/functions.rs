@@ -225,10 +225,10 @@ fn run() {
         g();
     }
     match None {
-        Some(c) => c(),
+        Some(c) => { c(); g() }
         _ => {}
     }
-    let _ = |d: fn()| d();
+    let _ = |d: fn()| { d(); g() };
     for e in [] {
         e();
         g();
