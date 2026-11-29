@@ -8,7 +8,7 @@ use crate::app::*;
 use tempfile::tempdir;
 
 #[test]
-fn run_warns_and_uses_default_config_when_config_is_malformed() {
+fn run_warns_and_uses_default_config_when_malformed() {
     let dir = tempdir().unwrap();
     let config = dir.path().join(".lint-imports.toml");
     fs::write(&config, "this is not valid toml [[[").unwrap();

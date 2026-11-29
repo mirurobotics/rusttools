@@ -3,7 +3,9 @@ use std::ffi::OsStr;
 use std::path::Path;
 
 // internal crates
-use crate::rules::{is_allowed_on_line_or_previous, macro_args, Diagnostic, Input};
+use crate::rules::{
+    is_allowed_on_line_or_previous, is_constant_pattern, macro_args, Diagnostic, Input,
+};
 
 // external crates
 use syn::visit::Visit;
@@ -101,13 +103,6 @@ fn is_test_file(path: &Path) -> bool {
     parts[root..]
         .iter()
         .any(|&part| part == "tests" || part == "tests.rs")
-}
-
-fn is_constant_pattern(node: &syn::PatIdent) -> bool {
-    node.by_ref.is_none()
-        && node.mutability.is_none()
-        && node.subpat.is_none()
-        && node.ident.to_string().starts_with(char::is_uppercase)
 }
 
 fn is_formatter(binding_type: &syn::Type) -> bool {

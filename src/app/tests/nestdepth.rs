@@ -30,7 +30,7 @@ fn threshold_flag_defaults_to_limits_default() {
 }
 
 #[test]
-fn run_nestdepth_check_reports_nesting_over_default_limit() {
+fn run_nestdepth_check_reports_over_default_limit() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("deep.rs"), DEEP).unwrap();
     let mut cli = Cli::parse_from(["lint-imports"]);
