@@ -59,16 +59,15 @@ fn module_coverages(src: &Path, files: &[FileCoverage]) -> Result<Vec<ModuleCove
 }
 
 fn coverage_by_dir(src: &Path, files: &[FileCoverage]) -> BTreeMap<PathBuf, f64> {
-    let mut by_dir: BTreeMap<PathBuf, Vec<&Regions>> = BTreeMap::new();
+    let mut by_dir: BTreeMap<PathBuf, Regions> = BTreeMap::new();
     let measured = files
         .iter()
         .filter(|file| file.summary.regions.count > 0 && file.filename.starts_with(src));
     for file in measured {
         let dir = file.filename.parent().unwrap_or(src);
-        by_dir
-            .entry(dir.to_path_buf())
-            .or_default()
-            .push(&file.summary.regions);
+        let totals = by_dir.entry(dir.to_path_buf()).or_default();
+        totals.count += file.summary.regions.count;
+        totals.covered += file.summary.regions.covered;
     }
     by_dir
         .into_iter()
@@ -76,10 +75,8 @@ fn coverage_by_dir(src: &Path, files: &[FileCoverage]) -> BTreeMap<PathBuf, f64>
         .collect()
 }
 
-fn percent_covered(regions: &[&Regions]) -> f64 {
-    let count: u64 = regions.iter().map(|region| region.count).sum();
-    let covered: u64 = regions.iter().map(|region| region.covered).sum();
-    (covered * 10000 / count) as f64 / 100.0
+fn percent_covered(regions: &Regions) -> f64 {
+    (regions.covered * 10000 / regions.count) as f64 / 100.0
 }
 
 fn module_coverage(src: &Path, dir: &Path, coverage: f64) -> Result<ModuleCoverage, String> {
@@ -145,7 +142,7 @@ struct Summary {
     regions: Regions,
 }
 
-#[derive(Debug, PartialEq, Deserialize)]
+#[derive(Debug, Default, PartialEq, Deserialize)]
 struct Regions {
     count: u64,
     covered: u64,
