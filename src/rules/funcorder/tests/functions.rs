@@ -191,6 +191,18 @@ fn a() {}
 fn b() {
     a();
 }
+
+#[cfg(unix)]
+fn c() {}
+
+#[cfg(not(unix))]
+fn c() {
+    d();
+}
+
+fn d() {
+    c();
+}
 ";
     assert!(lines(source).is_empty());
 }
