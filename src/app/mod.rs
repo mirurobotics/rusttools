@@ -59,7 +59,7 @@ pub enum Command {
         #[command(flatten)]
         opts: CovgateOptions,
 
-        #[arg(last = true, value_name = "LLVM_COV_ARGS", help = LLVM_COV_ARGS_HELP)]
+        #[arg(last = true, help = LLVM_COV_ARGS_HELP)]
         llvm_cov_args: Vec<String>,
     },
     #[command(
@@ -67,7 +67,7 @@ pub enum Command {
                  without it, never lowering a threshold"
     )]
     Covratchet {
-        #[arg(last = true, value_name = "LLVM_COV_ARGS", help = LLVM_COV_ARGS_HELP)]
+        #[arg(last = true, help = LLVM_COV_ARGS_HELP)]
         llvm_cov_args: Vec<String>,
     },
 }
