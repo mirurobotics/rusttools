@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use crate::checker::{check, Diagnostic};
 use crate::classifier::Classifier;
 use crate::config::Config;
-use crate::covgate;
+use crate::covgate::{self, CovgateOptions};
 use crate::covratchet;
 use crate::fixer::fix_file;
 use crate::llvmcov::{measure, ModuleCoverage};
@@ -50,7 +50,7 @@ pub struct Cli {
 #[derive(Subcommand)]
 pub enum Command {
     #[command(about = "Check per-module coverage against .covgate thresholds")]
-    Covgate,
+    Covgate(CovgateOptions),
     #[command(about = "Raise .covgate thresholds to current coverage, never lowering them")]
     Covratchet,
 }
@@ -79,7 +79,7 @@ fn run_coverage(
         }
     };
     match command {
-        Command::Covgate => covgate::run(&modules, stdout),
+        Command::Covgate(opts) => covgate::run(&modules, opts, stdout),
         Command::Covratchet => covratchet::run(&modules, stdout, stderr),
     }
 }

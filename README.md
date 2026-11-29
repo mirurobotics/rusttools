@@ -33,10 +33,16 @@ To suppress a rule:
 - `todoissue`: put `// lint:allow(todoissue)` in the same run of comment lines as the `TODO` or `FIXME`, written in the same style (`//`, `///` or `//!`).
 - `field-by-field-assert`: put `// lint:allow(field-by-field-assert)` anywhere from the line with the test body's opening brace through the line with its closing brace.
 
-Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed. Each directory under `src` with a `.covgate` file is a module, and the file's first line is its minimum region coverage in percent (`0` skips it):
+Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed. Each directory under `src` with measured files is a module, and its region coverage counts only the files directly in it. Its minimum is the first line of its `.covgate` file, in percent, or `--default-threshold` without one. cargo-llvm-cov leaves `tests.rs` files and `tests/` directories out of the report, so they are not modules:
 
-- `lint-imports covgate` runs the tests once and fails if any module is below its minimum.
-- `lint-imports covratchet` raises each minimum to the module's current coverage, never lowering it.
+- `lint-imports covgate` runs the tests once and fails if any module is below its minimum. Unless `--no-tightness` is set, it also fails when a `.covgate` minimum lags coverage by more than `--tightness-tolerance`.
+- `lint-imports covratchet` raises each `.covgate` minimum to the module's current coverage, writing a `.covgate` for modules without one, and never lowers a minimum.
+
+| Flag | Default | Purpose |
+| --- | --- | --- |
+| `--default-threshold <percent>` | 80 | `covgate`'s minimum for a module without a `.covgate` file |
+| `--no-tightness` | off | Don't fail `covgate` when a `.covgate` minimum lags coverage |
+| `--tightness-tolerance <percent>` | 0.5 | Max gap in percentage points between coverage and a `.covgate` minimum |
 
 ## Rules covered by clippy and rustc
 
