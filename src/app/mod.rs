@@ -49,9 +49,15 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
-    #[command(about = "Check per-module coverage against .covgate thresholds")]
+    #[command(
+        about = "Check per-module coverage against .covgate thresholds or --default-threshold, \
+                 failing loose .covgate thresholds unless --no-tightness is set"
+    )]
     Covgate(CovgateOptions),
-    #[command(about = "Raise .covgate thresholds to current coverage, never lowering them")]
+    #[command(
+        about = "Raise .covgate thresholds to current coverage and write one for each module \
+                 without it, never lowering a threshold"
+    )]
     Covratchet,
 }
 
