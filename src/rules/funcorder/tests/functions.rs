@@ -212,12 +212,12 @@ fn run() {
 #[test]
 fn binding_in_scope_hides_same_named_call() {
     let source = "\
-fn b() {}
-fn c() {}
-fn d() {}
-fn e() {}
-fn f() {}
+fn b() {} fn c() {} fn d() {} fn e() {} fn f() {}
 fn g() {}
+fn h() {}
+fn i() {}
+fn j() {}
+fn k() {}
 
 fn run() {
     if let Some(b) = None {
@@ -225,21 +225,21 @@ fn run() {
         g();
     }
     match None {
-        Some(c) => { c(); g() }
+        Some(c) => { c(); h() }
         _ => {}
     }
-    let _ = |d: fn()| { d(); g() };
+    let _ = |d: fn()| { d(); i() };
     for e in [] {
         e();
-        g();
+        j();
     }
     while let Some(f) = None {
         f();
-        g();
+        k();
     }
 }
 ";
-    assert_eq!(lines(source), vec![6]);
+    assert_eq!(lines(source), vec![2, 3, 4, 5, 6]);
 }
 
 #[test]
