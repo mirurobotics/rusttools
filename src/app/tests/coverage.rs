@@ -1,8 +1,8 @@
 // internal crates
 use crate::app::*;
-use crate::llvmcov::Threshold;
 
 // external crates
+use clap::error::ErrorKind;
 use clap::CommandFactory;
 use tempfile::tempdir;
 
@@ -11,7 +11,7 @@ fn subcommands_parse_into_command() {
     let covgate = Cli::parse_from(["lint-imports", "covgate"]).command;
     let covratchet = Cli::parse_from(["lint-imports", "covratchet"]).command;
 
-    assert!(matches!(covgate, Some(Command::Covgate)));
+    assert!(matches!(covgate, Some(Command::Covgate(_))));
     assert!(matches!(covratchet, Some(Command::Covratchet)));
 }
 
@@ -21,15 +21,77 @@ fn cli_definition_is_valid() {
 }
 
 #[test]
-fn run_coverage_fails_without_covgate_files() {
-    let dir = tempdir().unwrap();
+fn covgate_flags_default_to_covgate_options_default() {
+    assert_eq!(Some(CovgateOptions::default()), covgate_options(&[]));
+}
 
+#[test]
+fn covgate_flags_parse_into_covgate_options() {
+    let flags = [
+        "--default-threshold",
+        "70",
+        "--no-tightness",
+        "--tightness-tolerance",
+        "1.5",
+    ];
+    let expected = CovgateOptions {
+        default_threshold: 70.0,
+        tightness: false,
+        tightness_tolerance: 1.5,
+    };
+
+    assert_eq!(Some(expected), covgate_options(&flags));
+}
+
+#[test]
+fn covgate_accepts_percent_bounds() {
+    for (raw, threshold) in [("0", 0.0), ("100", 100.0)] {
+        let expected = CovgateOptions {
+            default_threshold: threshold,
+            ..CovgateOptions::default()
+        };
+
+        let opts = covgate_options(&["--default-threshold", raw]);
+
+        assert_eq!(Some(expected), opts, "{raw}");
+    }
+}
+
+#[test]
+fn covgate_rejects_invalid_percent() {
+    let cases = [
+        ("not a number", "--default-threshold=abc"),
+        ("below 0", "--default-threshold=-1"),
+        ("above 100", "--default-threshold=100.01"),
+        ("nan", "--default-threshold=nan"),
+        ("tolerance not a number", "--tightness-tolerance=abc"),
+        ("tolerance below 0", "--tightness-tolerance=-1"),
+        ("tolerance above 100", "--tightness-tolerance=100.01"),
+    ];
+    for (name, flag) in cases {
+        let parsed = Cli::try_parse_from(["lint-imports", "covgate", flag]);
+        let kind = parsed.err().map(|error| error.kind());
+
+        assert_eq!(Some(ErrorKind::ValueValidation), kind, "{name}");
+    }
+}
+
+fn covgate_options(flags: &[&str]) -> Option<CovgateOptions> {
+    let args = [["lint-imports", "covgate"].as_slice(), flags].concat();
+    match Cli::parse_from(args).command {
+        Some(Command::Covgate(opts)) => Some(opts),
+        _ => None,
+    }
+}
+
+#[test]
+fn run_coverage_fails_when_measure_fails() {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let exit_code = run_coverage(
-        dir.path(),
-        &Command::Covgate,
-        measure,
+        Path::new("."),
+        &Command::Covratchet,
+        failed_measure,
         &mut stdout,
         &mut stderr,
     );
@@ -39,15 +101,23 @@ fn run_coverage_fails_without_covgate_files() {
         "Running tests with coverage instrumentation...\n\n",
         String::from_utf8(stdout).unwrap()
     );
-    let stderr = String::from_utf8(stderr).unwrap();
-    assert!(stderr.contains("no .covgate files"), "{stderr}");
+    assert_eq!(
+        "\nerror: no measured source files\n",
+        String::from_utf8(stderr).unwrap()
+    );
+}
+
+fn failed_measure(_: &Path) -> Result<Vec<ModuleCoverage>, String> {
+    Err("no measured source files".to_string())
 }
 
 #[test]
 fn run_coverage_dispatches_covgate() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, stdout, stderr) = run_command(dir.path(), &Command::Covgate);
+    let command = Command::Covgate(CovgateOptions::default());
+
+    let (exit_code, stdout, stderr) = run_command(dir.path(), &command);
 
     assert_eq!(1, exit_code);
     assert!(stdout.contains("❌ app: 50% (requires 90%)"));
@@ -80,7 +150,7 @@ fn below_minimum(_: &Path) -> Result<Vec<ModuleCoverage>, String> {
     Ok(vec![ModuleCoverage {
         name: "app".to_string(),
         covgate_file: PathBuf::from(".covgate"),
-        threshold: Threshold::Min(90.0),
-        coverage: Some(50.0),
+        threshold: Some(90.0),
+        coverage: 50.0,
     }])
 }

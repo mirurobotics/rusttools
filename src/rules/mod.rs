@@ -224,9 +224,34 @@ mod tests {
     }
 
     #[test]
+    fn test_is_test_fn_with_args() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                #[tokio::test(flavor = "multi_thread")]
+                async fn my_test() {}
+                "#,
+        )
+        .unwrap();
+        assert!(is_test_fn(&item));
+    }
+
+    #[test]
     fn test_is_not_test_fn() {
         let item: syn::ItemFn = syn::parse_str(
             r#"
+                fn helper() {}
+                "#,
+        )
+        .unwrap();
+        assert!(!is_test_fn(&item));
+    }
+
+    #[test]
+    fn test_is_not_test_fn_with_other_attrs() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                #[inline]
+                #[allow(dead_code)]
                 fn helper() {}
                 "#,
         )
