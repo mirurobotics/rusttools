@@ -6,10 +6,11 @@ fn allow_marker_on_message_line_suppresses() {
     let source = "\
 fn run() -> Result<(), String> {
     Err(\"Bad\".to_string())?; // lint:allow(errfmt)
+    Err(\"bad\".to_string())?;
     Err(\"Bad\".to_string())
 }
 ";
-    assert_eq!(lines(source), vec![3]);
+    assert_eq!(lines(source), vec![4]);
 }
 
 #[test]
