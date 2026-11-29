@@ -75,6 +75,7 @@ fn run(message: String) -> Result<String, String> {
     other_err(\"Bad.\");
     (other_err)(\"Bad.\");
     Err(format!())?;
+    unparsed!(Err(\"Bad.\") =>);
     Err(String::from(\"Bad.\"))?;
     Err(message)?;
     Ok(\"Bad.\".to_string())
