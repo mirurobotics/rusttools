@@ -104,11 +104,13 @@ fn run(byte: u8) {
     match byte {
         CR => {}
         ref RF => {}
+        mut MV => {}
+        SB @ 1 => {}
         _ => {}
     }
 }
 ";
-    assert_eq!(lines(source), vec![6]);
+    assert_eq!(lines(source), vec![6, 7, 8]);
 }
 
 #[test]

@@ -37,10 +37,14 @@ fn test_case_name_allowed_only_in_test_files() {
     let source = "fn run() {\n    let tc = 1;\n}\n";
     let in_tests_rs = check_file(Path::new("src/checker/tests.rs"), source);
     let in_tests_dir = check_file(Path::new("src/rules/funclen/tests/literals.rs"), source);
+    let in_integration_tests = check_file(Path::new("/repo/tests/it.rs"), source);
     let under_tests_ancestor = check_file(Path::new("/srv/tests/repo/src/lib.rs"), source);
+    let outside_roots = check_file(Path::new("/repo/build.rs"), source);
     assert!(in_tests_rs.is_empty());
     assert!(in_tests_dir.is_empty());
+    assert!(in_integration_tests.is_empty());
     assert_eq!(under_tests_ancestor.len(), 1);
+    assert_eq!(outside_roots.len(), 1);
     assert_eq!(lines(source), vec![2]);
 }
 

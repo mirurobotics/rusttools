@@ -91,7 +91,12 @@ impl NameVisitor<'_> {
 
 fn is_test_file(path: &Path) -> bool {
     let parts: Vec<&OsStr> = path.iter().collect();
-    let root = parts.iter().rposition(|&part| part == "src").unwrap_or(0);
+    let Some(root) = parts
+        .iter()
+        .rposition(|&part| part == "src" || part == "tests")
+    else {
+        return false;
+    };
     parts[root..]
         .iter()
         .any(|&part| part == "tests" || part == "tests.rs")
