@@ -38,6 +38,27 @@ fn subcommands_pass_args_after_first_double_dash_verbatim() {
 }
 
 #[test]
+fn covgate_flags_parse_next_to_llvm_cov_args() {
+    let args = [
+        "lint-imports",
+        "covgate",
+        "--no-tightness",
+        "--",
+        "--skip",
+        "foo",
+    ];
+    let expected = Command::Covgate {
+        opts: CovgateOptions {
+            tightness: false,
+            ..CovgateOptions::default()
+        },
+        llvm_cov_args: ["--skip", "foo"].map(String::from).to_vec(),
+    };
+
+    assert_eq!(Some(expected), Cli::parse_from(args).command);
+}
+
+#[test]
 fn cli_definition_is_valid() {
     Cli::command().debug_assert();
 }
@@ -137,25 +158,36 @@ fn failed_measure(_: &Path, _: &[String]) -> Result<Vec<ModuleCoverage>, String>
 
 #[test]
 fn run_coverage_passes_llvm_cov_args_to_measure() {
-    let command = Command::Covratchet {
-        llvm_cov_args: ["--features", "s3"].map(String::from).to_vec(),
-    };
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
+    let llvm_cov_args = ["--features", "s3"].map(String::from).to_vec();
+    let cases = [
+        (
+            "covgate",
+            Command::Covgate {
+                opts: CovgateOptions::default(),
+                llvm_cov_args: llvm_cov_args.clone(),
+            },
+        ),
+        ("covratchet", Command::Covratchet { llvm_cov_args }),
+    ];
+    for (name, command) in cases {
+        let mut stdout = Vec::new();
+        let mut stderr = Vec::new();
 
-    let exit_code = run_coverage(
-        Path::new("."),
-        &command,
-        echo_llvm_cov_args,
-        &mut stdout,
-        &mut stderr,
-    );
+        let exit_code = run_coverage(
+            Path::new("."),
+            &command,
+            echo_llvm_cov_args,
+            &mut stdout,
+            &mut stderr,
+        );
 
-    assert_eq!(1, exit_code);
-    assert_eq!(
-        "\nerror: --features s3\n",
-        String::from_utf8(stderr).unwrap()
-    );
+        assert_eq!(1, exit_code, "{name}");
+        assert_eq!(
+            "\nerror: --features s3\n",
+            String::from_utf8(stderr).unwrap(),
+            "{name}"
+        );
+    }
 }
 
 fn echo_llvm_cov_args(_: &Path, llvm_cov_args: &[String]) -> Result<Vec<ModuleCoverage>, String> {
