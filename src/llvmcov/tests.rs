@@ -1,4 +1,5 @@
 // standard crates
+use std::ffi::OsStr;
 use std::fs;
 
 // internal crates
@@ -36,9 +37,34 @@ const REPORT: &str = r#"{
 fn measure_fails_when_cargo_llvm_cov_fails() {
     let root = tempdir().unwrap();
 
-    let error = measure(root.path()).unwrap_err();
+    let error = measure(root.path(), &[]).unwrap_err();
 
     assert!(error.contains("cargo llvm-cov failed"), "{error}");
+}
+
+#[test]
+fn llvm_cov_command_appends_llvm_cov_args() {
+    let root = Path::new("repo");
+    let manifest = root.join("Cargo.toml");
+    let head = ["llvm-cov", "--json", "--manifest-path"].map(OsStr::new);
+    let cases: [(&str, &[&str]); 2] = [
+        ("no args", &[]),
+        ("test args", &["--package", "app", "--", "--skip", "foo"]),
+    ];
+    for (name, llvm_cov_args) in cases {
+        let llvm_cov_args: Vec<String> = llvm_cov_args.iter().map(|arg| arg.to_string()).collect();
+        let mut args = [head.as_slice(), &[manifest.as_os_str()]].concat();
+        args.extend(llvm_cov_args.iter().map(OsStr::new));
+
+        let command = llvm_cov_command(root, &llvm_cov_args);
+
+        let actual = (
+            command.get_program(),
+            command.get_args().collect::<Vec<_>>(),
+            command.get_current_dir(),
+        );
+        assert_eq!((OsStr::new("cargo"), args, Some(root)), actual, "{name}");
+    }
 }
 
 #[test]
