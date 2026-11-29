@@ -17,8 +17,7 @@ struct Function {
 
 struct References<'a> {
     owner: Option<&'a str>,
-    names: HashSet<String>,
-    calls: HashSet<String>,
+    callees: HashSet<String>,
     locals: HashSet<String>,
 }
 
@@ -94,39 +93,40 @@ impl Function {
     fn new(owner: Option<&str>, sig: &syn::Signature, block: &syn::Block) -> Self {
         let mut references = References {
             owner,
-            names: HashSet::new(),
-            calls: HashSet::new(),
+            callees: HashSet::new(),
             locals: HashSet::new(),
         };
         references.visit_signature(sig);
         references.visit_block(block);
-        let referenced = &references.names - &references.locals;
         Self {
             name: function_key(owner, &sig.ident),
             line: sig.fn_token.span.start().line,
-            callees: &referenced | &references.calls,
+            callees: references.callees,
         }
     }
 }
 
 impl<'ast> Visit<'ast> for References<'_> {
     fn visit_expr_path(&mut self, node: &'ast syn::ExprPath) {
-        self.names.extend(referenced_name(self.owner, &node.path));
-        syn::visit::visit_expr_path(self, node);
-    }
-
-    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
-        if let syn::Expr::Path(func) = &*node.func {
-            self.calls.extend(referenced_name(self.owner, &func.path));
+        let name = referenced_name(self.owner, &node.path);
+        if let Some(name) = name.filter(|name| !self.locals.contains(name)) {
+            self.callees.insert(name);
         }
-        syn::visit::visit_expr_call(self, node);
+        syn::visit::visit_expr_path(self, node);
     }
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
         if self.owner.is_some() && is_self(&node.receiver) {
-            self.names.insert(function_key(self.owner, &node.method));
+            self.callees.insert(function_key(self.owner, &node.method));
         }
         syn::visit::visit_expr_method_call(self, node);
+    }
+
+    fn visit_local(&mut self, node: &'ast syn::Local) {
+        if let Some(init) = &node.init {
+            self.visit_local_init(init);
+        }
+        self.visit_pat(&node.pat);
     }
 
     fn visit_pat_ident(&mut self, node: &'ast syn::PatIdent) {

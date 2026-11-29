@@ -106,10 +106,11 @@ fn value() -> u8 {
 
 fn helper() {}
 
-fn run(value: fn() -> u8) -> u8 {
+fn run(value: u8) -> u8 {
     super::helper();
     skip!(helper =>);
-    let total = (value)();
+    let total;
+    total = value;
     total
 }
 ";
@@ -148,6 +149,18 @@ fn run() -> u8 {
 }
 ";
     assert_eq!(lines(source), vec![1]);
+}
+
+#[test]
+fn parameter_called_like_function_not_counted() {
+    let source = "\
+fn helper() {}
+
+fn run(helper: impl Fn()) {
+    helper();
+}
+";
+    assert!(lines(source).is_empty());
 }
 
 #[test]
