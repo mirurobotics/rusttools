@@ -99,10 +99,10 @@ pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Di
 }
 
 pub fn is_allowed_on_line_or_previous(lines: &[&str], line_number: usize, rule: &str) -> bool {
-    let has_marker = |number: usize| {
-        number >= 1
+    let has_marker = |candidate_line: usize| {
+        candidate_line >= 1
             && lines
-                .get(number - 1)
+                .get(candidate_line - 1)
                 .is_some_and(|text| has_allow_marker(text, rule))
     };
     has_marker(line_number) || has_marker(line_number.saturating_sub(1))
