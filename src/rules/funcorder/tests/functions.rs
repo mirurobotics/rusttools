@@ -217,10 +217,12 @@ fn c() {}
 fn d() {}
 fn e() {}
 fn f() {}
+fn g() {}
 
 fn run() {
     if let Some(b) = None {
         b();
+        g();
     }
     match None {
         Some(c) => c(),
@@ -229,13 +231,15 @@ fn run() {
     let _ = |d: fn()| d();
     for e in [] {
         e();
+        g();
     }
     while let Some(f) = None {
         f();
+        g();
     }
 }
 ";
-    assert!(lines(source).is_empty());
+    assert_eq!(lines(source), vec![6]);
 }
 
 #[test]
