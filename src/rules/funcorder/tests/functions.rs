@@ -162,6 +162,39 @@ fn run() -> u8 {
 }
 
 #[test]
+fn binding_out_of_scope_does_not_hide_call() {
+    let source = "\
+fn b() {}
+fn c() {}
+fn d() {}
+fn e() {}
+fn f() {}
+fn g() {}
+
+fn run() {
+    if let Some(b) = None {}
+    while let Some(c) = None {}
+    match None {
+        Some(d) => {}
+        _ => {}
+    }
+    let _ = |e: u8| e;
+    for f in [] {}
+    {
+        let g = 1;
+    }
+    b();
+    c();
+    d();
+    e();
+    f();
+    g();
+}
+";
+    assert_eq!(lines(source), vec![1, 2, 3, 4, 5, 6]);
+}
+
+#[test]
 fn parameter_called_like_function_not_counted() {
     let source = "\
 fn helper() {}

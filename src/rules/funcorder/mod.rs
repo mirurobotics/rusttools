@@ -136,8 +136,30 @@ impl<'ast> Visit<'ast> for References<'_> {
 
     fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
         self.visit_expr(&node.expr);
-        self.visit_pat(&node.pat);
-        self.visit_block(&node.body);
+        self.scoped(|v| {
+            v.visit_pat(&node.pat);
+            v.visit_block(&node.body);
+        });
+    }
+
+    fn visit_expr_if(&mut self, node: &'ast syn::ExprIf) {
+        self.scoped(|v| syn::visit::visit_expr_if(v, node));
+    }
+
+    fn visit_expr_while(&mut self, node: &'ast syn::ExprWhile) {
+        self.scoped(|v| syn::visit::visit_expr_while(v, node));
+    }
+
+    fn visit_arm(&mut self, node: &'ast syn::Arm) {
+        self.scoped(|v| syn::visit::visit_arm(v, node));
+    }
+
+    fn visit_expr_closure(&mut self, node: &'ast syn::ExprClosure) {
+        self.scoped(|v| syn::visit::visit_expr_closure(v, node));
+    }
+
+    fn visit_block(&mut self, node: &'ast syn::Block) {
+        self.scoped(|v| syn::visit::visit_block(v, node));
     }
 
     fn visit_pat_ident(&mut self, node: &'ast syn::PatIdent) {
@@ -149,6 +171,14 @@ impl<'ast> Visit<'ast> for References<'_> {
         if let Some(args) = macro_args(node) {
             syn::visit::visit_expr(self, &args);
         }
+    }
+}
+
+impl References<'_> {
+    fn scoped(&mut self, visit: impl FnOnce(&mut Self)) {
+        let locals = self.locals.clone();
+        visit(self);
+        self.locals = locals;
     }
 }
 
