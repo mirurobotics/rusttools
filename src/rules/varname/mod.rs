@@ -82,10 +82,11 @@ impl NameVisitor<'_> {
     }
 
     fn is_allowed(&self, name: &str) -> bool {
+        let lowercase = name.to_lowercase();
         name.chars().count() >= MIN_CHARS
             || name.starts_with('_')
-            || ALLOWED_NAMES.contains(&name.to_lowercase().as_str())
-            || (self.is_test_file && name == "tc")
+            || ALLOWED_NAMES.contains(&lowercase.as_str())
+            || (self.is_test_file && lowercase == "tc")
     }
 }
 
