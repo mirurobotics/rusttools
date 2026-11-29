@@ -2,7 +2,7 @@
 use std::io::Write;
 
 // internal crates
-use crate::llvmcov::ModuleCoverage;
+use crate::llvmcov::{parse_percent, ModuleCoverage, PercentError};
 
 // external crates
 use clap::{ArgAction, Args};
@@ -16,7 +16,7 @@ pub struct CovgateOptions {
         long = "default-threshold",
         value_name = "PERCENT",
         default_value_t = DEFAULT_THRESHOLD,
-        value_parser = parse_percent,
+        value_parser = parse_percent_flag,
         help = "Minimum coverage percent for a module without a .covgate file"
     )]
     pub default_threshold: f64,
@@ -32,7 +32,7 @@ pub struct CovgateOptions {
         long = "tightness-tolerance",
         value_name = "PERCENT",
         default_value_t = DEFAULT_TIGHTNESS_TOLERANCE,
-        value_parser = parse_percent,
+        value_parser = parse_percent_flag,
         help = "Max gap in percentage points between coverage and a .covgate minimum"
     )]
     pub tightness_tolerance: f64,
@@ -48,16 +48,13 @@ impl Default for CovgateOptions {
     }
 }
 
-fn parse_percent(raw: &str) -> Result<f64, String> {
-    let percent = raw
-        .parse::<f64>()
-        .map_err(|error| format!("expected a number, got {raw:?}: {error}"))?;
-    if !(0.0..=100.0).contains(&percent) {
-        return Err(format!(
-            "expected a percent between 0 and 100, got {percent}"
-        ));
-    }
-    Ok(percent)
+fn parse_percent_flag(raw: &str) -> Result<f64, String> {
+    parse_percent(raw).map_err(|error| match error {
+        PercentError::NotNumber(error) => format!("expected a number, got {raw:?}: {error}"),
+        PercentError::OutOfRange(percent) => {
+            format!("expected a percent between 0 and 100, got {percent}")
+        }
+    })
 }
 
 pub fn run(modules: &[ModuleCoverage], opts: &CovgateOptions, stdout: &mut impl Write) -> i32 {
@@ -92,9 +89,9 @@ fn status_of(module: &ModuleCoverage, opts: &CovgateOptions) -> Status {
     if actual < minimum {
         return Status::Below { actual, minimum };
     }
-    let gap = round_to_hundredths(actual - minimum);
     let checks_tightness = module.threshold.is_some() && opts.tightness;
-    if checks_tightness && gap > opts.tightness_tolerance {
+    if checks_tightness && is_loose(actual, minimum, opts.tightness_tolerance) {
+        let gap = round_to_hundredths(actual - minimum);
         let at_least = tight_minimum(actual, opts.tightness_tolerance);
         return Status::Loose {
             actual,
@@ -108,10 +105,14 @@ fn status_of(module: &ModuleCoverage, opts: &CovgateOptions) -> Status {
 
 fn tight_minimum(actual: f64, tolerance: f64) -> f64 {
     let nearest = round_to_hundredths(actual - tolerance);
-    if round_to_hundredths(actual - nearest) > tolerance {
+    if is_loose(actual, nearest, tolerance) {
         return round_to_hundredths(nearest + 0.01);
     }
     nearest
+}
+
+fn is_loose(actual: f64, minimum: f64, tolerance: f64) -> bool {
+    round_to_hundredths(actual - minimum) > tolerance
 }
 
 fn round_to_hundredths(percent: f64) -> f64 {
