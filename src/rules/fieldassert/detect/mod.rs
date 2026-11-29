@@ -2,7 +2,9 @@
 use std::collections::HashMap;
 
 // internal crates
-use crate::rules::{fieldassert::extract::root_receiver, has_allow_marker, Diagnostic, Input};
+use crate::rules::{
+    fieldassert::extract::root_receiver, has_allow_marker, is_test_fn, Diagnostic, Input,
+};
 
 // external crates
 use proc_macro2::{TokenStream, TokenTree};
@@ -32,33 +34,6 @@ fn collect_from_items(items: &[syn::Item], input: &Input, diagnostics: &mut Vec<
             _ => {}
         }
     }
-}
-
-fn is_test_fn(item_fn: &syn::ItemFn) -> bool {
-    item_fn.attrs.iter().any(|attr| {
-        if let syn::Meta::Path(ref path) = attr.meta {
-            // #[test]
-            if path
-                .segments
-                .last()
-                .is_some_and(|segment| segment.ident == "test")
-            {
-                return true;
-            }
-        }
-        if let syn::Meta::List(ref list) = attr.meta {
-            // #[tokio::test] or #[tokio::test(...)]
-            if list
-                .path
-                .segments
-                .last()
-                .is_some_and(|segment| segment.ident == "test")
-            {
-                return true;
-            }
-        }
-        false
-    })
 }
 
 fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Diagnostic>) {

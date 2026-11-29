@@ -150,41 +150,6 @@ fn test_example() {
 }
 
 #[test]
-fn test_is_test_fn_plain() {
-    let item: syn::ItemFn = syn::parse_str(
-        r#"
-            #[test]
-            fn my_test() {}
-            "#,
-    )
-    .unwrap();
-    assert!(is_test_fn(&item));
-}
-
-#[test]
-fn test_is_test_fn_tokio() {
-    let item: syn::ItemFn = syn::parse_str(
-        r#"
-            #[tokio::test]
-            async fn my_test() {}
-            "#,
-    )
-    .unwrap();
-    assert!(is_test_fn(&item));
-}
-
-#[test]
-fn test_is_not_test_fn() {
-    let item: syn::ItemFn = syn::parse_str(
-        r#"
-            fn helper() {}
-            "#,
-    )
-    .unwrap();
-    assert!(!is_test_fn(&item));
-}
-
-#[test]
 fn test_parse_first_arg_simple() {
     let tokens: TokenStream = "req.call, Call::GetDeployment".parse().unwrap();
     let expr = parse_first_arg(&tokens).unwrap();
