@@ -95,6 +95,22 @@ fn run(xc: u8) {}
 }
 
 #[test]
+fn constant_patterns_not_checked() {
+    let source = "\
+const CR: u8 = 13;
+
+fn run(byte: u8) {
+    match byte {
+        CR => {}
+        ref RF => {}
+        _ => {}
+    }
+}
+";
+    assert_eq!(lines(source), vec![6]);
+}
+
+#[test]
 fn bindings_in_macro_args_reported() {
     let source = "\
 fn run(items: &[u8]) {

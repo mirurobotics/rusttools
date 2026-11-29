@@ -32,7 +32,9 @@ struct NameVisitor<'a> {
 
 impl<'ast> Visit<'ast> for NameVisitor<'_> {
     fn visit_pat_ident(&mut self, node: &'ast syn::PatIdent) {
-        self.check_ident(&node.ident);
+        if !is_constant_pattern(node) {
+            self.check_ident(&node.ident);
+        }
         syn::visit::visit_pat_ident(self, node);
     }
 
@@ -89,6 +91,13 @@ impl NameVisitor<'_> {
 fn is_test_file(path: &Path) -> bool {
     path.iter()
         .any(|part| part == "tests" || part == "tests.rs")
+}
+
+fn is_constant_pattern(node: &syn::PatIdent) -> bool {
+    node.by_ref.is_none()
+        && node.mutability.is_none()
+        && node.subpat.is_none()
+        && node.ident.to_string().starts_with(char::is_uppercase)
 }
 
 fn is_formatter(binding_type: &syn::Type) -> bool {
