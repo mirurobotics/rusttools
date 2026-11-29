@@ -137,18 +137,28 @@ fn entry() {
 }
 
 #[test]
-fn local_named_like_callee_still_counts_call() {
+fn binding_named_like_callee_still_counts_call() {
     let source = "\
 fn total() -> u8 {
     1
 }
 
+fn config() -> Option<u8> {
+    None
+}
+
+fn line() -> Vec<u8> {
+    Vec::new()
+}
+
 fn run() -> u8 {
     let total = total();
+    if let Some(config) = config() {}
+    for line in line() {}
     total
 }
 ";
-    assert_eq!(lines(source), vec![1]);
+    assert_eq!(lines(source), vec![1, 5, 9]);
 }
 
 #[test]

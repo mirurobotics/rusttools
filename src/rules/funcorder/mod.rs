@@ -129,6 +129,17 @@ impl<'ast> Visit<'ast> for References<'_> {
         self.visit_pat(&node.pat);
     }
 
+    fn visit_expr_let(&mut self, node: &'ast syn::ExprLet) {
+        self.visit_expr(&node.expr);
+        self.visit_pat(&node.pat);
+    }
+
+    fn visit_expr_for_loop(&mut self, node: &'ast syn::ExprForLoop) {
+        self.visit_expr(&node.expr);
+        self.visit_pat(&node.pat);
+        self.visit_block(&node.body);
+    }
+
     fn visit_pat_ident(&mut self, node: &'ast syn::PatIdent) {
         self.locals.insert(node.ident.to_string());
         syn::visit::visit_pat_ident(self, node);
