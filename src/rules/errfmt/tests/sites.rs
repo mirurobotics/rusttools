@@ -73,6 +73,8 @@ fn run(message: String) -> Result<String, String> {
     println!(\"Bad.\");
     Some(\"Bad.\").ok_or(\"Bad.\")?;
     other_err(\"Bad.\");
+    (other_err)(\"Bad.\");
+    Err(format!())?;
     Err(String::from(\"Bad.\"))?;
     Err(message)?;
     Ok(\"Bad.\".to_string())
