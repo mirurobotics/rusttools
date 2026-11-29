@@ -6,26 +6,6 @@ use crate::llvmcov::Threshold;
 use clap::CommandFactory;
 use tempfile::tempdir;
 
-fn below_minimum(_: &Path) -> Result<Vec<ModuleCoverage>, String> {
-    Ok(vec![ModuleCoverage {
-        name: "app".to_string(),
-        covgate_file: PathBuf::from(".covgate"),
-        threshold: Threshold::Min(90.0),
-        coverage: Some(50.0),
-    }])
-}
-
-fn run_command(dir: &Path, command: &Command) -> (i32, String, String) {
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run_coverage(dir, command, below_minimum, &mut stdout, &mut stderr);
-    (
-        exit_code,
-        String::from_utf8(stdout).unwrap(),
-        String::from_utf8(stderr).unwrap(),
-    )
-}
-
 #[test]
 fn subcommands_parse_into_command() {
     let covgate = Cli::parse_from(["lint-imports", "covgate"]).command;
@@ -83,4 +63,24 @@ fn run_coverage_dispatches_covratchet() {
     assert_eq!(0, exit_code);
     assert!(stdout.contains("─  app: 50% (threshold: 90%)"));
     assert!(stderr.is_empty());
+}
+
+fn run_command(dir: &Path, command: &Command) -> (i32, String, String) {
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let exit_code = run_coverage(dir, command, below_minimum, &mut stdout, &mut stderr);
+    (
+        exit_code,
+        String::from_utf8(stdout).unwrap(),
+        String::from_utf8(stderr).unwrap(),
+    )
+}
+
+fn below_minimum(_: &Path) -> Result<Vec<ModuleCoverage>, String> {
+    Ok(vec![ModuleCoverage {
+        name: "app".to_string(),
+        covgate_file: PathBuf::from(".covgate"),
+        threshold: Threshold::Min(90.0),
+        coverage: Some(50.0),
+    }])
 }
