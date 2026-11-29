@@ -1,16 +1,20 @@
 mod fieldassert;
 mod filelen;
 mod funclen;
+mod nestdepth;
+mod todoissue;
 
 // standard crates
 use std::path::{Path, PathBuf};
 
 // external crates
 use clap::Args;
+use proc_macro2::{Delimiter, Group, TokenTree};
 
 const DEFAULT_FIELD_ASSERT: usize = 4;
-const DEFAULT_FUNCLEN: usize = 50;
+const DEFAULT_FUNCLEN: usize = 30;
 const DEFAULT_FILELEN: usize = 300;
+const DEFAULT_NESTDEPTH: usize = 2;
 
 pub const ALLOW_MARKER: &str = "lint:allow(";
 
@@ -24,7 +28,7 @@ pub struct Limits {
     )]
     pub field_assert: usize,
 
-    /// Max non-blank, non-comment body lines per function (0 disables)
+    /// Max non-blank, non-comment body lines per function, tests included (0 disables)
     #[arg(
         long = "funclen-threshold",
         value_name = "FUNCLEN_THRESHOLD",
@@ -39,6 +43,14 @@ pub struct Limits {
         help = "Max non-blank, non-comment lines per file (0 disables)"
     )]
     pub filelen: usize,
+
+    #[arg(
+        long = "nestdepth-threshold",
+        value_name = "NESTDEPTH_THRESHOLD",
+        default_value_t = DEFAULT_NESTDEPTH,
+        help = "Max nested control-flow blocks in a function or closure body (0 disables)"
+    )]
+    pub nestdepth: usize,
 }
 
 impl Default for Limits {
@@ -47,13 +59,19 @@ impl Default for Limits {
             field_assert: DEFAULT_FIELD_ASSERT,
             funclen: DEFAULT_FUNCLEN,
             filelen: DEFAULT_FILELEN,
+            nestdepth: DEFAULT_NESTDEPTH,
         }
     }
 }
 
 pub const ASSERT_PATH_RULES: &[Rule] = &[fieldassert::check];
 
-pub const PATH_RULES: &[Rule] = &[funclen::check, filelen::check];
+pub const PATH_RULES: &[Rule] = &[
+    funclen::check,
+    filelen::check,
+    nestdepth::check,
+    todoissue::check,
+];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
@@ -76,6 +94,16 @@ pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Di
     diagnostics
 }
 
+pub fn is_allowed_on_line_or_previous(lines: &[&str], line_number: usize, rule: &str) -> bool {
+    let has_marker = |n: usize| {
+        n >= 1
+            && lines
+                .get(n - 1)
+                .is_some_and(|text| has_allow_marker(text, rule))
+    };
+    has_marker(line_number) || has_marker(line_number.saturating_sub(1))
+}
+
 pub fn has_allow_marker(line: &str, rule: &str) -> bool {
     line.contains(&format!("{ALLOW_MARKER}{rule})"))
 }
@@ -83,6 +111,11 @@ pub fn has_allow_marker(line: &str, rule: &str) -> bool {
 pub fn is_code_line(line: &str) -> bool {
     let trimmed = line.trim();
     !trimmed.is_empty() && !trimmed.starts_with("//")
+}
+
+pub fn macro_args(mac: &syn::Macro) -> Option<syn::Expr> {
+    let group = Group::new(Delimiter::Bracket, mac.tokens.clone());
+    syn::parse2(TokenTree::Group(group).into()).ok()
 }
 
 pub type Rule = fn(&Input) -> Vec<Diagnostic>;
@@ -108,23 +141,6 @@ mod tests {
     // external crates
     use tempfile::tempdir;
 
-    fn diagnostic_at(input: &Input, line: usize) -> Vec<Diagnostic> {
-        vec![Diagnostic {
-            file: input.path.to_path_buf(),
-            line,
-            kind: "test",
-            message: String::new(),
-        }]
-    }
-
-    fn late(input: &Input) -> Vec<Diagnostic> {
-        diagnostic_at(input, 9)
-    }
-
-    fn early(input: &Input) -> Vec<Diagnostic> {
-        diagnostic_at(input, 2)
-    }
-
     #[test]
     fn check_files_sorts_by_file_then_line() {
         let dir = tempdir().unwrap();
@@ -138,5 +154,22 @@ mod tests {
 
         let order: Vec<_> = diagnostics.into_iter().map(|d| (d.file, d.line)).collect();
         assert_eq!(order, vec![(a.clone(), 2), (a, 9), (b.clone(), 2), (b, 9)]);
+    }
+
+    fn late(input: &Input) -> Vec<Diagnostic> {
+        diagnostic_at(input, 9)
+    }
+
+    fn early(input: &Input) -> Vec<Diagnostic> {
+        diagnostic_at(input, 2)
+    }
+
+    fn diagnostic_at(input: &Input, line: usize) -> Vec<Diagnostic> {
+        vec![Diagnostic {
+            file: input.path.to_path_buf(),
+            line,
+            kind: "test",
+            message: String::new(),
+        }]
     }
 }

@@ -32,24 +32,6 @@ type Buckets<'a> = (
     Vec<&'a UseStatement>,
 );
 
-/// Bucket use statements into (standard, internal, external) groups,
-/// preserving the original relative order within each group.
-fn bucket_by_group<'a>(uses: &[&'a UseStatement], classifier: &Classifier) -> Buckets<'a> {
-    let mut standard = Vec::new();
-    let mut internal = Vec::new();
-    let mut external = Vec::new();
-
-    for stmt in uses {
-        match classifier.classify(stmt) {
-            ImportGroup::Standard => standard.push(*stmt),
-            ImportGroup::Internal => internal.push(*stmt),
-            ImportGroup::External => external.push(*stmt),
-        }
-    }
-
-    (standard, internal, external)
-}
-
 /// Build the new import block text. Within-group order is preserved;
 /// sorting is left to `cargo fmt` (reorder_imports).
 fn render_import_block(
@@ -60,24 +42,12 @@ fn render_import_block(
 ) -> String {
     let (standard, internal, external) = bucket_by_group(uses, classifier);
     let groups = [
-        (
-            standard
-                .iter()
-                .map(|stmt| normalizer::render_original(stmt))
-                .collect::<Vec<_>>(),
-            &config.labels.standard,
-        ),
+        (render_originals(&standard), &config.labels.standard),
         (
             render_internal_group(file, &internal),
             &config.labels.internal,
         ),
-        (
-            external
-                .iter()
-                .map(|stmt| normalizer::render_original(stmt))
-                .collect::<Vec<_>>(),
-            &config.labels.external,
-        ),
+        (render_originals(&external), &config.labels.external),
     ];
 
     let mut import_block = String::new();
@@ -103,6 +73,24 @@ fn render_import_block(
     import_block
 }
 
+/// Bucket use statements into (standard, internal, external) groups,
+/// preserving the original relative order within each group.
+fn bucket_by_group<'a>(uses: &[&'a UseStatement], classifier: &Classifier) -> Buckets<'a> {
+    let mut standard = Vec::new();
+    let mut internal = Vec::new();
+    let mut external = Vec::new();
+
+    for stmt in uses {
+        match classifier.classify(stmt) {
+            ImportGroup::Standard => standard.push(*stmt),
+            ImportGroup::Internal => internal.push(*stmt),
+            ImportGroup::External => external.push(*stmt),
+        }
+    }
+
+    (standard, internal, external)
+}
+
 /// Replace the file's original import block lines with `import_block`,
 /// preserving everything before and after it.
 fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -> String {
@@ -117,20 +105,7 @@ fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -
     }
 
     output.push_str(import_block);
-
-    // Collect the rest of the file (everything after the import block)
-    let rest_lines = if block_end_line_idx <= lines.len() {
-        &lines[block_end_line_idx..]
-    } else {
-        &[]
-    };
-
-    // Skip leading blank lines from rest to avoid double blank lines
-    let rest_skip = rest_lines
-        .iter()
-        .position(|l| !l.is_empty())
-        .unwrap_or(rest_lines.len());
-    let rest_lines = &rest_lines[rest_skip..];
+    let rest_lines = lines_after_block(&lines, block_end_line_idx);
 
     // Ensure a blank line separates the import block from the rest
     if !rest_lines.is_empty() {
@@ -150,6 +125,25 @@ fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -
     }
 
     output
+}
+
+fn lines_after_block<'a>(lines: &'a [&'a str], block_end_line_idx: usize) -> &'a [&'a str] {
+    // Collect the rest of the file (everything after the import block)
+    let rest_lines = lines.get(block_end_line_idx..).unwrap_or(&[]);
+
+    // Skip leading blank lines from rest to avoid double blank lines
+    let rest_skip = rest_lines
+        .iter()
+        .position(|l| !l.is_empty())
+        .unwrap_or(rest_lines.len());
+    &rest_lines[rest_skip..]
+}
+
+fn render_originals(stmts: &[&UseStatement]) -> Vec<String> {
+    stmts
+        .iter()
+        .map(|stmt| normalizer::render_original(stmt))
+        .collect()
 }
 
 fn render_internal_group(file: &Path, uses: &[&UseStatement]) -> Vec<String> {
