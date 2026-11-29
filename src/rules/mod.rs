@@ -122,6 +122,40 @@ pub fn macro_args(mac: &syn::Macro) -> Option<syn::Expr> {
     syn::parse2(TokenTree::Group(group).into()).ok()
 }
 
+pub fn is_test_fn(item_fn: &syn::ItemFn) -> bool {
+    item_fn.attrs.iter().any(|attr| {
+        if let syn::Meta::Path(ref path) = attr.meta {
+            // #[test]
+            if path
+                .segments
+                .last()
+                .is_some_and(|segment| segment.ident == "test")
+            {
+                return true;
+            }
+        }
+        if let syn::Meta::List(ref list) = attr.meta {
+            // #[tokio::test] or #[tokio::test(...)]
+            if list
+                .path
+                .segments
+                .last()
+                .is_some_and(|segment| segment.ident == "test")
+            {
+                return true;
+            }
+        }
+        false
+    })
+}
+
+pub fn is_constant_pattern(node: &syn::PatIdent) -> bool {
+    node.by_ref.is_none()
+        && node.mutability.is_none()
+        && node.subpat.is_none()
+        && node.ident.to_string().starts_with(char::is_uppercase)
+}
+
 pub type Rule = fn(&Input) -> Vec<Diagnostic>;
 
 pub struct Input<'a> {
@@ -161,6 +195,66 @@ mod tests {
             .map(|diag| (diag.file, diag.line))
             .collect();
         assert_eq!(order, vec![(a.clone(), 2), (a, 9), (b.clone(), 2), (b, 9)]);
+    }
+
+    #[test]
+    fn test_is_test_fn_plain() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                #[test]
+                fn my_test() {}
+                "#,
+        )
+        .unwrap();
+        assert!(is_test_fn(&item));
+    }
+
+    #[test]
+    fn test_is_test_fn_tokio() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                #[tokio::test]
+                async fn my_test() {}
+                "#,
+        )
+        .unwrap();
+        assert!(is_test_fn(&item));
+    }
+
+    #[test]
+    fn test_is_test_fn_with_args() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                #[tokio::test(flavor = "multi_thread")]
+                async fn my_test() {}
+                "#,
+        )
+        .unwrap();
+        assert!(is_test_fn(&item));
+    }
+
+    #[test]
+    fn test_is_not_test_fn() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                fn helper() {}
+                "#,
+        )
+        .unwrap();
+        assert!(!is_test_fn(&item));
+    }
+
+    #[test]
+    fn test_is_not_test_fn_with_other_attrs() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                #[inline]
+                #[allow(dead_code)]
+                fn helper() {}
+                "#,
+        )
+        .unwrap();
+        assert!(!is_test_fn(&item));
     }
 
     fn late(input: &Input) -> Vec<Diagnostic> {

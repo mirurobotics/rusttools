@@ -123,7 +123,7 @@ fn module_coverages_reports_each_measured_dir() {
 }
 
 #[test]
-fn module_coverages_ignores_covgate_without_measured_files() {
+fn module_coverages_ignores_covgate_without_files() {
     let root = tempdir().unwrap();
     let src = root.path().join("src");
     write_covgate(&src.join("docs"), "90\n");
