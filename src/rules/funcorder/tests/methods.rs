@@ -70,6 +70,7 @@ impl Lexer {
     fn other(&self, parser: &Parser) {
         parser.helper();
         Parser::helper(parser);
+        Lexer::helper(self);
     }
 }
 

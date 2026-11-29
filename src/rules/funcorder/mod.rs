@@ -24,7 +24,7 @@ struct References<'a> {
 
 struct Graph<'a> {
     functions: &'a [Function],
-    index: HashMap<&'a str, &'a Function>,
+    index: HashMap<&'a str, Vec<&'a Function>>,
 }
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
@@ -165,10 +165,13 @@ fn is_self(expr: &syn::Expr) -> bool {
 
 impl<'a> Graph<'a> {
     fn new(functions: &'a [Function]) -> Self {
-        let index = functions
-            .iter()
-            .map(|function| (function.name.as_str(), function))
-            .collect();
+        let mut index: HashMap<&str, Vec<&Function>> = HashMap::new();
+        for function in functions {
+            index
+                .entry(function.name.as_str())
+                .or_default()
+                .push(function);
+        }
         Self { functions, index }
     }
 
@@ -198,13 +201,13 @@ impl<'a> Graph<'a> {
         if from == to {
             return true;
         }
-        let Some(&function) = self.index.get(from) else {
+        let Some((&name, functions)) = self.index.get_key_value(from) else {
             return false;
         };
-        if !seen.insert(function.name.as_str()) {
+        if !seen.insert(name) {
             return false;
         }
-        let mut callees = function.callees.iter();
+        let mut callees = functions.iter().flat_map(|function| &function.callees);
         callees.any(|next| self.reaches(next, to, seen))
     }
 }

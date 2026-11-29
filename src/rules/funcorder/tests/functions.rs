@@ -165,6 +165,24 @@ fn b() {
 }
 
 #[test]
+fn same_named_functions_share_cycles() {
+    let source = "\
+#[cfg(unix)]
+fn a() {
+    b();
+}
+
+#[cfg(not(unix))]
+fn a() {}
+
+fn b() {
+    a();
+}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
 fn inline_module_checked_as_own_scope() {
     let source = "\
 mod other;
