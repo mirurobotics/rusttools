@@ -4,21 +4,6 @@ use std::path::PathBuf;
 // internal crates
 use crate::covgate::*;
 
-fn module(threshold: Threshold, coverage: Option<f64>) -> ModuleCoverage {
-    ModuleCoverage {
-        name: "app".to_string(),
-        covgate_file: PathBuf::from("src/app/.covgate"),
-        threshold,
-        coverage,
-    }
-}
-
-fn check(modules: &[ModuleCoverage]) -> (i32, String) {
-    let mut stdout = Vec::new();
-    let exit_code = run(modules, &mut stdout);
-    (exit_code, String::from_utf8(stdout).unwrap())
-}
-
 #[test]
 fn run_passes_module_above_its_minimum() {
     let (exit_code, stdout) = check(&[module(Threshold::Min(90.0), Some(95.5))]);
@@ -68,4 +53,19 @@ fn run_warns_without_failing_when_module_has_no_coverage_data() {
 
     assert_eq!(0, exit_code);
     assert!(stdout.contains("⚠️  app: no source files found in coverage data"));
+}
+
+fn module(threshold: Threshold, coverage: Option<f64>) -> ModuleCoverage {
+    ModuleCoverage {
+        name: "app".to_string(),
+        covgate_file: PathBuf::from("src/app/.covgate"),
+        threshold,
+        coverage,
+    }
+}
+
+fn check(modules: &[ModuleCoverage]) -> (i32, String) {
+    let mut stdout = Vec::new();
+    let exit_code = run(modules, &mut stdout);
+    (exit_code, String::from_utf8(stdout).unwrap())
 }

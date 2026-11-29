@@ -8,28 +8,6 @@ use crate::covratchet::*;
 // external crates
 use tempfile::tempdir;
 
-fn write_covgate(dir: &Path, content: &str) -> PathBuf {
-    let covgate_file = dir.join(".covgate");
-    fs::write(&covgate_file, content).unwrap();
-    covgate_file
-}
-
-fn module(covgate_file: &Path, threshold: Threshold, coverage: Option<f64>) -> ModuleCoverage {
-    ModuleCoverage {
-        name: "app".to_string(),
-        covgate_file: covgate_file.to_path_buf(),
-        threshold,
-        coverage,
-    }
-}
-
-fn ratchet(modules: &[ModuleCoverage]) -> (i32, String) {
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(modules, &mut stdout, &mut stderr);
-    (exit_code, String::from_utf8(stdout).unwrap())
-}
-
 #[test]
 fn run_raises_minimum_below_coverage() {
     let dir = tempdir().unwrap();
@@ -110,4 +88,26 @@ fn run_fails_when_covgate_file_cannot_be_written() {
     assert_eq!(1, exit_code);
     assert!(!stderr.is_empty());
     assert!(!String::from_utf8(stdout).unwrap().contains("Done."));
+}
+
+fn write_covgate(dir: &Path, content: &str) -> PathBuf {
+    let covgate_file = dir.join(".covgate");
+    fs::write(&covgate_file, content).unwrap();
+    covgate_file
+}
+
+fn module(covgate_file: &Path, threshold: Threshold, coverage: Option<f64>) -> ModuleCoverage {
+    ModuleCoverage {
+        name: "app".to_string(),
+        covgate_file: covgate_file.to_path_buf(),
+        threshold,
+        coverage,
+    }
+}
+
+fn ratchet(modules: &[ModuleCoverage]) -> (i32, String) {
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let exit_code = run(modules, &mut stdout, &mut stderr);
+    (exit_code, String::from_utf8(stdout).unwrap())
 }
