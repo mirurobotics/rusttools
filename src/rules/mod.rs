@@ -1,6 +1,7 @@
 mod fieldassert;
 mod filelen;
 mod funclen;
+mod funcorder;
 mod nestdepth;
 mod todoissue;
 
@@ -71,6 +72,7 @@ pub const PATH_RULES: &[Rule] = &[
     filelen::check,
     nestdepth::check,
     todoissue::check,
+    funcorder::check,
 ];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
