@@ -75,10 +75,11 @@ impl Visitor for Pair {
     }
 }
 impl Pair {
+    const ASSOC_CONST_NAME_OVER_THE_THIRTY_CAP: u8 = 1;
     fn impl_method_that_is_far_too_long(&self) {}
 }
 ";
-    assert_eq!(lines(source), vec![2, 6, 10]);
+    assert_eq!(lines(source), vec![2, 6, 11]);
 }
 
 #[test]
