@@ -1,5 +1,6 @@
 // standard crates
 use std::collections::BTreeMap;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -98,11 +99,14 @@ fn display_name(src: &Path, dir: &Path) -> String {
 }
 
 fn read_threshold(covgate_file: &Path) -> Result<Option<f64>, String> {
-    if !covgate_file.is_file() {
-        return Ok(None);
-    }
-    let content = std::fs::read_to_string(covgate_file)
-        .map_err(|error| format!("could not read {}: {error}", covgate_file.display()))?;
+    let content = match std::fs::read_to_string(covgate_file) {
+        Ok(content) => content,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            let message = format!("could not read {}: {error}", covgate_file.display());
+            return Err(message);
+        }
+    };
     let first_line = content.lines().next().unwrap_or_default().trim();
     let minimum = first_line
         .parse::<f64>()

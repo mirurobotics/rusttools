@@ -212,6 +212,15 @@ fn read_threshold_returns_none_without_file() {
 }
 
 #[test]
+fn read_threshold_fails_when_covgate_is_unreadable() {
+    let dir = tempdir().unwrap();
+    let covgate_file = dir.path().join(".covgate");
+    fs::create_dir(&covgate_file).unwrap();
+
+    assert!(read_threshold(&covgate_file).is_err());
+}
+
+#[test]
 fn write_threshold_writes_minimum_line() {
     let dir = tempdir().unwrap();
     let covgate_file = dir.path().join(".covgate");
