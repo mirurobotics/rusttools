@@ -2,7 +2,7 @@
 use std::io::Write;
 
 // internal crates
-use crate::llvmcov::{parse_percent, ModuleCoverage, PercentError};
+use crate::llvmcov::{is_percent, ModuleCoverage};
 
 // external crates
 use clap::{ArgAction, Args};
@@ -16,7 +16,7 @@ pub struct CovgateOptions {
         long = "default-threshold",
         value_name = "PERCENT",
         default_value_t = DEFAULT_THRESHOLD,
-        value_parser = parse_percent_flag,
+        value_parser = parse_percent,
         help = "Minimum coverage percent for a module without a .covgate file"
     )]
     pub default_threshold: f64,
@@ -32,7 +32,7 @@ pub struct CovgateOptions {
         long = "tightness-tolerance",
         value_name = "PERCENT",
         default_value_t = DEFAULT_TIGHTNESS_TOLERANCE,
-        value_parser = parse_percent_flag,
+        value_parser = parse_percent,
         help = "Max gap in percentage points between coverage and a .covgate minimum"
     )]
     pub tightness_tolerance: f64,
@@ -48,13 +48,16 @@ impl Default for CovgateOptions {
     }
 }
 
-fn parse_percent_flag(raw: &str) -> Result<f64, String> {
-    parse_percent(raw).map_err(|error| match error {
-        PercentError::NotNumber(error) => format!("expected a number, got {raw:?}: {error}"),
-        PercentError::OutOfRange(percent) => {
-            format!("expected a percent between 0 and 100, got {percent}")
-        }
-    })
+fn parse_percent(raw: &str) -> Result<f64, String> {
+    let percent = raw
+        .parse::<f64>()
+        .map_err(|error| format!("expected a number, got {raw:?}: {error}"))?;
+    if !is_percent(percent) {
+        return Err(format!(
+            "expected a percent between 0 and 100, got {percent}"
+        ));
+    }
+    Ok(percent)
 }
 
 pub fn run(modules: &[ModuleCoverage], opts: &CovgateOptions, stdout: &mut impl Write) -> i32 {

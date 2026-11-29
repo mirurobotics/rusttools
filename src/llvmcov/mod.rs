@@ -1,7 +1,6 @@
 // standard crates
 use std::collections::BTreeMap;
 use std::io::ErrorKind;
-use std::num::ParseFloatError;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
@@ -17,11 +16,6 @@ pub struct ModuleCoverage {
     pub covgate_file: PathBuf,
     pub threshold: Option<f64>,
     pub coverage: f64,
-}
-
-pub enum PercentError {
-    NotNumber(ParseFloatError),
-    OutOfRange(f64),
 }
 
 pub fn measure(root: &Path, llvm_cov_args: &[String]) -> Result<Vec<ModuleCoverage>, String> {
@@ -121,23 +115,20 @@ fn read_threshold(covgate_file: &Path) -> Result<Option<f64>, String> {
         }
     };
     let first_line = content.lines().next().unwrap_or_default().trim();
-    let minimum = parse_percent(first_line).map_err(|error| match error {
-        PercentError::NotNumber(error) => {
-            format!("could not parse {}: {error}", covgate_file.display())
-        }
-        PercentError::OutOfRange(_) => {
-            format!("{} must be between 0 and 100", covgate_file.display())
-        }
-    })?;
+    let minimum = first_line
+        .parse::<f64>()
+        .map_err(|error| format!("could not parse {}: {error}", covgate_file.display()))?;
+    if !is_percent(minimum) {
+        return Err(format!(
+            "{} must be between 0 and 100",
+            covgate_file.display()
+        ));
+    }
     Ok(Some(minimum))
 }
 
-pub fn parse_percent(raw: &str) -> Result<f64, PercentError> {
-    let percent = raw.parse::<f64>().map_err(PercentError::NotNumber)?;
-    if !(0.0..=100.0).contains(&percent) {
-        return Err(PercentError::OutOfRange(percent));
-    }
-    Ok(percent)
+pub fn is_percent(value: f64) -> bool {
+    (0.0..=100.0).contains(&value)
 }
 
 pub fn write_threshold(covgate_file: &Path, minimum: f64) -> Result<(), String> {
