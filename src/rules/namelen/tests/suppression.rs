@@ -39,3 +39,17 @@ fn run() {
 ";
     assert_eq!(lines(source), vec![4, 6]);
 }
+
+#[test]
+fn allow_marker_must_sit_below_attributes() {
+    let source = "\
+// lint:allow(namelen)
+#[test]
+fn test_name_that_goes_just_past_the_fifty_chars_limit() {}
+
+#[test]
+// lint:allow(namelen)
+fn test_name_that_goes_just_past_the_fifty_chars_limit() {}
+";
+    assert_eq!(lines(source), vec![3]);
+}

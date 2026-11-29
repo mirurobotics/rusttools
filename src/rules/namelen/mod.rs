@@ -19,7 +19,6 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut visitor = NameVisitor {
         path: input.path,
         lines: input.source.lines().collect(),
-        in_trait_impl: false,
         diagnostics: Vec::new(),
     };
     visitor.visit_file(input.ast);
@@ -29,7 +28,6 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
 struct NameVisitor<'a> {
     path: &'a Path,
     lines: Vec<&'a str>,
-    in_trait_impl: bool,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -42,16 +40,16 @@ impl<'ast> Visit<'ast> for NameVisitor<'_> {
     }
 
     fn visit_item_impl(&mut self, node: &'ast syn::ItemImpl) {
-        let in_trait_impl = std::mem::replace(&mut self.in_trait_impl, node.trait_.is_some());
-        syn::visit::visit_item_impl(self, node);
-        self.in_trait_impl = in_trait_impl;
-    }
-
-    fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
-        if !self.in_trait_impl {
-            self.check_ident(&node.sig.ident, MAX_CHARS);
+        if node.trait_.is_none() {
+            let methods = node.items.iter().filter_map(|item| match item {
+                syn::ImplItem::Fn(method) => Some(&method.sig.ident),
+                _ => None,
+            });
+            for ident in methods {
+                self.check_ident(ident, MAX_CHARS);
+            }
         }
-        syn::visit::visit_impl_item_fn(self, node);
+        syn::visit::visit_item_impl(self, node);
     }
 
     fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {

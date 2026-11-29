@@ -41,6 +41,7 @@ trait TraitTypeNameUnderTheCap {
     fn trait_method_under_the_cap(&self);
 }
 impl Pair {
+    const LIMIT: u8 = 1;
     fn impl_method_under_the_cap(&self) {}
 }
 fn function_name_under_the_cap() {}

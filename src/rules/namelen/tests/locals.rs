@@ -42,6 +42,19 @@ fn run(param_name_over_limit: u8) {
 }
 
 #[test]
+fn method_params_over_20_chars_reported() {
+    let source = "\
+impl Pair {
+    fn run(&self, method_param_too_long_x: u8) {}
+}
+trait Shape {
+    fn run(&self, trait_param_too_long_xx: u8);
+}
+";
+    assert_eq!(lines(source), vec![2, 5]);
+}
+
+#[test]
 fn locals_in_macro_args_reported() {
     let source = "\
 fn run(items: &[u8]) {
