@@ -170,9 +170,14 @@ fn d() {}
 fn e() {}
 fn f() {}
 fn g() {}
+fn h() {}
 
 fn run() {
     if let Some(b) = None {}
+    if let Some(h) = None {
+    } else {
+        h();
+    }
     while let Some(c) = None {}
     match None {
         Some(d) => {}
@@ -191,7 +196,7 @@ fn run() {
     g();
 }
 ";
-    assert_eq!(lines(source), vec![1, 2, 3, 4, 5, 6]);
+    assert_eq!(lines(source), vec![1, 2, 3, 4, 5, 6, 7]);
 }
 
 #[test]

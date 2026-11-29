@@ -143,7 +143,13 @@ impl<'ast> Visit<'ast> for References<'_> {
     }
 
     fn visit_expr_if(&mut self, node: &'ast syn::ExprIf) {
-        self.scoped(|v| syn::visit::visit_expr_if(v, node));
+        self.scoped(|v| {
+            v.visit_expr(&node.cond);
+            v.visit_block(&node.then_branch);
+        });
+        if let Some((_, else_branch)) = &node.else_branch {
+            self.visit_expr(else_branch);
+        }
     }
 
     fn visit_expr_while(&mut self, node: &'ast syn::ExprWhile) {
