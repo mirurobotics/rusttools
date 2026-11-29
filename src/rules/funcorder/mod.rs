@@ -18,6 +18,7 @@ struct Function {
 struct References<'a> {
     owner: Option<&'a str>,
     names: HashSet<String>,
+    calls: HashSet<String>,
     locals: HashSet<String>,
 }
 
@@ -94,14 +95,16 @@ impl Function {
         let mut references = References {
             owner,
             names: HashSet::new(),
+            calls: HashSet::new(),
             locals: HashSet::new(),
         };
         references.visit_signature(sig);
         references.visit_block(block);
+        let referenced = &references.names - &references.locals;
         Self {
             name: function_key(owner, &sig.ident),
             line: sig.fn_token.span.start().line,
-            callees: &references.names - &references.locals,
+            callees: &referenced | &references.calls,
         }
     }
 }
@@ -110,6 +113,13 @@ impl<'ast> Visit<'ast> for References<'_> {
     fn visit_expr_path(&mut self, node: &'ast syn::ExprPath) {
         self.names.extend(referenced_name(self.owner, &node.path));
         syn::visit::visit_expr_path(self, node);
+    }
+
+    fn visit_expr_call(&mut self, node: &'ast syn::ExprCall) {
+        if let syn::Expr::Path(func) = &*node.func {
+            self.calls.extend(referenced_name(self.owner, &func.path));
+        }
+        syn::visit::visit_expr_call(self, node);
     }
 
     fn visit_expr_method_call(&mut self, node: &'ast syn::ExprMethodCall) {
