@@ -48,6 +48,7 @@ fn run(path: &str) -> Result<(), String> {
     Err(\"IPv4 address missing\".to_string())?;
     Err(\"IDs must be unique\".to_string())?;
     Err(\"UTF-8 decode failed\".to_string())?;
+    Err(\"X509 certificate invalid\".to_string())?;
     Err(\"EOF\".to_string())?;
     Err(format!(\"{path} is missing\"))?;
     Err(\"could not run: {}\".to_string())?;
