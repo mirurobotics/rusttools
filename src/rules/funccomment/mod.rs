@@ -1,8 +1,13 @@
 mod comments;
 
 // internal crates
-use crate::rules::funccomment::comments::{comments, Comment};
-use crate::rules::{has_allow_marker, Diagnostic, Input, ALLOW_MARKER};
+use crate::rules::{
+    funccomment::comments::{comments, Comment},
+    has_allow_marker,
+    Diagnostic,
+    Input,
+    ALLOW_MARKER,
+};
 
 // external crates
 use proc_macro2::LineColumn;

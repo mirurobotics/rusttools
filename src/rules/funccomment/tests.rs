@@ -74,7 +74,7 @@ fn run() {
 }
 
 #[test]
-fn comments_sharing_a_line_with_code_reported_separately() {
+fn comments_beside_code_reported_separately() {
     let source = "\
 fn run() {
     let first = 1; // lint:allow(funccomment)
