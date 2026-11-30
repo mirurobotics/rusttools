@@ -44,13 +44,13 @@ fn run() {}
 }
 
 #[test]
-fn comments_alone_on_their_line_marked() {
+fn own_line_comments_marked() {
     let source = "\
 fn run() {
     // alone
     let value = 1; // trailing
     /* leading */ let other = 2;
-    let text = \"x\"; /* after literal */
+    \"x\" // after literal
     /* block */
 }
 ";

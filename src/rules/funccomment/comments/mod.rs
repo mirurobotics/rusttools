@@ -18,7 +18,7 @@ pub fn comments(source: &str) -> Vec<Comment> {
             comments.push(Comment {
                 start: chars[index].0,
                 text,
-                is_own_line: is_alone_on_line(&chars, index, end),
+                is_own_line: is_own_line(&chars, index, end),
             });
         }
         index = end.max(index + 1);
@@ -111,7 +111,7 @@ fn pair_at(chars: &[(LineColumn, char)], index: usize) -> (char, char) {
     (symbol_at(0), symbol_at(1))
 }
 
-fn is_alone_on_line(chars: &[(LineColumn, char)], start: usize, end: usize) -> bool {
+fn is_own_line(chars: &[(LineColumn, char)], start: usize, end: usize) -> bool {
     let before = chars[..start]
         .iter()
         .rev()
