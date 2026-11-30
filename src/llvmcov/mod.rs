@@ -118,13 +118,17 @@ fn read_threshold(covgate_file: &Path) -> Result<Option<f64>, String> {
     let minimum = first_line
         .parse::<f64>()
         .map_err(|error| format!("could not parse {}: {error}", covgate_file.display()))?;
-    if !(0.0..=100.0).contains(&minimum) {
+    if !is_percent(minimum) {
         return Err(format!(
             "{} must be between 0 and 100",
             covgate_file.display()
         ));
     }
     Ok(Some(minimum))
+}
+
+pub fn is_percent(value: f64) -> bool {
+    (0.0..=100.0).contains(&value)
 }
 
 pub fn write_threshold(covgate_file: &Path, minimum: f64) -> Result<(), String> {
