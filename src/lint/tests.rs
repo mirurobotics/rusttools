@@ -98,7 +98,7 @@ fn run_fails_when_custom_linter_fails() {
     let dir = tempdir().unwrap();
     let src = dir.path().join("src");
     let source = "// TODO: fix\nfn f() {}\n";
-    fs::create_dir(&src).unwrap();
+    fs::create_dir_all(&src).unwrap();
     fs::write(src.join("todo.rs"), source).unwrap();
 
     let (exit_code, _, stderr) = run_lint(dir.path(), false, record);
@@ -108,6 +108,26 @@ fn run_fails_when_custom_linter_fails() {
     assert_eq!(
         "error: custom linter failed\nlint failed: custom linter\n",
         stderr
+    );
+}
+
+#[test]
+fn run_fails_when_path_is_not_a_directory() {
+    let dir = tempdir().unwrap();
+    let opts = LintOptions {
+        path: PathBuf::from("srcc"),
+        fix: false,
+        linter: LinterOptions::default(),
+    };
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+
+    let exit_code = run(dir.path(), &opts, record, &mut stdout, &mut stderr);
+
+    assert_eq!(1, exit_code);
+    assert_eq!(
+        "error: srcc is not a directory\nlint failed: custom linter\n",
+        String::from_utf8(stderr).unwrap()
     );
 }
 
@@ -202,6 +222,7 @@ fn run_lint(
     cargo: fn(&Path, &[&str]) -> Result<(), String>,
 ) -> (i32, String, String) {
     INVOCATIONS.set(Vec::new());
+    fs::create_dir_all(dir.join("src")).unwrap();
     let opts = LintOptions {
         path: PathBuf::from("src"),
         fix,
