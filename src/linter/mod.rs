@@ -53,20 +53,19 @@ pub fn run(
         .flat_map(|dir| rust_files(base_dir, dir))
         .collect();
     let limits = &opts.limits;
-    let mut rule_diagnostics =
-        run_rules(base_dir, &assert_files, ASSERT_PATH_RULES, limits, stdout);
-    rule_diagnostics += run_rules(base_dir, &path_files, PATH_RULES, limits, stdout);
+    let mut rule_issues = run_rules(base_dir, &assert_files, ASSERT_PATH_RULES, limits, stdout);
+    rule_issues += run_rules(base_dir, &path_files, PATH_RULES, limits, stdout);
 
     if fix {
         let _ = writeln!(stdout, "\n{} file(s) fixed.", totals.files_fixed);
         // rules have no auto-fix; their diagnostics still fail the run.
-        if rule_diagnostics > 0 {
+        if rule_issues > 0 {
             return 1;
         }
         return 0;
     }
 
-    let total_issues = totals.diagnostics + rule_diagnostics;
+    let total_issues = totals.diagnostics + rule_issues;
     if total_issues > 0 {
         let _ = writeln!(stdout, "\n{} violation(s) found.", total_issues);
         return 1;
