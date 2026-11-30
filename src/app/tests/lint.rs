@@ -7,11 +7,7 @@ fn lint_flags_default_to_fixing_src() {
     let expected = LintOptions {
         path: PathBuf::from("src"),
         fix: true,
-        linter: LinterOptions {
-            config: None,
-            assert_paths: Vec::new(),
-            limits: Limits::default(),
-        },
+        linter: LinterOptions::default(),
     };
 
     assert_eq!(Some(expected), lint_options(&[]));
@@ -33,11 +29,11 @@ fn lint_flags_parse_into_lint_options() {
         fix: false,
         linter: LinterOptions {
             config: Some(PathBuf::from("lint.toml")),
-            assert_paths: Vec::new(),
             limits: Limits {
                 funclen: 10,
                 ..Limits::default()
             },
+            ..LinterOptions::default()
         },
     };
 
