@@ -13,29 +13,11 @@ permissions:
 jobs:
 
   lint:
-    timeout-minutes: 10
-    name: lint
-    runs-on: ubuntu-latest # standard GitHub-hosted runners are free in public repos
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Install Rust Toolchain
-        uses: dtolnay/rust-toolchain@631a55b12751854ce901bb631d5902ceb48146f7 # stable
-        with:
-          components: rustfmt, clippy
-
-      - name: Cache Rust dependencies
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-
-      - name: Install Cargo Tools (binstall)
-        uses: cargo-bins/cargo-binstall@4b6fa09d0d1ef9740a0c332e31b9ae336f97efa0 # main
-
-      - name: Install Linters
-        run: cargo binstall --force --no-confirm cargo-machete cargo-audit
-
-      - name: Run Linters
-        run: cargo run -- lint --no-fix
+    # yamllint disable-line rule:line-length
+    uses: mirurobotics/workflows/.github/workflows/rust-lint.yml@3764812943ba996d6aa948db014b027565989075
+    with:
+      runs-on: ubuntu-latest # standard GitHub-hosted runners are free in public repos
+      rusttools-rev: ${{ github.sha }}
 
   test:
     # yamllint disable-line rule:line-length
