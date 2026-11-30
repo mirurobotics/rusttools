@@ -65,6 +65,9 @@ pub fn run<O: Write, E: Write>(
 ) -> i32 {
     let start = Instant::now();
     let custom = run_step(CUSTOM_LINTER, stdout, stderr, |stdout, stderr| {
+        if !base_dir.join(&opts.path).is_dir() {
+            return Err(format!("{} is not a directory", opts.path.display()));
+        }
         let path = Some(opts.path.as_path());
         if linter::run(base_dir, path, opts.fix, &opts.linter, stdout, stderr) != 0 {
             return Err(format!("{CUSTOM_LINTER} failed"));
