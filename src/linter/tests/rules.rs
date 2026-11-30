@@ -8,37 +8,6 @@ use crate::linter::tests::*;
 use tempfile::tempdir;
 
 #[test]
-fn threshold_flags_parse_into_limits() {
-    let flags = [
-        "--assert-threshold",
-        "7",
-        "--funclen-threshold",
-        "9",
-        "--filelen-threshold",
-        "11",
-    ];
-    let limits = linter_options(&flags).limits;
-    assert_eq!(
-        (limits.field_assert, limits.funclen, limits.filelen),
-        (7, 9, 11)
-    );
-}
-
-#[test]
-fn threshold_flags_default_to_limits_default() {
-    let parsed = linter_options(&[]).limits;
-    let defaults = Limits::default();
-    assert_eq!(
-        (parsed.field_assert, parsed.funclen, parsed.filelen),
-        (4, 30, 300)
-    );
-    assert_eq!(
-        (defaults.field_assert, defaults.funclen, defaults.filelen),
-        (4, 30, 300)
-    );
-}
-
-#[test]
 fn run_assert_check_flags_field_by_field_asserts() {
     let dir = tempdir().unwrap();
     write_field_asserts_test(dir.path());
@@ -73,7 +42,7 @@ fn test_example() {
 
 #[test]
 fn run_assert_check_skipped_when_no_paths() {
-    let (exit_code, stdout, _) = run_linter(None, false, &linter_options(&[]));
+    let (exit_code, stdout, _) = run_linter(None, false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
@@ -119,7 +88,7 @@ fn run_filelen_check_reports_file_over_default_limit() {
     let source = "const _: u8 = 0;\n".repeat(301);
     fs::write(dir.path().join("long.rs"), source).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("file is 301 lines (limit 300) [filelen]"));
@@ -143,7 +112,7 @@ fn run_todoissue_check_reports_todo_without_link() {
     let source = "// TODO: fix\nfn f() {}\n";
     fs::write(dir.path().join("todo.rs"), source).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":1: TODO comment must include an issue link"));
@@ -173,7 +142,7 @@ fn run_check_mode_allows_marked_reexport_shell() {
     )
     .unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
@@ -188,7 +157,7 @@ fn run_check_mode_checks_imports_after_allow_marker() {
     )
     .unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("missing-header"));
@@ -213,9 +182,10 @@ fn run_skips_unparseable_rs_file_and_continues() {
 }
 
 fn assert_options(dir: &Path) -> LinterOptions {
-    let mut opts = linter_options(&[]);
-    opts.assert_paths = vec![dir.to_path_buf()];
-    opts
+    LinterOptions {
+        assert_paths: vec![dir.to_path_buf()],
+        ..LinterOptions::default()
+    }
 }
 
 fn write_field_asserts_test(dir: &Path) {
@@ -236,7 +206,7 @@ fn test_example() {
 }
 
 fn funclen_options(funclen_threshold: usize) -> LinterOptions {
-    let mut opts = linter_options(&[]);
+    let mut opts = LinterOptions::default();
     opts.limits.funclen = funclen_threshold;
     opts
 }

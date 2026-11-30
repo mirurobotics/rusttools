@@ -10,20 +10,6 @@ mod varname;
 // internal crates
 use crate::linter::*;
 
-// external crates
-use clap::Parser as ClapParser;
-
-#[derive(ClapParser)]
-struct LinterCli {
-    #[command(flatten)]
-    linter: LinterOptions,
-}
-
-fn linter_options(flags: &[&str]) -> LinterOptions {
-    let args = [["lint-imports"].as_slice(), flags].concat();
-    LinterCli::parse_from(args).linter
-}
-
 fn run_linter(path: Option<&Path>, fix: bool, opts: &LinterOptions) -> (i32, String, String) {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();

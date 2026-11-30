@@ -23,7 +23,8 @@ fn main() {
     )
     .unwrap();
 
-    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, stdout, stderr) =
+        run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty(), "unexpected stdout: {stdout:?}");
@@ -39,7 +40,8 @@ fn run_check_mode_reports_violations() {
     )
     .unwrap();
 
-    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, stdout, stderr) =
+        run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("missing-header"));
@@ -145,7 +147,8 @@ pub use get::*;
     )
     .unwrap();
 
-    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, stdout, stderr) =
+        run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty(), "unexpected stdout: {stdout:?}");
@@ -169,7 +172,7 @@ pub use get::*;
     .unwrap();
 
     let original = fs::read_to_string(&file_path).unwrap();
-    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), true, &linter_options(&[]));
+    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), true, &LinterOptions::default());
     let fixed = fs::read_to_string(&file_path).unwrap();
 
     assert_eq!(exit_code, 0);
@@ -191,7 +194,7 @@ use std::fmt::Debug;
     )
     .unwrap();
 
-    let (exit_code, _, stderr) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, _, stderr) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stderr.contains("warning: could not read"));
@@ -229,7 +232,8 @@ fn fix_nested_file(nested: &str, file_name: &str, source: &str) -> String {
 }
 
 fn config_options(config: PathBuf) -> LinterOptions {
-    let mut opts = linter_options(&[]);
-    opts.config = Some(config);
-    opts
+    LinterOptions {
+        config: Some(config),
+        ..LinterOptions::default()
+    }
 }

@@ -20,7 +20,7 @@ fn run_funcorder_check_reports_callee_above_caller() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("order.rs"), MISPLACED).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":1: function `helper` should be below"));
@@ -31,8 +31,10 @@ fn run_funcorder_check_reports_callee_above_caller() {
 fn run_funcorder_check_skips_assert_paths() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("order.rs"), MISPLACED).unwrap();
-    let mut opts = linter_options(&[]);
-    opts.assert_paths = vec![dir.path().to_path_buf()];
+    let opts = LinterOptions {
+        assert_paths: vec![dir.path().to_path_buf()],
+        ..LinterOptions::default()
+    };
 
     let (exit_code, stdout, _) = run_linter(None, false, &opts);
 

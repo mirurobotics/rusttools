@@ -18,7 +18,7 @@ fn run_varname_check_reports_short_name() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("short.rs"), SHORT).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":2: variable name `n` is shorter than 3 chars;"));
@@ -29,8 +29,10 @@ fn run_varname_check_reports_short_name() {
 fn run_varname_check_skips_assert_paths() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("short.rs"), SHORT).unwrap();
-    let mut opts = linter_options(&[]);
-    opts.assert_paths = vec![dir.path().to_path_buf()];
+    let opts = LinterOptions {
+        assert_paths: vec![dir.path().to_path_buf()],
+        ..LinterOptions::default()
+    };
 
     let (exit_code, stdout, _) = run_linter(None, false, &opts);
 

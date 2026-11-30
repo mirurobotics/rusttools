@@ -18,7 +18,7 @@ fn run_errfmt_check_reports_capitalized_message() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("run.rs"), CAPITALIZED).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &linter_options(&[]));
+    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":2: error string `Could not run` is capitalized;"));
@@ -29,8 +29,10 @@ fn run_errfmt_check_reports_capitalized_message() {
 fn run_errfmt_check_skips_assert_paths() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("run.rs"), CAPITALIZED).unwrap();
-    let mut opts = linter_options(&[]);
-    opts.assert_paths = vec![dir.path().to_path_buf()];
+    let opts = LinterOptions {
+        assert_paths: vec![dir.path().to_path_buf()],
+        ..LinterOptions::default()
+    };
 
     let (exit_code, stdout, _) = run_linter(None, false, &opts);
 

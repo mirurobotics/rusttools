@@ -18,8 +18,10 @@ fn run_warns_and_uses_default_config_when_malformed() {
     )
     .unwrap();
     fs::write(dir.path().join("unlabeled.rs"), "use crate::x::Y;\n").unwrap();
-    let mut opts = linter_options(&[]);
-    opts.config = Some(config.clone());
+    let opts = LinterOptions {
+        config: Some(config.clone()),
+        ..LinterOptions::default()
+    };
 
     let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), false, &opts);
 
