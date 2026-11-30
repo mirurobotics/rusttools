@@ -43,6 +43,24 @@ fn run() {}
     assert_eq!(found(source), vec!["2:/* open\n\n"]);
 }
 
+#[test]
+fn comments_alone_on_their_line_marked() {
+    let source = "\
+fn run() {
+    // alone
+    let value = 1; // trailing
+    /* leading */ let other = 2;
+    let text = \"x\"; /* after literal */
+    /* block */
+}
+";
+    let own_line: Vec<bool> = comments(source)
+        .iter()
+        .map(|comment| comment.is_own_line)
+        .collect();
+    assert_eq!(own_line, vec![true, false, false, false, true]);
+}
+
 fn found(source: &str) -> Vec<String> {
     let all_comments = comments(source);
     all_comments

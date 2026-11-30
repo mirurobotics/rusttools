@@ -14,13 +14,12 @@ const MESSAGE: &str = "comment inside a function body; make the code clear inste
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut visitor = BodyVisitor { bodies: Vec::new() };
     visitor.visit_file(input.ast);
-    let lines: Vec<&str> = input.source.lines().collect();
     let in_body: Vec<Comment> = comments(input.source)
         .into_iter()
         .filter(|comment| visitor.is_in_body(comment))
         .collect();
     in_body
-        .chunk_by(|above, below| is_continuation(above, below, &lines))
+        .chunk_by(is_continuation)
         .filter(|group| !is_suppressed(group))
         .filter_map(first_unmarked)
         .filter(|comment| !is_safety_comment(&comment.text))
@@ -70,17 +69,8 @@ impl BodyVisitor {
     }
 }
 
-fn is_continuation(above: &Comment, below: &Comment, lines: &[&str]) -> bool {
-    above.start.line + 1 == below.start.line
-        && is_own_line(above, lines)
-        && is_own_line(below, lines)
-}
-
-fn is_own_line(comment: &Comment, lines: &[&str]) -> bool {
-    lines[comment.start.line - 1]
-        .chars()
-        .take(comment.start.column)
-        .all(char::is_whitespace)
+fn is_continuation(above: &Comment, below: &Comment) -> bool {
+    above.start.line + 1 == below.start.line && above.is_own_line && below.is_own_line
 }
 
 fn is_suppressed(group: &[Comment]) -> bool {

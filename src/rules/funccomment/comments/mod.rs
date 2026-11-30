@@ -4,6 +4,7 @@ use proc_macro2::{LineColumn, TokenStream, TokenTree};
 pub struct Comment {
     pub start: LineColumn,
     pub text: String,
+    pub is_own_line: bool,
 }
 
 pub fn comments(source: &str) -> Vec<Comment> {
@@ -17,6 +18,7 @@ pub fn comments(source: &str) -> Vec<Comment> {
             comments.push(Comment {
                 start: chars[index].0,
                 text,
+                is_own_line: is_alone_on_line(&chars, index, end),
             });
         }
         index = end.max(index + 1);
@@ -29,7 +31,7 @@ fn code_chars(source: &str) -> Vec<(LineColumn, char)> {
     for (start, end) in literal_spans(source) {
         let first = chars.partition_point(|pair| pair.0 < start);
         for pair in chars[first..].iter_mut().take_while(|pair| pair.0 < end) {
-            pair.1 = ' ';
+            pair.1 = '_';
         }
     }
     chars
@@ -107,6 +109,15 @@ fn block_end(chars: &[(LineColumn, char)], start: usize) -> usize {
 fn pair_at(chars: &[(LineColumn, char)], index: usize) -> (char, char) {
     let symbol_at = |offset: usize| chars.get(index + offset).map_or(' ', |pair| pair.1);
     (symbol_at(0), symbol_at(1))
+}
+
+fn is_alone_on_line(chars: &[(LineColumn, char)], start: usize, end: usize) -> bool {
+    let before = chars[..start]
+        .iter()
+        .rev()
+        .take_while(|pair| pair.1 != '\n');
+    let after = chars[end..].iter().take_while(|pair| pair.1 != '\n');
+    before.chain(after).all(|pair| pair.1.is_whitespace())
 }
 
 #[cfg(test)]

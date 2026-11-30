@@ -74,16 +74,18 @@ fn run() {
 }
 
 #[test]
-fn trailing_comments_on_adjacent_lines_reported_separately() {
+fn comments_sharing_a_line_with_code_reported_separately() {
     let source = "\
 fn run() {
     let first = 1; // lint:allow(funccomment)
     let second = 2; // stray note
     // SAFETY: the pointer is valid
     let third = 3; // read header
+    // lint:allow(funccomment)
+    /* hack */ let fourth = 4;
 }
 ";
-    assert_eq!(lines(source), vec![3, 5]);
+    assert_eq!(lines(source), vec![3, 5, 7]);
 }
 
 #[test]
