@@ -70,7 +70,7 @@ fn run() {
     // after block
 }
 ";
-    assert_eq!(lines(source), vec![2, 5]);
+    assert_eq!(lines(source), vec![2]);
 }
 
 #[test]
@@ -107,13 +107,14 @@ fn run() {
     // second
     // lint:allow(funccomment)
     let value = 1;
-    // lint:allow(funccomment)
     /* block */
+    // lint:allow(funccomment)
+    let other = 2;
     // lint:allow(funclen)
     // reported
 }
 ";
-    assert_eq!(lines(source), vec![9]);
+    assert_eq!(lines(source), vec![10]);
 }
 
 fn lines(source: &str) -> Vec<usize> {

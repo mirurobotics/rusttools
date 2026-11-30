@@ -72,7 +72,6 @@ impl BodyVisitor {
 
 fn is_continuation(above: &Comment, below: &Comment, lines: &[&str]) -> bool {
     above.start.line + 1 == below.start.line
-        && above.text.starts_with("//")
         && is_own_line(above, lines)
         && is_own_line(below, lines)
 }
