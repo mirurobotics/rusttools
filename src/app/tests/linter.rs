@@ -40,13 +40,13 @@ fn threshold_flags_default_to_limits_default() {
 }
 
 #[test]
-fn nestdepth_threshold_flag_parses_into_limits() {
+fn nestdepth_flag_parses_into_limits() {
     let opts = linter_options(&["--nestdepth-threshold", "5"]);
     assert_eq!(opts.limits.nestdepth, 5);
 }
 
 #[test]
-fn nestdepth_threshold_flag_defaults_to_limits_default() {
+fn nestdepth_flag_defaults_to_limits_default() {
     let parsed = linter_options(&[]).limits;
     assert_eq!((parsed.nestdepth, Limits::default().nestdepth), (2, 2));
 }
