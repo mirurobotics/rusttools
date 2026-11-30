@@ -1,10 +1,2 @@
-mod config;
 mod coverage;
-mod errfmt;
-mod funcorder;
-mod imports;
-mod mutableglobal;
-mod namelen;
-mod nestdepth;
-mod rules;
-mod varname;
+mod linter;

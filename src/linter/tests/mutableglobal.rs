@@ -2,7 +2,7 @@
 use std::fs;
 
 // internal crates
-use crate::app::*;
+use crate::linter::tests::*;
 
 // external crates
 use tempfile::tempdir;
@@ -15,13 +15,8 @@ static COUNTER: u8 = 0;
 fn run_mutableglobal_check_reports_static() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("run.rs"), GLOBAL).unwrap();
-    let mut cli = Cli::parse_from(["lint-imports"]);
-    cli.path = Some(dir.path().to_path_buf());
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(&cli, &mut stdout, &mut stderr);
-    let stdout = String::from_utf8(stdout).unwrap();
+    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":1: static `COUNTER` is a global variable;"));
@@ -32,12 +27,12 @@ fn run_mutableglobal_check_reports_static() {
 fn run_mutableglobal_check_skips_assert_paths() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("run.rs"), GLOBAL).unwrap();
-    let mut cli = Cli::parse_from(["lint-imports"]);
-    cli.assert_paths = vec![dir.path().to_path_buf()];
+    let opts = LinterOptions {
+        assert_paths: vec![dir.path().to_path_buf()],
+        ..LinterOptions::default()
+    };
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(&cli, &mut stdout, &mut stderr);
+    let (exit_code, stdout, _) = run_linter(None, false, &opts);
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
