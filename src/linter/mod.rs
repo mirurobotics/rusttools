@@ -52,8 +52,10 @@ pub fn run(
         .iter()
         .flat_map(|dir| rust_files(base_dir, dir))
         .collect();
-    let mut rule_diagnostics = run_rules(&assert_files, ASSERT_PATH_RULES, &opts.limits, stdout);
-    rule_diagnostics += run_rules(&path_files, PATH_RULES, &opts.limits, stdout);
+    let limits = &opts.limits;
+    let mut rule_diagnostics =
+        run_rules(base_dir, &assert_files, ASSERT_PATH_RULES, limits, stdout);
+    rule_diagnostics += run_rules(base_dir, &path_files, PATH_RULES, limits, stdout);
 
     if fix {
         let _ = writeln!(stdout, "\n{} file(s) fixed.", totals.files_fixed);
@@ -92,12 +94,18 @@ fn check_imports(
     }
 }
 
-fn run_rules(files: &[PathBuf], rules: &[Rule], limits: &Limits, stdout: &mut impl Write) -> usize {
+fn run_rules(
+    base_dir: &Path,
+    files: &[PathBuf],
+    rules: &[Rule],
+    limits: &Limits,
+    stdout: &mut impl Write,
+) -> usize {
     let diagnostics = check_files(files, rules, limits);
-    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let base_dir = std::fs::canonicalize(base_dir).unwrap_or_else(|_| base_dir.to_path_buf());
     for diagnostic in &diagnostics {
         let file = &diagnostic.file;
-        let display_path = file.strip_prefix(&cwd).unwrap_or(file).display();
+        let display_path = file.strip_prefix(&base_dir).unwrap_or(file).display();
         let _ = writeln!(
             stdout,
             "{}:{}: {} [{}]",

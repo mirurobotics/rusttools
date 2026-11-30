@@ -120,6 +120,29 @@ fn run_todoissue_check_reports_todo_without_link() {
 }
 
 #[test]
+fn run_prints_rule_paths_relative_to_base_dir() {
+    let dir = tempdir().unwrap();
+    let src = dir.path().join("src");
+    fs::create_dir(&src).unwrap();
+    fs::write(src.join("todo.rs"), "// TODO: fix\nfn f() {}\n").unwrap();
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let opts = LinterOptions::default();
+
+    let exit_code = run(
+        dir.path(),
+        Some(Path::new("src")),
+        false,
+        &opts,
+        &mut stdout,
+        &mut stderr,
+    );
+
+    assert_eq!(exit_code, 1);
+    assert!(String::from_utf8(stdout).unwrap().starts_with("src/todo.rs:1: "));
+}
+
+#[test]
 fn run_todoissue_check_skips_assert_paths() {
     let dir = tempdir().unwrap();
     let source = "// TODO: fix\nfn f() {}\n";
