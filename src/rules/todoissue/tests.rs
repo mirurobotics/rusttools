@@ -8,7 +8,7 @@ use crate::rules::{todoissue::*, Limits};
 fn todo_without_link_reports_violation() {
     let violations: Vec<_> = check("fn f() {}\n// TODO: handle retries\n")
         .into_iter()
-        .map(|d| (d.file, d.line, d.kind, d.message))
+        .map(|diag| (diag.file, diag.line, diag.kind, diag.message))
         .collect();
     let expected = (
         PathBuf::from("src/lib.rs"),
@@ -23,7 +23,7 @@ fn todo_without_link_reports_violation() {
 fn fixme_without_link_names_fixme() {
     let messages: Vec<_> = check("// FIXME: flaky\n")
         .into_iter()
-        .map(|d| d.message)
+        .map(|diag| diag.message)
         .collect();
     assert_eq!(
         messages,
@@ -162,7 +162,7 @@ fn other_allow_comment_does_not_suppress() {
 }
 
 fn lines(source: &str) -> Vec<usize> {
-    check(source).into_iter().map(|d| d.line).collect()
+    check(source).into_iter().map(|diag| diag.line).collect()
 }
 
 fn check(source: &str) -> Vec<Diagnostic> {

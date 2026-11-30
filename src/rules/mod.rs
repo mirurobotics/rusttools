@@ -1,8 +1,11 @@
 mod fieldassert;
 mod filelen;
 mod funclen;
+mod funcorder;
+mod namelen;
 mod nestdepth;
 mod todoissue;
+mod varname;
 
 // standard crates
 use std::path::{Path, PathBuf};
@@ -71,6 +74,9 @@ pub const PATH_RULES: &[Rule] = &[
     filelen::check,
     nestdepth::check,
     todoissue::check,
+    funcorder::check,
+    varname::check,
+    namelen::check,
 ];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
@@ -95,10 +101,10 @@ pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Di
 }
 
 pub fn is_allowed_on_line_or_previous(lines: &[&str], line_number: usize, rule: &str) -> bool {
-    let has_marker = |n: usize| {
-        n >= 1
+    let has_marker = |candidate_line: usize| {
+        candidate_line >= 1
             && lines
-                .get(n - 1)
+                .get(candidate_line - 1)
                 .is_some_and(|text| has_allow_marker(text, rule))
     };
     has_marker(line_number) || has_marker(line_number.saturating_sub(1))
@@ -116,6 +122,40 @@ pub fn is_code_line(line: &str) -> bool {
 pub fn macro_args(mac: &syn::Macro) -> Option<syn::Expr> {
     let group = Group::new(Delimiter::Bracket, mac.tokens.clone());
     syn::parse2(TokenTree::Group(group).into()).ok()
+}
+
+pub fn is_test_fn(item_fn: &syn::ItemFn) -> bool {
+    item_fn.attrs.iter().any(|attr| {
+        if let syn::Meta::Path(ref path) = attr.meta {
+            // #[test]
+            if path
+                .segments
+                .last()
+                .is_some_and(|segment| segment.ident == "test")
+            {
+                return true;
+            }
+        }
+        if let syn::Meta::List(ref list) = attr.meta {
+            // #[tokio::test] or #[tokio::test(...)]
+            if list
+                .path
+                .segments
+                .last()
+                .is_some_and(|segment| segment.ident == "test")
+            {
+                return true;
+            }
+        }
+        false
+    })
+}
+
+pub fn is_constant_pattern(node: &syn::PatIdent) -> bool {
+    node.by_ref.is_none()
+        && node.mutability.is_none()
+        && node.subpat.is_none()
+        && node.ident.to_string().starts_with(char::is_uppercase)
 }
 
 pub type Rule = fn(&Input) -> Vec<Diagnostic>;
@@ -152,8 +192,71 @@ mod tests {
 
         let diagnostics = check_files(&[b.clone(), a.clone()], &[late, early], &limits);
 
-        let order: Vec<_> = diagnostics.into_iter().map(|d| (d.file, d.line)).collect();
+        let order: Vec<_> = diagnostics
+            .into_iter()
+            .map(|diag| (diag.file, diag.line))
+            .collect();
         assert_eq!(order, vec![(a.clone(), 2), (a, 9), (b.clone(), 2), (b, 9)]);
+    }
+
+    #[test]
+    fn test_is_test_fn_plain() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                #[test]
+                fn my_test() {}
+                "#,
+        )
+        .unwrap();
+        assert!(is_test_fn(&item));
+    }
+
+    #[test]
+    fn test_is_test_fn_tokio() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                #[tokio::test]
+                async fn my_test() {}
+                "#,
+        )
+        .unwrap();
+        assert!(is_test_fn(&item));
+    }
+
+    #[test]
+    fn test_is_test_fn_with_args() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                #[tokio::test(flavor = "multi_thread")]
+                async fn my_test() {}
+                "#,
+        )
+        .unwrap();
+        assert!(is_test_fn(&item));
+    }
+
+    #[test]
+    fn test_is_not_test_fn() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                fn helper() {}
+                "#,
+        )
+        .unwrap();
+        assert!(!is_test_fn(&item));
+    }
+
+    #[test]
+    fn test_is_not_test_fn_with_other_attrs() {
+        let item: syn::ItemFn = syn::parse_str(
+            r#"
+                #[inline]
+                #[allow(dead_code)]
+                fn helper() {}
+                "#,
+        )
+        .unwrap();
+        assert!(!is_test_fn(&item));
     }
 
     fn late(input: &Input) -> Vec<Diagnostic> {

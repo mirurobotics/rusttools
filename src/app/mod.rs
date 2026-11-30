@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use crate::checker::{check, Diagnostic};
 use crate::classifier::Classifier;
 use crate::config::Config;
-use crate::covgate;
+use crate::covgate::{self, CovgateOptions};
 use crate::covratchet;
 use crate::fixer::fix_file;
 use crate::llvmcov::{measure, ModuleCoverage};
@@ -47,12 +47,29 @@ pub struct Cli {
     pub limits: Limits,
 }
 
-#[derive(Subcommand)]
+const LLVM_COV_ARGS_HELP: &str = "Arguments after -- to append to the cargo llvm-cov command";
+
+#[derive(Subcommand, Debug, PartialEq)]
 pub enum Command {
-    #[command(about = "Check per-module coverage against .covgate thresholds")]
-    Covgate,
-    #[command(about = "Raise .covgate thresholds to current coverage, never lowering them")]
-    Covratchet,
+    #[command(
+        about = "Check per-module coverage against .covgate thresholds or --default-threshold, \
+                 failing loose .covgate thresholds unless --no-tightness is set"
+    )]
+    Covgate {
+        #[command(flatten)]
+        opts: CovgateOptions,
+
+        #[arg(last = true, help = LLVM_COV_ARGS_HELP)]
+        llvm_cov_args: Vec<String>,
+    },
+    #[command(
+        about = "Raise .covgate thresholds to current coverage and write one for each module \
+                 without it, never lowering a threshold"
+    )]
+    Covratchet {
+        #[arg(last = true, help = LLVM_COV_ARGS_HELP)]
+        llvm_cov_args: Vec<String>,
+    },
 }
 
 pub fn run(cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
@@ -66,12 +83,13 @@ pub fn run(cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
 fn run_coverage(
     base_dir: &Path,
     command: &Command,
-    measure: fn(&Path) -> Result<Vec<ModuleCoverage>, String>,
+    measure: fn(&Path, &[String]) -> Result<Vec<ModuleCoverage>, String>,
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> i32 {
     let _ = writeln!(stdout, "Running tests with coverage instrumentation...\n");
-    let modules = match measure(base_dir) {
+    let (Command::Covgate { llvm_cov_args, .. } | Command::Covratchet { llvm_cov_args }) = command;
+    let modules = match measure(base_dir, llvm_cov_args) {
         Ok(modules) => modules,
         Err(error) => {
             let _ = writeln!(stderr, "\nerror: {error}");
@@ -79,8 +97,8 @@ fn run_coverage(
         }
     };
     match command {
-        Command::Covgate => covgate::run(&modules, stdout),
-        Command::Covratchet => covratchet::run(&modules, stdout, stderr),
+        Command::Covgate { opts, .. } => covgate::run(&modules, opts, stdout),
+        Command::Covratchet { .. } => covratchet::run(&modules, stdout, stderr),
     }
 }
 

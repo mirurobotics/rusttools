@@ -44,7 +44,7 @@ impl Classifier {
             return ImportGroup::Internal;
         }
 
-        if self.internal_crates.iter().any(|c| c == root) {
+        if self.internal_crates.iter().any(|name| name == root) {
             return ImportGroup::Internal;
         }
 
@@ -60,19 +60,19 @@ mod tests {
     #[test]
     fn classify_std() {
         let config = Config::default();
-        let c = Classifier::new(&config);
-        assert_eq!(c.classify(&stmt("std")), ImportGroup::Standard);
-        assert_eq!(c.classify(&stmt("core")), ImportGroup::Standard);
-        assert_eq!(c.classify(&stmt("alloc")), ImportGroup::Standard);
+        let classifier = Classifier::new(&config);
+        assert_eq!(classifier.classify(&stmt("std")), ImportGroup::Standard);
+        assert_eq!(classifier.classify(&stmt("core")), ImportGroup::Standard);
+        assert_eq!(classifier.classify(&stmt("alloc")), ImportGroup::Standard);
     }
 
     #[test]
     fn classify_internal_builtins() {
         let config = Config::default();
-        let c = Classifier::new(&config);
-        assert_eq!(c.classify(&stmt("crate")), ImportGroup::Internal);
-        assert_eq!(c.classify(&stmt("super")), ImportGroup::Internal);
-        assert_eq!(c.classify(&stmt("self")), ImportGroup::Internal);
+        let classifier = Classifier::new(&config);
+        assert_eq!(classifier.classify(&stmt("crate")), ImportGroup::Internal);
+        assert_eq!(classifier.classify(&stmt("super")), ImportGroup::Internal);
+        assert_eq!(classifier.classify(&stmt("self")), ImportGroup::Internal);
     }
 
     #[test]
@@ -81,18 +81,24 @@ mod tests {
             internal_crates: vec!["backend_api".to_string(), "device_api".to_string()],
             ..Default::default()
         };
-        let c = Classifier::new(&config);
-        assert_eq!(c.classify(&stmt("backend_api")), ImportGroup::Internal);
-        assert_eq!(c.classify(&stmt("device_api")), ImportGroup::Internal);
+        let classifier = Classifier::new(&config);
+        assert_eq!(
+            classifier.classify(&stmt("backend_api")),
+            ImportGroup::Internal
+        );
+        assert_eq!(
+            classifier.classify(&stmt("device_api")),
+            ImportGroup::Internal
+        );
     }
 
     #[test]
     fn classify_external() {
         let config = Config::default();
-        let c = Classifier::new(&config);
-        assert_eq!(c.classify(&stmt("tokio")), ImportGroup::External);
-        assert_eq!(c.classify(&stmt("serde")), ImportGroup::External);
-        assert_eq!(c.classify(&stmt("axum")), ImportGroup::External);
+        let classifier = Classifier::new(&config);
+        assert_eq!(classifier.classify(&stmt("tokio")), ImportGroup::External);
+        assert_eq!(classifier.classify(&stmt("serde")), ImportGroup::External);
+        assert_eq!(classifier.classify(&stmt("axum")), ImportGroup::External);
     }
 
     fn stmt(root: &str) -> UseStatement {

@@ -2,7 +2,9 @@
 use std::collections::HashMap;
 
 // internal crates
-use crate::rules::{fieldassert::extract::root_receiver, has_allow_marker, Diagnostic, Input};
+use crate::rules::{
+    fieldassert::extract::root_receiver, has_allow_marker, is_test_fn, Diagnostic, Input,
+};
 
 // external crates
 use proc_macro2::{TokenStream, TokenTree};
@@ -32,24 +34,6 @@ fn collect_from_items(items: &[syn::Item], input: &Input, diagnostics: &mut Vec<
             _ => {}
         }
     }
-}
-
-fn is_test_fn(f: &syn::ItemFn) -> bool {
-    f.attrs.iter().any(|attr| {
-        if let syn::Meta::Path(ref path) = attr.meta {
-            // #[test]
-            if path.segments.last().is_some_and(|s| s.ident == "test") {
-                return true;
-            }
-        }
-        if let syn::Meta::List(ref list) = attr.meta {
-            // #[tokio::test] or #[tokio::test(...)]
-            if list.path.segments.last().is_some_and(|s| s.ident == "test") {
-                return true;
-            }
-        }
-        false
-    })
 }
 
 fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Diagnostic>) {
@@ -158,7 +142,7 @@ fn check_macro(mac: &syn::Macro, records: &mut Vec<(String, usize)>) {
         .path
         .segments
         .last()
-        .is_some_and(|s| s.ident == "assert_eq");
+        .is_some_and(|segment| segment.ident == "assert_eq");
 
     if !is_assert_eq {
         return;
@@ -176,13 +160,13 @@ fn check_macro(mac: &syn::Macro, records: &mut Vec<(String, usize)>) {
 /// Splits on the first top-level comma (not inside any bracket/paren/brace group).
 fn parse_first_arg(tokens: &TokenStream) -> Option<syn::Expr> {
     let mut first_arg_tokens = TokenStream::new();
-    for tt in tokens.clone() {
-        match &tt {
-            TokenTree::Punct(p) if p.as_char() == ',' => {
+    for token in tokens.clone() {
+        match &token {
+            TokenTree::Punct(punct) if punct.as_char() == ',' => {
                 break;
             }
             _ => {
-                first_arg_tokens.extend(std::iter::once(tt));
+                first_arg_tokens.extend(std::iter::once(token));
             }
         }
     }

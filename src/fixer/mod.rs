@@ -134,7 +134,7 @@ fn lines_after_block<'a>(lines: &'a [&'a str], block_end_line_idx: usize) -> &'a
     // Skip leading blank lines from rest to avoid double blank lines
     let rest_skip = rest_lines
         .iter()
-        .position(|l| !l.is_empty())
+        .position(|line| !line.is_empty())
         .unwrap_or(rest_lines.len());
     &rest_lines[rest_skip..]
 }

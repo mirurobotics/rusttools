@@ -15,7 +15,7 @@ Inside this repo, `cargo run -- <flags>` runs the same binary.
 
 | Flag | Default | Purpose |
 | --- | --- | --- |
-| `--path <dir>` | | Files to check for imports, `funclen`, `filelen`, `nestdepth` and `todoissue` |
+| `--path <dir>` | | Files to check for imports, `funclen`, `filelen`, `funcorder`, `nestdepth`, `todoissue`, `varname` and `namelen` |
 | `--fix` | off | Rewrite import blocks in place |
 | `--config <file>` | nearest `.lint-imports.toml` | Import group labels and internal crates |
 | `--funclen-threshold <n>` | 30 | Max code lines per function, tests included; a multi-line struct, array or `vec!` literal counts as one unless it contains a block, match or closure; macro arguments are parsed and inspected in statement and expression position; 0 disables |
@@ -28,14 +28,25 @@ To suppress a rule:
 
 - `funclen`: put `// lint:allow(funclen)` on the line with the `fn` keyword (or a closure's opening `|`), or on the line directly above it.
 - `filelen`: put `// lint:allow(filelen)` on the file's first line.
+- `funcorder`: put `// lint:allow(funcorder)` on the line with the `fn` keyword, or on the line directly above it. The function is then neither reported nor counted as a caller.
 - `nestdepth`: put `// lint:allow(nestdepth)` on the reported `if`, `match` or loop line, or on the line directly above it.
 - `todoissue`: put `// lint:allow(todoissue)` in the same run of comment lines as the `TODO` or `FIXME`, written in the same style (`//`, `///` or `//!`).
+- `varname`: put `// lint:allow(varname)` on the line that declares the short name, or on the line directly above it.
+- `namelen`: put `// lint:allow(namelen)` on the line that declares the long name, or on the line directly above it.
 - `field-by-field-assert`: put `// lint:allow(field-by-field-assert)` anywhere from the line with the test body's opening brace through the line with its closing brace.
 
-Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed. Each directory under `src` with a `.covgate` file is a module, and the file's first line is its minimum region coverage in percent (`0` skips it):
+Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed. Each directory under `src` with measured files is a module, and its region coverage counts only the files directly in it. Its minimum is the first line of its `.covgate` file, in percent, or `--default-threshold` without one. cargo-llvm-cov leaves `tests.rs` files and `tests/` directories out of the report, so they are not modules:
 
-- `lint-imports covgate` runs the tests once and fails if any module is below its minimum.
-- `lint-imports covratchet` raises each minimum to the module's current coverage, never lowering it.
+- `lint-imports covgate` runs the tests once and fails if any module is below its minimum. Unless `--no-tightness` is set, it also fails when a `.covgate` minimum lags coverage by more than `--tightness-tolerance`.
+- `lint-imports covratchet` raises each `.covgate` minimum to the module's current coverage, writing a `.covgate` for modules without one, and never lowers a minimum.
+
+Both run `cargo llvm-cov --json --manifest-path Cargo.toml` and append every argument after the first `--` verbatim, so `lint-imports covgate -- --package app -- --skip slow::` passes `--package app` to cargo-llvm-cov and `--skip slow::` to the test binaries.
+
+| Flag | Default | Purpose |
+| --- | --- | --- |
+| `--default-threshold <percent>` | 80 | `covgate`'s minimum for a module without a `.covgate` file |
+| `--no-tightness` | off | Don't fail `covgate` when a `.covgate` minimum lags coverage |
+| `--tightness-tolerance <percent>` | 0.5 | Max gap in percentage points between coverage and a `.covgate` minimum |
 
 ## Rules covered by clippy and rustc
 

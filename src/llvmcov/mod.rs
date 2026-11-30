@@ -1,93 +1,52 @@
 // standard crates
+use std::collections::BTreeMap;
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 // external crates
 use serde::Deserialize;
-use walkdir::WalkDir;
 
-pub const SRC_DIR: &str = "src";
+const SRC_DIR: &str = "src";
 const COVGATE_FILE: &str = ".covgate";
 
 #[derive(Debug, PartialEq)]
 pub struct ModuleCoverage {
     pub name: String,
     pub covgate_file: PathBuf,
-    pub threshold: Threshold,
-    pub coverage: Option<f64>,
+    pub threshold: Option<f64>,
+    pub coverage: f64,
 }
 
-#[derive(Debug, PartialEq)]
-pub enum Threshold {
-    Skip,
-    Min(f64),
+pub fn measure(root: &Path, llvm_cov_args: &[String]) -> Result<Vec<ModuleCoverage>, String> {
+    let files = run_llvm_cov(root, llvm_cov_args)?;
+    module_coverages(&root.join(SRC_DIR), &files)
 }
 
-pub fn measure(root: &Path) -> Result<Vec<ModuleCoverage>, String> {
-    let src = root.join(SRC_DIR);
-    let covgate_files = find_covgate_files(&src);
-    if covgate_files.is_empty() {
-        return Err(format!("no {COVGATE_FILE} files under {}", src.display()));
-    }
-    let covgates = covgate_files
-        .into_iter()
-        .map(|path| read_threshold(&path).map(|threshold| (path, threshold)))
-        .collect::<Result<Vec<_>, _>>()?;
-    let files = run_llvm_cov(root)?;
-    let modules: Vec<ModuleCoverage> = covgates
-        .into_iter()
-        .map(|(path, threshold)| module_coverage(&src, path, threshold, &files))
-        .collect();
-    Ok(modules)
-}
-
-fn find_covgate_files(src: &Path) -> Vec<PathBuf> {
-    let mut covgate_files: Vec<PathBuf> = WalkDir::new(src)
-        .into_iter()
-        .filter_map(|entry| entry.ok())
-        .filter(|entry| entry.file_type().is_file() && entry.file_name() == COVGATE_FILE)
-        .map(|entry| entry.into_path())
-        .collect();
-    covgate_files.sort();
-    covgate_files
-}
-
-fn read_threshold(covgate_file: &Path) -> Result<Threshold, String> {
-    let content = std::fs::read_to_string(covgate_file)
-        .map_err(|e| format!("could not read {}: {e}", covgate_file.display()))?;
-    let first_line = content.lines().next().unwrap_or_default().trim();
-    let minimum = first_line
-        .parse::<f64>()
-        .map_err(|e| format!("could not parse {}: {e}", covgate_file.display()))?;
-    if !(0.0..=100.0).contains(&minimum) {
-        return Err(format!(
-            "{} must be between 0 and 100",
-            covgate_file.display()
-        ));
-    }
-    if minimum == 0.0 {
-        return Ok(Threshold::Skip);
-    }
-    Ok(Threshold::Min(minimum))
-}
-
-fn run_llvm_cov(root: &Path) -> Result<Vec<FileCoverage>, String> {
-    let output = Command::new("cargo")
-        .args(["llvm-cov", "--json", "--manifest-path"])
-        .arg(root.join("Cargo.toml"))
-        .current_dir(root)
+fn run_llvm_cov(root: &Path, llvm_cov_args: &[String]) -> Result<Vec<FileCoverage>, String> {
+    let output = llvm_cov_command(root, llvm_cov_args)
         .stderr(Stdio::inherit())
         .output()
-        .map_err(|e| format!("could not run cargo llvm-cov: {e}"))?;
+        .map_err(|error| format!("could not run cargo llvm-cov: {error}"))?;
     if !output.status.success() {
         return Err(format!("cargo llvm-cov failed ({})", output.status));
     }
     parse_report(&output.stdout)
 }
 
+fn llvm_cov_command(root: &Path, llvm_cov_args: &[String]) -> Command {
+    let mut command = Command::new("cargo");
+    command
+        .args(["llvm-cov", "--json", "--manifest-path"])
+        .arg(root.join("Cargo.toml"))
+        .args(llvm_cov_args)
+        .current_dir(root);
+    command
+}
+
 fn parse_report(json: &[u8]) -> Result<Vec<FileCoverage>, String> {
     let report: Report = serde_json::from_slice(json)
-        .map_err(|e| format!("could not parse cargo llvm-cov output: {e}"))?;
+        .map_err(|error| format!("could not parse cargo llvm-cov output: {error}"))?;
     report
         .data
         .into_iter()
@@ -96,19 +55,46 @@ fn parse_report(json: &[u8]) -> Result<Vec<FileCoverage>, String> {
         .ok_or_else(|| "cargo llvm-cov output has no coverage data".to_string())
 }
 
-fn module_coverage(
-    src: &Path,
-    covgate_file: PathBuf,
-    threshold: Threshold,
-    files: &[FileCoverage],
-) -> ModuleCoverage {
-    let dir = covgate_file.parent().unwrap_or(src);
-    ModuleCoverage {
-        name: display_name(src, dir),
-        coverage: coverage_under(dir, files),
-        covgate_file,
-        threshold,
+fn module_coverages(src: &Path, files: &[FileCoverage]) -> Result<Vec<ModuleCoverage>, String> {
+    let coverage = coverage_by_dir(src, files);
+    if coverage.is_empty() {
+        return Err(format!("no measured source files under {}", src.display()));
     }
+    coverage
+        .into_iter()
+        .map(|(dir, percent)| module_coverage(src, &dir, percent))
+        .collect()
+}
+
+fn coverage_by_dir(src: &Path, files: &[FileCoverage]) -> BTreeMap<PathBuf, f64> {
+    let mut by_dir: BTreeMap<PathBuf, Regions> = BTreeMap::new();
+    let measured = files
+        .iter()
+        .filter(|file| file.summary.regions.count > 0 && file.filename.starts_with(src));
+    for file in measured {
+        let dir = file.filename.parent().unwrap_or(src);
+        let totals = by_dir.entry(dir.to_path_buf()).or_default();
+        totals.count += file.summary.regions.count;
+        totals.covered += file.summary.regions.covered;
+    }
+    by_dir
+        .into_iter()
+        .map(|(dir, regions)| (dir, percent_covered(&regions)))
+        .collect()
+}
+
+fn percent_covered(regions: &Regions) -> f64 {
+    (regions.covered * 10000 / regions.count) as f64 / 100.0
+}
+
+fn module_coverage(src: &Path, dir: &Path, coverage: f64) -> Result<ModuleCoverage, String> {
+    let covgate_file = dir.join(COVGATE_FILE);
+    Ok(ModuleCoverage {
+        name: display_name(src, dir),
+        threshold: read_threshold(&covgate_file)?,
+        covgate_file,
+        coverage,
+    })
 }
 
 fn display_name(src: &Path, dir: &Path) -> String {
@@ -119,26 +105,35 @@ fn display_name(src: &Path, dir: &Path) -> String {
     relative.display().to_string()
 }
 
-fn coverage_under(dir: &Path, files: &[FileCoverage]) -> Option<f64> {
-    let regions: Vec<&Regions> = files
-        .iter()
-        .filter(|file| file.filename.starts_with(dir))
-        .map(|file| &file.summary.regions)
-        .collect();
-    if regions.is_empty() {
-        return None;
+fn read_threshold(covgate_file: &Path) -> Result<Option<f64>, String> {
+    let content = match std::fs::read_to_string(covgate_file) {
+        Ok(content) => content,
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
+        Err(error) => {
+            let message = format!("could not read {}: {error}", covgate_file.display());
+            return Err(message);
+        }
+    };
+    let first_line = content.lines().next().unwrap_or_default().trim();
+    let minimum = first_line
+        .parse::<f64>()
+        .map_err(|error| format!("could not parse {}: {error}", covgate_file.display()))?;
+    if !is_percent(minimum) {
+        return Err(format!(
+            "{} must be between 0 and 100",
+            covgate_file.display()
+        ));
     }
-    let count: u64 = regions.iter().map(|r| r.count).sum();
-    let covered: u64 = regions.iter().map(|r| r.covered).sum();
-    if count == 0 {
-        return Some(0.0);
-    }
-    Some((covered * 10000 / count) as f64 / 100.0)
+    Ok(Some(minimum))
+}
+
+pub fn is_percent(value: f64) -> bool {
+    (0.0..=100.0).contains(&value)
 }
 
 pub fn write_threshold(covgate_file: &Path, minimum: f64) -> Result<(), String> {
     std::fs::write(covgate_file, format!("{minimum}\n"))
-        .map_err(|e| format!("could not write {}: {e}", covgate_file.display()))
+        .map_err(|error| format!("could not write {}: {error}", covgate_file.display()))
 }
 
 #[derive(Deserialize)]
@@ -162,7 +157,7 @@ struct Summary {
     regions: Regions,
 }
 
-#[derive(Debug, PartialEq, Deserialize)]
+#[derive(Debug, Default, PartialEq, Deserialize)]
 struct Regions {
     count: u64,
     covered: u64,

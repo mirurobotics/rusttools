@@ -53,20 +53,21 @@ impl Config {
         };
 
         let mut dir: Option<PathBuf> = Some(std::fs::canonicalize(&start).unwrap_or(start));
-        while let Some(d) = dir {
-            let candidate = d.join(".lint-imports.toml");
+        while let Some(current) = dir {
+            let candidate = current.join(".lint-imports.toml");
             if candidate.is_file() {
                 return Self::from_file(&candidate);
             }
-            dir = d.parent().map(Path::to_path_buf);
+            dir = current.parent().map(Path::to_path_buf);
         }
         Ok(Self::default())
     }
 
     pub fn from_file(path: &Path) -> Result<Self, String> {
         let content = std::fs::read_to_string(path)
-            .map_err(|e| format!("could not read {}: {e}", path.display()))?;
-        toml::from_str(&content).map_err(|e| format!("could not parse {}: {e}", path.display()))
+            .map_err(|error| format!("could not read {}: {error}", path.display()))?;
+        toml::from_str(&content)
+            .map_err(|error| format!("could not parse {}: {error}", path.display()))
     }
 }
 

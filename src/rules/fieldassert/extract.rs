@@ -20,17 +20,17 @@ fn root_receiver_inner(expr: &syn::Expr, seen_field: bool) -> Option<String> {
     match expr {
         syn::Expr::Field(field) => root_receiver_inner(&field.base, true),
 
-        syn::Expr::MethodCall(mc) => root_receiver_inner(&mc.receiver, seen_field),
+        syn::Expr::MethodCall(call) => root_receiver_inner(&call.receiver, seen_field),
 
         syn::Expr::Index(idx) => root_receiver_inner(&idx.expr, seen_field),
 
-        syn::Expr::Paren(p) => root_receiver_inner(&p.expr, seen_field),
+        syn::Expr::Paren(paren) => root_receiver_inner(&paren.expr, seen_field),
 
-        syn::Expr::Reference(r) => root_receiver_inner(&r.expr, seen_field),
+        syn::Expr::Reference(reference) => root_receiver_inner(&reference.expr, seen_field),
 
-        syn::Expr::Try(t) => root_receiver_inner(&t.expr, seen_field),
+        syn::Expr::Try(try_expr) => root_receiver_inner(&try_expr.expr, seen_field),
 
-        syn::Expr::Unary(u) => root_receiver_inner(&u.expr, seen_field),
+        syn::Expr::Unary(unary) => root_receiver_inner(&unary.expr, seen_field),
 
         syn::Expr::Path(path) => {
             if !seen_field {
@@ -130,7 +130,7 @@ mod tests {
         assert_eq!(root_receiver(&expr), Some("req".to_string()));
     }
 
-    fn parse_expr(s: &str) -> syn::Expr {
-        syn::parse_str::<syn::Expr>(s).unwrap()
+    fn parse_expr(source: &str) -> syn::Expr {
+        syn::parse_str::<syn::Expr>(source).unwrap()
     }
 }

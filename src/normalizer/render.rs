@@ -104,7 +104,7 @@ mod tests {
     use crate::normalizer::resolve::{ImportNode, LeafKind};
 
     #[test]
-    fn render_anchor_handles_self_alias_and_glob_special_cases() {
+    fn render_anchor_handles_self_alias_and_glob() {
         let mut self_tree = ImportNode::default();
         self_tree.insert(&[], &LeafKind::SelfImport);
         assert_eq!(render_anchor("http", &self_tree), "use crate::http;\n");

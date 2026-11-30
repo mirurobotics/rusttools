@@ -35,7 +35,7 @@ fn f(xss: &[Vec<u8>]) {
 ";
     let violations: Vec<_> = check(source, 2)
         .into_iter()
-        .map(|d| (d.file, d.line, d.kind, d.message))
+        .map(|diag| (diag.file, diag.line, diag.kind, diag.message))
         .collect();
     let expected = (
         PathBuf::from("src/lib.rs"),
@@ -288,7 +288,7 @@ fn threshold_zero_disables() {
 fn lines(source: &str, max_depth: usize) -> Vec<usize> {
     check(source, max_depth)
         .into_iter()
-        .map(|d| d.line)
+        .map(|diag| diag.line)
         .collect()
 }
 
