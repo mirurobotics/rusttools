@@ -49,6 +49,13 @@ Both run `cargo llvm-cov --json --manifest-path Cargo.toml` and append every arg
 | `--no-tightness` | off | Don't fail `covgate` when a `.covgate` minimum lags coverage |
 | `--tightness-tolerance <percent>` | 0.5 | Max gap in percentage points between coverage and a `.covgate` minimum |
 
+`lint-imports lint` runs the whole Rust lint suite from the repo root, with [cargo-machete](https://github.com/bnjbvr/cargo-machete) and [cargo-audit](https://github.com/rustsec/rustsec/tree/main/cargo-audit) installed: the custom linter above, `cargo fmt`, `cargo machete`, `cargo audit` and `cargo clippy --no-deps --all-targets -- -D warnings`. It runs every step even after one fails, prints how long each took, and fails naming the steps that failed. By default it fixes what it can: the custom linter runs as with `--fix`, `cargo fmt` rewrites files, and `cargo clippy --fix --allow-dirty --all-targets -- -D warnings` runs before the clippy check. It also takes the custom linter's `--config`, `--assert-paths` and threshold flags.
+
+| Flag | Default | Purpose |
+| --- | --- | --- |
+| `--path <dir>` | `src` | Directory the custom linter checks, like the top-level `--path` |
+| `--no-fix` | off | Check without fixing, as CI does: `cargo fmt -- --check` and no `--fix` |
+
 ## Rules covered by clippy and rustc
 
 Some gotools rules already exist in clippy or rustc, so rusttools doesn't reimplement them. rusttools enforces them on itself; copy the `[lints.rust]` and `[lints.clippy]` tables from its [`Cargo.toml`](Cargo.toml) and its [`clippy.toml`](clippy.toml) into each consuming repo. In a workspace, put them under `[workspace.lints.rust]` and `[workspace.lints.clippy]` in the root manifest and add `lints.workspace = true` to each member; cargo ignores a `[lints]` table in a virtual manifest.

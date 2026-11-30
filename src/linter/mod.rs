@@ -14,7 +14,7 @@ use crate::rules::{check_files, Limits, Rule, ASSERT_PATH_RULES, PATH_RULES};
 use clap::Args;
 use walkdir::WalkDir;
 
-#[derive(Args, Default)]
+#[derive(Args, Debug, Default, PartialEq)]
 pub struct LinterOptions {
     /// Path to .lint-imports.toml config file
     #[arg(long)]
