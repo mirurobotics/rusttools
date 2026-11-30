@@ -72,3 +72,20 @@ fn run_without_subcommand_runs_custom_linter() {
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("[todoissue]"));
 }
+
+#[test]
+fn run_without_subcommand_applies_linter_flags() {
+    let dir = tempdir().unwrap();
+    let source = "fn total() -> u32 {\n    let first = 1;\n    first + 1\n}\n";
+    fs::write(dir.path().join("total.rs"), source).unwrap();
+    let path = dir.path().to_str().unwrap();
+    let cli = Cli::parse_from(["lint-imports", "--path", path, "--funclen-threshold=1"]);
+
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let exit_code = run(&cli, &mut stdout, &mut stderr);
+    let stdout = String::from_utf8(stdout).unwrap();
+
+    assert_eq!(exit_code, 1);
+    assert!(stdout.contains("[funclen]"));
+}

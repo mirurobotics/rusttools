@@ -42,7 +42,6 @@ pub fn run(
         .flat_map(|path| rust_files(base_dir, path))
         .collect();
 
-    // Run import checking if --path is provided.
     if let Some(path) = path {
         let config = load_config(base_dir, path, opts.config.as_deref(), stderr);
         check_imports(config, fix, &path_files, &mut totals, stdout, stderr);
