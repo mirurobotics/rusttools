@@ -1,3 +1,4 @@
+mod errfmt;
 mod fieldassert;
 mod filelen;
 mod funclen;
@@ -77,6 +78,7 @@ pub const PATH_RULES: &[Rule] = &[
     funcorder::check,
     varname::check,
     namelen::check,
+    errfmt::check,
 ];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
