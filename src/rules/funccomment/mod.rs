@@ -1,5 +1,7 @@
+mod comments;
+
 // internal crates
-use crate::rules::comments::{comments, Comment};
+use crate::rules::funccomment::comments::{comments, Comment};
 use crate::rules::{is_allowed_on_line_or_previous, Diagnostic, Input, ALLOW_MARKER};
 
 // external crates
