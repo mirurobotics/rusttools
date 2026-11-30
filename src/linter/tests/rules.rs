@@ -138,9 +138,10 @@ fn run_prints_rule_paths_relative_to_base_dir() {
         &mut stdout,
         &mut stderr,
     );
+    let stdout = String::from_utf8(stdout).unwrap();
 
     assert_eq!(exit_code, 1);
-    assert!(String::from_utf8(stdout).unwrap().starts_with("src/todo.rs:1: "));
+    assert!(stdout.starts_with("src/todo.rs:1: "));
 }
 
 #[test]
