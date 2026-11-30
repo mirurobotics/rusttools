@@ -24,12 +24,6 @@ Timings
 -------
 ";
 
-const SHORT: &str = "\
-fn run() {
-    let n = 1;
-}
-";
-
 thread_local! {
     static INVOCATIONS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
@@ -102,8 +96,9 @@ fn run_skips_clippy_check_when_clippy_fix_fails() {
 fn run_fails_when_custom_linter_fails() {
     let dir = tempdir().unwrap();
     let src = dir.path().join("src");
+    let source = "// TODO: fix\nfn f() {}\n";
     fs::create_dir(&src).unwrap();
-    fs::write(src.join("short.rs"), SHORT).unwrap();
+    fs::write(src.join("todo.rs"), source).unwrap();
 
     let (exit_code, _, stderr) = run_lint(dir.path(), false, record);
 
