@@ -25,7 +25,17 @@ pub fn comments(source: &str) -> Vec<Comment> {
 }
 
 fn code_chars(source: &str) -> Vec<(LineColumn, char)> {
-    let literals = literal_spans(source);
+    let mut chars = source_chars(source);
+    for (start, end) in literal_spans(source) {
+        let first = chars.partition_point(|pair| pair.0 < start);
+        for pair in chars[first..].iter_mut().take_while(|pair| pair.0 < end) {
+            pair.1 = ' ';
+        }
+    }
+    chars
+}
+
+fn source_chars(source: &str) -> Vec<(LineColumn, char)> {
     let mut chars = Vec::new();
     for (line_index, line) in source.split('\n').enumerate() {
         for (column, symbol) in line.chars().chain(['\n']).enumerate() {
@@ -33,10 +43,7 @@ fn code_chars(source: &str) -> Vec<(LineColumn, char)> {
                 line: line_index + 1,
                 column,
             };
-            let is_literal = literals
-                .iter()
-                .any(|(start, end)| *start <= position && position < *end);
-            chars.push((position, if is_literal { ' ' } else { symbol }));
+            chars.push((position, symbol));
         }
     }
     chars

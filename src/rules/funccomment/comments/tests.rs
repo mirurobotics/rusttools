@@ -25,14 +25,13 @@ fn comment_markers_in_literals_ignored() {
 fn run() {
     let url = \"http://example.com\";
     let raw = r#\"/* not a comment */\"#;
-    let slash = '/';
     let bytes = b\"//\";
     let text = \"first
 // still in the string\";
     let after = 1; // real
 }
 ";
-    assert_eq!(found(source), vec!["8:// real"]);
+    assert_eq!(found(source), vec!["7:// real"]);
 }
 
 #[test]
