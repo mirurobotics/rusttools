@@ -2,7 +2,7 @@
 use std::fs;
 
 // internal crates
-use crate::app::*;
+use crate::linter::tests::*;
 
 // external crates
 use tempfile::tempdir;
@@ -17,13 +17,8 @@ fn run() {
 fn run_namelen_check_reports_long_name() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("long.rs"), LONG).unwrap();
-    let mut cli = Cli::parse_from(["lint-imports"]);
-    cli.path = Some(dir.path().to_path_buf());
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(&cli, &mut stdout, &mut stderr);
-    let stdout = String::from_utf8(stdout).unwrap();
+    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &linter_options(&[]));
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":2: name `local_name_over_limit` is 21 chars (limit 20);"));
@@ -34,12 +29,10 @@ fn run_namelen_check_reports_long_name() {
 fn run_namelen_check_skips_assert_paths() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("long.rs"), LONG).unwrap();
-    let mut cli = Cli::parse_from(["lint-imports"]);
-    cli.assert_paths = vec![dir.path().to_path_buf()];
+    let mut opts = linter_options(&[]);
+    opts.assert_paths = vec![dir.path().to_path_buf()];
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(&cli, &mut stdout, &mut stderr);
+    let (exit_code, stdout, _) = run_linter(None, false, &opts);
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());

@@ -2,7 +2,7 @@
 use std::fs;
 
 // internal crates
-use crate::app::*;
+use crate::linter::tests::*;
 
 // external crates
 use tempfile::tempdir;
@@ -19,13 +19,13 @@ fn f() {
 
 #[test]
 fn threshold_flag_parses_into_limits() {
-    let cli = Cli::parse_from(["lint-imports", "--nestdepth-threshold", "5"]);
-    assert_eq!(cli.limits.nestdepth, 5);
+    let opts = linter_options(&["--nestdepth-threshold", "5"]);
+    assert_eq!(opts.limits.nestdepth, 5);
 }
 
 #[test]
 fn threshold_flag_defaults_to_limits_default() {
-    let parsed = Cli::parse_from(["lint-imports"]).limits;
+    let parsed = linter_options(&[]).limits;
     assert_eq!((parsed.nestdepth, Limits::default().nestdepth), (2, 2));
 }
 
@@ -33,13 +33,8 @@ fn threshold_flag_defaults_to_limits_default() {
 fn run_nestdepth_check_reports_over_default_limit() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("deep.rs"), DEEP).unwrap();
-    let mut cli = Cli::parse_from(["lint-imports"]);
-    cli.path = Some(dir.path().to_path_buf());
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(&cli, &mut stdout, &mut stderr);
-    let stdout = String::from_utf8(stdout).unwrap();
+    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &linter_options(&[]));
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":4: nesting depth is 3 (limit 2)"));
@@ -50,12 +45,10 @@ fn run_nestdepth_check_reports_over_default_limit() {
 fn run_nestdepth_check_skips_assert_paths() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("deep.rs"), DEEP).unwrap();
-    let mut cli = Cli::parse_from(["lint-imports"]);
-    cli.assert_paths = vec![dir.path().to_path_buf()];
+    let mut opts = linter_options(&[]);
+    opts.assert_paths = vec![dir.path().to_path_buf()];
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(&cli, &mut stdout, &mut stderr);
+    let (exit_code, stdout, _) = run_linter(None, false, &opts);
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
