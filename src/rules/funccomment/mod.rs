@@ -3,10 +3,7 @@ mod comments;
 // internal crates
 use crate::rules::{
     funccomment::comments::{comments, Comment},
-    has_allow_marker,
-    Diagnostic,
-    Input,
-    ALLOW_MARKER,
+    has_allow_marker, Diagnostic, Input, ALLOW_MARKER,
 };
 
 // external crates
@@ -63,7 +60,8 @@ impl<'ast> Visit<'ast> for BodyVisitor {
 impl BodyVisitor {
     fn add_body(&mut self, block: &syn::Block) {
         let braces = &block.brace_token.span;
-        self.bodies.push((braces.open().start(), braces.close().start()));
+        self.bodies
+            .push((braces.open().start(), braces.close().start()));
     }
 
     fn is_in_body(&self, comment: &Comment) -> bool {
