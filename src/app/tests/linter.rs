@@ -1,0 +1,91 @@
+// standard crates
+use std::fs;
+
+// internal crates
+use crate::app::*;
+use crate::rules::Limits;
+
+// external crates
+use tempfile::tempdir;
+
+#[test]
+fn threshold_flags_parse_into_limits() {
+    let flags = [
+        "--assert-threshold",
+        "7",
+        "--funclen-threshold",
+        "9",
+        "--filelen-threshold",
+        "11",
+    ];
+    let limits = linter_options(&flags).limits;
+    assert_eq!(
+        (limits.field_assert, limits.funclen, limits.filelen),
+        (7, 9, 11)
+    );
+}
+
+#[test]
+fn threshold_flags_default_to_limits_default() {
+    let parsed = linter_options(&[]).limits;
+    let defaults = Limits::default();
+    assert_eq!(
+        (parsed.field_assert, parsed.funclen, parsed.filelen),
+        (4, 30, 300)
+    );
+    assert_eq!(
+        (defaults.field_assert, defaults.funclen, defaults.filelen),
+        (4, 30, 300)
+    );
+}
+
+#[test]
+fn nestdepth_flag_parses_into_limits() {
+    let opts = linter_options(&["--nestdepth-threshold", "5"]);
+    assert_eq!(opts.limits.nestdepth, 5);
+}
+
+#[test]
+fn nestdepth_flag_defaults_to_limits_default() {
+    let parsed = linter_options(&[]).limits;
+    assert_eq!((parsed.nestdepth, Limits::default().nestdepth), (2, 2));
+}
+
+fn linter_options(flags: &[&str]) -> LinterOptions {
+    let args = [["lint-imports"].as_slice(), flags].concat();
+    Cli::parse_from(args).linter
+}
+
+#[test]
+fn run_without_subcommand_runs_custom_linter() {
+    let dir = tempdir().unwrap();
+    let source = "// TODO: fix\nfn f() {}\n";
+    fs::write(dir.path().join("todo.rs"), source).unwrap();
+    let mut cli = Cli::parse_from(["lint-imports"]);
+    cli.path = Some(dir.path().to_path_buf());
+
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let exit_code = run(&cli, &mut stdout, &mut stderr);
+    let stdout = String::from_utf8(stdout).unwrap();
+
+    assert_eq!(exit_code, 1);
+    assert!(stdout.contains("[todoissue]"));
+}
+
+#[test]
+fn run_without_subcommand_applies_linter_flags() {
+    let dir = tempdir().unwrap();
+    let source = "fn total() -> u32 {\n    let first = 1;\n    first + 1\n}\n";
+    fs::write(dir.path().join("total.rs"), source).unwrap();
+    let path = dir.path().to_str().unwrap();
+    let cli = Cli::parse_from(["lint-imports", "--path", path, "--funclen-threshold=1"]);
+
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let exit_code = run(&cli, &mut stdout, &mut stderr);
+    let stdout = String::from_utf8(stdout).unwrap();
+
+    assert_eq!(exit_code, 1);
+    assert!(stdout.contains("[funclen]"));
+}

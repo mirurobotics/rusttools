@@ -2,7 +2,7 @@
 use std::fs;
 
 // internal crates
-use crate::app::*;
+use crate::linter::tests::*;
 
 // external crates
 use tempfile::tempdir;
@@ -18,20 +18,17 @@ fn run_warns_and_uses_default_config_when_malformed() {
     )
     .unwrap();
     fs::write(dir.path().join("unlabeled.rs"), "use crate::x::Y;\n").unwrap();
-    let mut cli = Cli::parse_from(["lint-imports"]);
-    cli.path = Some(dir.path().to_path_buf());
-    cli.config = Some(config.clone());
+    let opts = LinterOptions {
+        config: Some(config.clone()),
+        ..LinterOptions::default()
+    };
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(&cli, &mut stdout, &mut stderr);
-    let stdout = String::from_utf8(stdout).unwrap();
+    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), false, &opts);
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("unlabeled.rs:"));
     assert!(stdout.contains("[missing-header]"));
     assert!(stdout.contains("\n1 violation(s) found."));
-    let stderr = String::from_utf8(stderr).unwrap();
     let expected = format!("warning: could not parse {}", config.display());
     assert!(stderr.starts_with(&expected));
 }

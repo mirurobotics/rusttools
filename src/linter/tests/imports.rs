@@ -2,7 +2,7 @@
 use std::fs;
 
 // internal crates
-use crate::app::*;
+use crate::linter::tests::*;
 
 // external crates
 use tempfile::tempdir;
@@ -23,25 +23,12 @@ fn main() {
     )
     .unwrap();
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(
-        &cli(dir.path().to_path_buf(), false, None),
-        &mut stdout,
-        &mut stderr,
-    );
+    let (exit_code, stdout, stderr) =
+        run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
-    assert!(
-        stdout.is_empty(),
-        "unexpected stdout: {:?}",
-        String::from_utf8_lossy(&stdout)
-    );
-    assert!(
-        stderr.is_empty(),
-        "unexpected stderr: {:?}",
-        String::from_utf8_lossy(&stderr)
-    );
+    assert!(stdout.is_empty(), "unexpected stdout: {stdout:?}");
+    assert!(stderr.is_empty(), "unexpected stderr: {stderr:?}");
 }
 
 #[test]
@@ -53,23 +40,13 @@ fn run_check_mode_reports_violations() {
     )
     .unwrap();
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(
-        &cli(dir.path().to_path_buf(), false, None),
-        &mut stdout,
-        &mut stderr,
-    );
-    let stdout = String::from_utf8(stdout).unwrap();
+    let (exit_code, stdout, stderr) =
+        run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("missing-header"));
     assert!(stdout.contains("violation(s) found."));
-    assert!(
-        stderr.is_empty(),
-        "unexpected stderr: {:?}",
-        String::from_utf8_lossy(&stderr)
-    );
+    assert!(stderr.is_empty(), "unexpected stderr: {stderr:?}");
 }
 
 #[test]
@@ -86,23 +63,13 @@ use crate::{concurrent_cache_tests, single_thread_cache_tests};
     )
     .unwrap();
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(
-        &cli(dir.path().to_path_buf(), false, Some(config_path)),
-        &mut stdout,
-        &mut stderr,
-    );
-    let stdout = String::from_utf8(stdout).unwrap();
+    let opts = config_options(config_path);
+    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), false, &opts);
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("multi-anchor-internal-import"));
     assert!(stdout.contains("violation(s) found."));
-    assert!(
-        stderr.is_empty(),
-        "unexpected stderr: {:?}",
-        String::from_utf8_lossy(&stderr)
-    );
+    assert!(stderr.is_empty(), "unexpected stderr: {stderr:?}");
 }
 
 #[test]
@@ -120,25 +87,15 @@ use crate::filesys::Overwrite;
     )
     .unwrap();
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(
-        &cli(dir.path().to_path_buf(), true, Some(config_path)),
-        &mut stdout,
-        &mut stderr,
-    );
-    let stdout = String::from_utf8(stdout).unwrap();
+    let opts = config_options(config_path);
+    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), true, &opts);
     let fixed = fs::read_to_string(&file_path).unwrap();
 
     assert_eq!(exit_code, 0);
     assert!(stdout.contains("fixed:"));
     assert!(stdout.contains("1 file(s) fixed."));
     assert!(fixed.contains("use crate::filesys::{Overwrite, dir::Dir};"));
-    assert!(
-        stderr.is_empty(),
-        "unexpected stderr: {:?}",
-        String::from_utf8_lossy(&stderr)
-    );
+    assert!(stderr.is_empty(), "unexpected stderr: {stderr:?}");
 }
 
 #[test]
@@ -190,25 +147,12 @@ pub use get::*;
     )
     .unwrap();
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(
-        &cli(dir.path().to_path_buf(), false, None),
-        &mut stdout,
-        &mut stderr,
-    );
+    let (exit_code, stdout, stderr) =
+        run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
-    assert!(
-        stdout.is_empty(),
-        "unexpected stdout: {:?}",
-        String::from_utf8_lossy(&stdout)
-    );
-    assert!(
-        stderr.is_empty(),
-        "unexpected stderr: {:?}",
-        String::from_utf8_lossy(&stderr)
-    );
+    assert!(stdout.is_empty(), "unexpected stdout: {stdout:?}");
+    assert!(stderr.is_empty(), "unexpected stderr: {stderr:?}");
 }
 
 #[test]
@@ -228,24 +172,13 @@ pub use get::*;
     .unwrap();
 
     let original = fs::read_to_string(&file_path).unwrap();
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(
-        &cli(dir.path().to_path_buf(), true, None),
-        &mut stdout,
-        &mut stderr,
-    );
+    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), true, &LinterOptions::default());
     let fixed = fs::read_to_string(&file_path).unwrap();
-    let stdout = String::from_utf8(stdout).unwrap();
 
     assert_eq!(exit_code, 0);
     assert_eq!(fixed, original);
     assert!(stdout.contains("0 file(s) fixed."));
-    assert!(
-        stderr.is_empty(),
-        "unexpected stderr: {:?}",
-        String::from_utf8_lossy(&stderr)
-    );
+    assert!(stderr.is_empty(), "unexpected stderr: {stderr:?}");
 }
 
 #[test]
@@ -261,14 +194,7 @@ use std::fmt::Debug;
     )
     .unwrap();
 
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-    let exit_code = run(
-        &cli(dir.path().to_path_buf(), false, None),
-        &mut stdout,
-        &mut stderr,
-    );
-    let stderr = String::from_utf8(stderr).unwrap();
+    let (exit_code, _, stderr) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stderr.contains("warning: could not read"));
@@ -285,9 +211,11 @@ fn fix_nested_file(nested: &str, file_name: &str, source: &str) -> String {
 
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let exit_code = run_from_dir(
+    let exit_code = run(
         &nested_dir,
-        &cli(PathBuf::from("."), true, Some(config_path)),
+        Some(Path::new(".")),
+        true,
+        &config_options(config_path),
         &mut stdout,
         &mut stderr,
     );
@@ -303,10 +231,9 @@ fn fix_nested_file(nested: &str, file_name: &str, source: &str) -> String {
     fs::read_to_string(&file_path).unwrap()
 }
 
-fn cli(path: PathBuf, fix: bool, config: Option<PathBuf>) -> Cli {
-    let mut cli = Cli::parse_from(["lint-imports"]);
-    cli.path = Some(path);
-    cli.fix = fix;
-    cli.config = config;
-    cli
+fn config_options(config: PathBuf) -> LinterOptions {
+    LinterOptions {
+        config: Some(config),
+        ..LinterOptions::default()
+    }
 }

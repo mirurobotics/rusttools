@@ -1,0 +1,253 @@
+// standard crates
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+// internal crates
+use crate::checker::{check, Diagnostic};
+use crate::classifier::Classifier;
+use crate::config::Config;
+use crate::fixer::fix_file;
+use crate::parser::parse;
+use crate::rules::{check_files, Limits, Rule, ASSERT_PATH_RULES, PATH_RULES};
+
+// external crates
+use clap::Args;
+use walkdir::WalkDir;
+
+#[derive(Args, Default)]
+pub struct LinterOptions {
+    /// Path to .lint-imports.toml config file
+    #[arg(long)]
+    pub config: Option<PathBuf>,
+
+    /// Directories to scan for field-by-field assert detection in test files
+    #[arg(long = "assert-paths", num_args = 1..)]
+    pub assert_paths: Vec<PathBuf>,
+
+    #[command(flatten)]
+    pub limits: Limits,
+}
+
+pub fn run(
+    base_dir: &Path,
+    path: Option<&Path>,
+    fix: bool,
+    opts: &LinterOptions,
+    stdout: &mut impl Write,
+    stderr: &mut impl Write,
+) -> i32 {
+    let mut totals = Totals::default();
+    let path_files: Vec<PathBuf> = path
+        .iter()
+        .flat_map(|path| rust_files(base_dir, path))
+        .collect();
+
+    if let Some(path) = path {
+        let config = load_config(base_dir, path, opts.config.as_deref(), stderr);
+        check_imports(config, fix, &path_files, &mut totals, stdout, stderr);
+    }
+
+    let assert_files: Vec<PathBuf> = opts
+        .assert_paths
+        .iter()
+        .flat_map(|dir| rust_files(base_dir, dir))
+        .collect();
+    let mut rule_diagnostics = run_rules(&assert_files, ASSERT_PATH_RULES, &opts.limits, stdout);
+    rule_diagnostics += run_rules(&path_files, PATH_RULES, &opts.limits, stdout);
+
+    if fix {
+        let _ = writeln!(stdout, "\n{} file(s) fixed.", totals.files_fixed);
+        if rule_diagnostics > 0 {
+            return 1;
+        }
+        return 0;
+    }
+
+    let total_issues = totals.diagnostics + rule_diagnostics;
+    if total_issues > 0 {
+        let _ = writeln!(stdout, "\n{} violation(s) found.", total_issues);
+        return 1;
+    }
+
+    0
+}
+
+fn check_imports(
+    config: Config,
+    fix: bool,
+    files: &[PathBuf],
+    totals: &mut Totals,
+    stdout: &mut impl Write,
+    stderr: &mut impl Write,
+) {
+    let imports = ImportCheck {
+        fix,
+        classifier: Classifier::new(&config),
+        config,
+    };
+
+    for file in files {
+        process_file(file, &imports, totals, stdout, stderr);
+    }
+}
+
+fn run_rules(files: &[PathBuf], rules: &[Rule], limits: &Limits, stdout: &mut impl Write) -> usize {
+    let diagnostics = check_files(files, rules, limits);
+    let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    for diagnostic in &diagnostics {
+        let file = &diagnostic.file;
+        let display_path = file.strip_prefix(&cwd).unwrap_or(file).display();
+        let _ = writeln!(
+            stdout,
+            "{}:{}: {} [{}]",
+            display_path, diagnostic.line, diagnostic.message, diagnostic.kind
+        );
+    }
+    diagnostics.len()
+}
+
+struct ImportCheck {
+    fix: bool,
+    classifier: Classifier,
+    config: Config,
+}
+
+#[derive(Default)]
+struct Totals {
+    diagnostics: usize,
+    files_fixed: usize,
+}
+
+fn load_config(
+    base_dir: &Path,
+    path: &Path,
+    config: Option<&Path>,
+    stderr: &mut impl Write,
+) -> Config {
+    let loaded = match config {
+        Some(cfg) => Config::from_file(&resolve_input_path(base_dir, cfg)),
+        None => Config::find_from(&resolve_input_path(base_dir, path)),
+    };
+    loaded.unwrap_or_else(|warning| {
+        let _ = writeln!(stderr, "warning: {warning}");
+        Config::default()
+    })
+}
+
+fn rust_files(base_dir: &Path, path: &Path) -> Vec<PathBuf> {
+    let root = resolve_input_path(base_dir, path);
+    let mut files: Vec<PathBuf> = WalkDir::new(root)
+        .into_iter()
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.path().extension().is_some_and(|ext| ext == "rs"))
+        .map(|entry| std::fs::canonicalize(entry.path()).unwrap_or_else(|_| entry.into_path()))
+        .collect();
+    files.sort();
+    files
+}
+
+fn resolve_input_path(base_dir: &Path, path: &Path) -> PathBuf {
+    if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        base_dir.join(path)
+    }
+}
+
+fn process_file(
+    file_path: &Path,
+    imports: &ImportCheck,
+    totals: &mut Totals,
+    stdout: &mut impl Write,
+    stderr: &mut impl Write,
+) {
+    let content = match std::fs::read_to_string(file_path) {
+        Ok(content) => content,
+        Err(error) => {
+            let _ = writeln!(
+                stderr,
+                "warning: could not read {}: {error}",
+                file_path.display()
+            );
+            return;
+        }
+    };
+
+    let block = parse(&content);
+    if should_skip_reexport_shell(file_path, &content, &block) {
+        return;
+    }
+
+    let (classifier, config) = (&imports.classifier, &imports.config);
+    if imports.fix {
+        let fixed = fix_file(file_path, &content, &block, classifier, config);
+        if fixed != content {
+            write_fixed(file_path, &fixed, totals, stdout, stderr);
+        }
+        return;
+    }
+
+    let diagnostics = check(file_path, &block, classifier, config);
+    report_diagnostics(file_path, &diagnostics, stdout);
+    totals.diagnostics += diagnostics.len();
+}
+
+fn should_skip_reexport_shell(
+    file_path: &Path,
+    content: &str,
+    block: &crate::parser::ImportBlock,
+) -> bool {
+    if file_path.file_name().and_then(|name| name.to_str()) != Some("mod.rs") {
+        return false;
+    }
+
+    let uses = block.use_statements();
+    if uses.is_empty()
+        || !uses
+            .iter()
+            .all(|stmt| stmt.attrs.is_empty() && stmt.text.trim_start().starts_with("pub use "))
+    {
+        return false;
+    }
+
+    content
+        .lines()
+        .skip(block.end_line.saturating_sub(1))
+        .all(|line| line.trim().is_empty())
+}
+
+fn write_fixed(
+    file_path: &Path,
+    fixed: &str,
+    totals: &mut Totals,
+    stdout: &mut impl Write,
+    stderr: &mut impl Write,
+) {
+    if let Err(error) = std::fs::write(file_path, fixed) {
+        let _ = writeln!(
+            stderr,
+            "error: could not write {}: {error}",
+            file_path.display()
+        );
+        return;
+    }
+
+    totals.files_fixed += 1;
+    let _ = writeln!(stdout, "fixed: {}", file_path.display());
+}
+
+fn report_diagnostics(file_path: &Path, diagnostics: &[Diagnostic], stdout: &mut impl Write) {
+    for diagnostic in diagnostics {
+        let _ = writeln!(
+            stdout,
+            "{}:{}: {} [{}]",
+            file_path.display(),
+            diagnostic.line,
+            diagnostic.message,
+            diagnostic.kind
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests;

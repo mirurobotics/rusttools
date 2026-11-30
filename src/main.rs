@@ -5,6 +5,7 @@ mod config;
 mod covgate;
 mod covratchet;
 mod fixer;
+mod linter;
 mod llvmcov;
 mod normalizer;
 mod parser;
