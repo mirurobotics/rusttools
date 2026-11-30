@@ -70,7 +70,8 @@ impl BodyVisitor {
 }
 
 fn is_continuation(above: &Comment, below: &Comment) -> bool {
-    above.start.line + 1 == below.start.line && above.is_own_line && below.is_own_line
+    let above_end = above.start.line + above.text.matches('\n').count();
+    above_end + 1 == below.start.line && above.is_own_line && below.is_own_line
 }
 
 fn is_suppressed(group: &[Comment]) -> bool {

@@ -114,6 +114,10 @@ fn run() {
     let other = 2;
     // lint:allow(funclen)
     // reported
+    let last = 3;
+    /* multi
+       line */
+    // lint:allow(funccomment)
 }
 ";
     assert_eq!(lines(source), vec![10]);
