@@ -101,10 +101,9 @@ fn run_rules(
     stdout: &mut impl Write,
 ) -> usize {
     let diagnostics = check_files(files, rules, limits);
-    let base_dir = std::fs::canonicalize(base_dir).unwrap_or_else(|_| base_dir.to_path_buf());
     for diagnostic in &diagnostics {
         let file = &diagnostic.file;
-        let display_path = file.strip_prefix(&base_dir).unwrap_or(file).display();
+        let display_path = file.strip_prefix(base_dir).unwrap_or(file).display();
         let _ = writeln!(
             stdout,
             "{}:{}: {} [{}]",

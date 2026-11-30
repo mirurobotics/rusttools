@@ -122,7 +122,8 @@ fn run_todoissue_check_reports_todo_without_link() {
 #[test]
 fn run_prints_rule_paths_relative_to_base_dir() {
     let dir = tempdir().unwrap();
-    let src = dir.path().join("src");
+    let base_dir = fs::canonicalize(dir.path()).unwrap();
+    let src = base_dir.join("src");
     fs::create_dir(&src).unwrap();
     fs::write(src.join("todo.rs"), "// TODO: fix\nfn f() {}\n").unwrap();
     let mut stdout = Vec::new();
@@ -130,7 +131,7 @@ fn run_prints_rule_paths_relative_to_base_dir() {
     let opts = LinterOptions::default();
 
     let exit_code = run(
-        dir.path(),
+        &base_dir,
         Some(Path::new("src")),
         false,
         &opts,
