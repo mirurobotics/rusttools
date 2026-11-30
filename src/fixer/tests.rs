@@ -46,7 +46,6 @@ use tokio::sync::broadcast;
 fn main() {}
 ";
     let result = fix(content);
-    // std::sync::Arc should now be under standard, not external
     assert!(result.starts_with("// standard crates\nuse std::sync::Arc;\n"));
     assert!(result.contains("// external crates\nuse tokio::sync::broadcast;\n"));
 }
@@ -73,7 +72,6 @@ fn preserves_trailing_newline() {
 
 #[test]
 fn no_double_blank_line() {
-    // Content where rest starts with a blank line
     let content = "\
 use std::sync::Arc;
 
@@ -81,7 +79,6 @@ use std::sync::Arc;
 fn main() {}
 ";
     let result = fix(content);
-    // Should not have three consecutive newlines (double blank line)
     assert!(
         !result.contains("\n\n\n"),
         "should not have double blank line, got:\n{result}"
@@ -124,7 +121,6 @@ fn main() {}
 ";
     let result = fix(content);
     assert!(result.starts_with("// internal crates\n"));
-    // Should not have other group headers
     assert!(!result.contains("// standard crates"));
     assert!(!result.contains("// external crates"));
 }

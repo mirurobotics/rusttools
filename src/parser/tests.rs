@@ -92,8 +92,7 @@ pub struct Foo;
     let uses = block.use_statements();
     assert_eq!(uses.len(), 1);
     assert_eq!(uses[0].root_crate, "crate");
-    // The separator comment and derive should NOT be in the block
-    assert_eq!(block.end_line, 3); // block ends before separator
+    assert_eq!(block.end_line, 3);
 }
 
 #[test]
