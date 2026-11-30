@@ -61,11 +61,25 @@ impl Runner { // impl comment
 }
 
 #[test]
+fn comment_run_reported_once_at_first_line() {
+    let source = "\
+fn run() {
+    // first
+    // second
+    /* block */
+    // after block
+}
+";
+    assert_eq!(lines(source), vec![2, 4, 5]);
+}
+
+#[test]
 fn directives_not_reported() {
     let source = "\
 fn run(pointer: *const u8) -> u8 {
     let value = 1; // lint:allow(namelen)
-    // SAFETY: the caller passes a valid pointer
+    // SAFETY: the caller passes
+    // a valid pointer
     unsafe { *pointer }
 }
 ";
@@ -73,17 +87,20 @@ fn run(pointer: *const u8) -> u8 {
 }
 
 #[test]
-fn allow_marker_above_comment_suppresses() {
+fn allow_marker_suppresses_comment_run_or_comment_below() {
     let source = "\
 fn run() {
+    // first
+    // second
     // lint:allow(funccomment)
-    // kept for the reader
     let value = 1;
+    // lint:allow(funccomment)
+    /* block */
     // lint:allow(funclen)
     // reported
 }
 ";
-    assert_eq!(lines(source), vec![6]);
+    assert_eq!(lines(source), vec![9]);
 }
 
 fn lines(source: &str) -> Vec<usize> {

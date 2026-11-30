@@ -2,7 +2,9 @@ mod comments;
 
 // internal crates
 use crate::rules::funccomment::comments::{comments, Comment};
-use crate::rules::{is_allowed_on_line_or_previous, Diagnostic, Input, ALLOW_MARKER};
+use crate::rules::{
+    has_allow_marker, is_allowed_on_line_or_previous, Diagnostic, Input, ALLOW_MARKER,
+};
 
 // external crates
 use proc_macro2::LineColumn;
@@ -15,14 +17,18 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut visitor = BodyVisitor { bodies: Vec::new() };
     visitor.visit_file(input.ast);
     let lines: Vec<&str> = input.source.lines().collect();
-    comments(input.source)
+    let in_body: Vec<Comment> = comments(input.source)
         .into_iter()
-        .filter(|comment| visitor.is_in_body(comment) && !is_directive(&comment.text))
-        .map(|comment| comment.start.line)
-        .filter(|line| !is_allowed_on_line_or_previous(&lines, *line, NAME))
-        .map(|line| Diagnostic {
+        .filter(|comment| visitor.is_in_body(comment))
+        .collect();
+    in_body
+        .chunk_by(is_continuation)
+        .filter(|group| !is_suppressed(group, &lines))
+        .filter_map(first_unmarked)
+        .filter(|comment| !is_safety_comment(&comment.text))
+        .map(|comment| Diagnostic {
             file: input.path.to_path_buf(),
-            line,
+            line: comment.start.line,
             kind: NAME,
             message: MESSAGE.to_string(),
         })
@@ -66,9 +72,28 @@ impl BodyVisitor {
     }
 }
 
-fn is_directive(text: &str) -> bool {
+fn is_continuation(above: &Comment, below: &Comment) -> bool {
+    above.start.line + 1 == below.start.line
+        && above.text.starts_with("//")
+        && below.text.starts_with("//")
+}
+
+fn is_suppressed(group: &[Comment], lines: &[&str]) -> bool {
+    is_allowed_on_line_or_previous(lines, group[0].start.line, NAME)
+        || group
+            .iter()
+            .any(|comment| has_allow_marker(&comment.text, NAME))
+}
+
+fn first_unmarked(group: &[Comment]) -> Option<&Comment> {
+    group
+        .iter()
+        .find(|comment| !comment.text.contains(ALLOW_MARKER))
+}
+
+fn is_safety_comment(text: &str) -> bool {
     let body = text.trim_start_matches(['/', '*', '!', ' ']);
-    text.contains(ALLOW_MARKER) || body.starts_with("SAFETY:")
+    body.starts_with("SAFETY:")
 }
 
 #[cfg(test)]
