@@ -112,6 +112,29 @@ fn run_fails_when_custom_linter_fails() {
 }
 
 #[test]
+fn run_passes_linter_options_to_custom_linter() {
+    let dir = tempdir().unwrap();
+    let src = dir.path().join("src");
+    let source = "fn total() -> u32 {\n    let first = 1;\n    first + 1\n}\n";
+    fs::create_dir(&src).unwrap();
+    fs::write(src.join("total.rs"), source).unwrap();
+    let mut linter = LinterOptions::default();
+    linter.limits.funclen = 1;
+    let opts = LintOptions {
+        path: PathBuf::from("src"),
+        fix: false,
+        linter,
+    };
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+
+    let exit_code = run(dir.path(), &opts, record, &mut stdout, &mut stderr);
+
+    assert_eq!(1, exit_code);
+    assert!(String::from_utf8(stdout).unwrap().contains("[funclen]"));
+}
+
+#[test]
 fn run_fails_when_path_is_not_a_directory() {
     let dir = tempdir().unwrap();
     let opts = LintOptions {
