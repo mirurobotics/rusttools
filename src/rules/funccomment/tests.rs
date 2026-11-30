@@ -70,7 +70,20 @@ fn run() {
     // after block
 }
 ";
-    assert_eq!(lines(source), vec![2, 4, 5]);
+    assert_eq!(lines(source), vec![2, 5]);
+}
+
+#[test]
+fn trailing_comments_on_adjacent_lines_reported_separately() {
+    let source = "\
+fn run() {
+    let first = 1; // lint:allow(funccomment)
+    let second = 2; // stray note
+    // SAFETY: the pointer is valid
+    let third = 3; // read header
+}
+";
+    assert_eq!(lines(source), vec![3, 5]);
 }
 
 #[test]
@@ -87,7 +100,7 @@ fn run(pointer: *const u8) -> u8 {
 }
 
 #[test]
-fn allow_marker_suppresses_comment_run_or_comment_below() {
+fn allow_marker_suppresses_its_comment_run() {
     let source = "\
 fn run() {
     // first
