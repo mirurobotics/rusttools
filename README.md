@@ -15,7 +15,7 @@ Inside this repo, `cargo run -- <flags>` runs the same binary.
 
 | Flag | Default | Purpose |
 | --- | --- | --- |
-| `--path <dir>` | | Files to check for imports, `funclen`, `filelen`, `funcorder`, `nestdepth`, `todoissue`, `varname`, `namelen` and `errfmt` |
+| `--path <dir>` | | Files to check for imports, `funclen`, `filelen`, `funcorder`, `nestdepth`, `todoissue`, `varname`, `namelen`, `errfmt` and `mutableglobal` |
 | `--fix` | off | Rewrite import blocks in place |
 | `--config <file>` | nearest `.lint-imports.toml` | Import group labels and internal crates |
 | `--funclen-threshold <n>` | 30 | Max code lines per function, tests included; a multi-line struct, array or `vec!` literal counts as one unless it contains a block, match or closure; macro arguments are parsed and inspected in statement and expression position; 0 disables |
@@ -34,6 +34,7 @@ To suppress a rule:
 - `varname`: put `// lint:allow(varname)` on the line that declares the short name, or on the line directly above it.
 - `namelen`: put `// lint:allow(namelen)` on the line that declares the long name, or on the line directly above it.
 - `errfmt`: put `// lint:allow(errfmt)` on the line where the error string starts, or on the line directly above it.
+- `mutableglobal`: put `// lint:allow(mutableglobal)` on the line that declares the `static`, or on the line directly above it.
 - `field-by-field-assert`: put `// lint:allow(field-by-field-assert)` anywhere from the line with the test body's opening brace through the line with its closing brace.
 
 Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed. Each directory under `src` with measured files is a module, and its region coverage counts only the files directly in it. Its minimum is the first line of its `.covgate` file, in percent, or `--default-threshold` without one. cargo-llvm-cov leaves `tests.rs` files and `tests/` directories out of the report, so they are not modules:
@@ -55,11 +56,8 @@ Some gotools rules already exist in clippy or rustc, so rusttools doesn't reimpl
 
 | gotools rule | Lint |
 | --- | --- |
-| `mutableglobal` | `static_mut_refs` (in part) |
 | `paramcount` | `too_many_arguments` |
 | `typeassert` | `unwrap_used`, `expect_used` |
 | `nofmt` | `print_stdout`, `print_stderr`, `dbg_macro` |
-
-`static_mut_refs` only rejects references to a `static mut`; declaring and assigning one, and interior-mutable statics such as `static Mutex<T>`, still compile, so it covers `mutableglobal` only in part.
 
 rustfmt covers gotools' `collapse`, `funcsig` and `funcinline`, and `linelen` only in part: it leaves long string literals, comments and some macro bodies unbroken.
