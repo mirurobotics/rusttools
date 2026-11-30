@@ -15,7 +15,7 @@ Inside this repo, `cargo run -- <flags>` runs the same binary.
 
 | Flag | Default | Purpose |
 | --- | --- | --- |
-| `--path <dir>` | | Files to check for imports, `funclen`, `filelen`, `funcorder`, `nestdepth`, `todoissue`, `varname`, `namelen`, `errfmt` and `mutableglobal` |
+| `--path <dir>` | | Files to check for imports, `funclen`, `filelen`, `funcorder`, `nestdepth`, `todoissue`, `varname`, `namelen`, `errfmt`, `mutableglobal` and `funccomment` |
 | `--fix` | off | Rewrite import blocks in place |
 | `--config <file>` | nearest `.lint-imports.toml` | Import group labels and internal crates |
 | `--funclen-threshold <n>` | 30 | Max code lines per function, tests included; a multi-line struct, array or `vec!` literal counts as one unless it contains a block, match or closure; macro arguments are parsed and inspected in statement and expression position; 0 disables |
@@ -35,6 +35,7 @@ To suppress a rule:
 - `namelen`: put `// lint:allow(namelen)` on the line that declares the long name, or on the line directly above it.
 - `errfmt`: put `// lint:allow(errfmt)` on the line where the error string starts, or on the line directly above it.
 - `mutableglobal`: put `// lint:allow(mutableglobal)` on the line that declares the `static`, or on the line directly above it.
+- `funccomment`: put `// lint:allow(funccomment)` on the line above the comment. `lint:allow` markers and `SAFETY:` comments are never reported.
 - `field-by-field-assert`: put `// lint:allow(field-by-field-assert)` anywhere from the line with the test body's opening brace through the line with its closing brace.
 
 Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed. Each directory under `src` with measured files is a module, and its region coverage counts only the files directly in it. Its minimum is the first line of its `.covgate` file, in percent, or `--default-threshold` without one. cargo-llvm-cov leaves `tests.rs` files and `tests/` directories out of the report, so they are not modules:
