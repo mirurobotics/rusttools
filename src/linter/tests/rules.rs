@@ -120,6 +120,52 @@ fn run_todoissue_check_reports_todo_without_link() {
 }
 
 #[test]
+fn run_prints_rule_paths_relative_to_base_dir() {
+    let dir = tempdir().unwrap();
+    let base_dir = fs::canonicalize(dir.path()).unwrap();
+    let src = base_dir.join("src");
+    fs::create_dir(&src).unwrap();
+    fs::write(src.join("todo.rs"), "// TODO: fix\nfn f() {}\n").unwrap();
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let opts = LinterOptions::default();
+
+    let exit_code = run(
+        &base_dir,
+        Some(Path::new("src")),
+        false,
+        &opts,
+        &mut stdout,
+        &mut stderr,
+    );
+    let stdout = String::from_utf8(stdout).unwrap();
+
+    assert_eq!(exit_code, 1);
+    assert!(stdout.starts_with("src/todo.rs:1: "));
+}
+
+#[test]
+fn run_prints_assert_paths_relative_to_base_dir() {
+    let dir = tempdir().unwrap();
+    let base_dir = fs::canonicalize(dir.path()).unwrap();
+    let tests = base_dir.join("tests");
+    fs::create_dir(&tests).unwrap();
+    write_field_asserts_test(&tests);
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let opts = LinterOptions {
+        assert_paths: vec![PathBuf::from("tests")],
+        ..LinterOptions::default()
+    };
+
+    let exit_code = run(&base_dir, None, false, &opts, &mut stdout, &mut stderr);
+    let stdout = String::from_utf8(stdout).unwrap();
+
+    assert_eq!(exit_code, 1);
+    assert!(stdout.starts_with("tests/test.rs:"));
+}
+
+#[test]
 fn run_todoissue_check_skips_assert_paths() {
     let dir = tempdir().unwrap();
     let source = "// TODO: fix\nfn f() {}\n";
