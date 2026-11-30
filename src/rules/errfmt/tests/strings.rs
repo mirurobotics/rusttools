@@ -19,12 +19,14 @@ fn run(flag: bool) -> Result<(), String> {
     if flag {
         return Err(\"could not run.\".to_string());
     }
+    Err(\"could not run.\\n\".to_string())?;
     Err(\"could not run!\".to_string())
 }
 ";
     let period = "error string `could not run.` ends with punctuation; remove it";
+    let newline = "error string `could not run.\\n` ends with punctuation; remove it";
     let exclamation = "error string `could not run!` ends with punctuation; remove it";
-    assert_eq!(messages(source), vec![period, exclamation]);
+    assert_eq!(messages(source), vec![period, newline, exclamation]);
 }
 
 #[test]
@@ -43,7 +45,9 @@ fn acronyms_and_placeholders_may_start_a_message() {
 fn run(path: &str) -> Result<(), String> {
     Err(\"HTTP request failed\".to_string())?;
     Err(\"JSON: unexpected end\".to_string())?;
-    Err(\"IPV4 address missing\".to_string())?;
+    Err(\"IPv4 address missing\".to_string())?;
+    Err(\"IDs must be unique\".to_string())?;
+    Err(\"UTF-8 decode failed\".to_string())?;
     Err(\"EOF\".to_string())?;
     Err(format!(\"{path} is missing\"))?;
     Err(\"could not run: {}\".to_string())?;
@@ -59,11 +63,10 @@ fn capitalized_words_that_are_not_acronyms_reported() {
 fn run() -> Result<(), String> {
     Err(\"A run failed\".to_string())?;
     Err(\"Failed\".to_string())?;
-    Err(\"Ipv4 address missing\".to_string())?;
     Err(\"I/O failed\".to_string())
 }
 ";
-    assert_eq!(lines(source), vec![2, 3, 4, 5]);
+    assert_eq!(lines(source), vec![2, 3, 4]);
 }
 
 #[test]

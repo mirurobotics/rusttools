@@ -74,7 +74,7 @@ impl MessageVisitor<'_> {
             file: self.path.to_path_buf(),
             line,
             kind: NAME,
-            message: format!("error string `{text}` {problem}"),
+            message: format!("error string `{}` {problem}", text.escape_debug()),
         });
     }
 }
@@ -133,17 +133,17 @@ fn is_capitalized(text: &str) -> bool {
 }
 
 fn starts_with_acronym(text: &str) -> bool {
-    let word = first_word(text);
     let is_acronym_char = |symbol: char| symbol.is_uppercase() || symbol.is_ascii_digit();
-    word.chars().count() >= 2 && word.chars().all(is_acronym_char)
+    first_word(text).chars().skip(1).any(is_acronym_char)
 }
 
 fn first_word(text: &str) -> &str {
-    text.split([' ', ':', ',', '(']).next().unwrap_or(text)
+    let is_separator = |symbol: char| !symbol.is_alphanumeric();
+    text.split(is_separator).next().unwrap_or(text)
 }
 
 fn has_trailing_punctuation(text: &str) -> bool {
-    text.trim_end_matches(' ').ends_with(['.', '!'])
+    text.trim_end().ends_with(['.', '!'])
 }
 
 #[cfg(test)]

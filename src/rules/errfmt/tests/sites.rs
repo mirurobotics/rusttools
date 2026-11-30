@@ -47,6 +47,7 @@ enum RunError {
     Io(std::io::Error),
     #[doc = \"Bad.\"]
     #[allow(dead_code)]
+    #[other(\"Bad.\")]
     Other,
 }
 ";
