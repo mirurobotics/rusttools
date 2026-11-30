@@ -172,3 +172,6 @@ struct StepResult {
     elapsed: Duration,
     failed: bool,
 }
+
+#[cfg(test)]
+mod tests;
