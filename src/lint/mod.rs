@@ -120,16 +120,22 @@ fn cargo_steps(fix: bool) -> [(&'static str, Vec<Invocation>); 4] {
 
 pub fn run_cargo(base_dir: &Path, args: &[&str]) -> Result<(), String> {
     let command = format!("cargo {}", args.join(" "));
-    let status = Command::new("cargo")
-        .args(args)
-        .env_remove("CARGO_PKG_NAME")
-        .current_dir(base_dir)
+    let status = cargo_command(base_dir, args)
         .status()
         .map_err(|error| format!("could not run {command}: {error}"))?;
     if !status.success() {
         return Err(format!("{command} failed ({status})"));
     }
     Ok(())
+}
+
+fn cargo_command(base_dir: &Path, args: &[&str]) -> Command {
+    let mut command = Command::new("cargo");
+    command
+        .args(args)
+        .env_remove("CARGO_PKG_NAME")
+        .current_dir(base_dir);
+    command
 }
 
 fn write_timings(stdout: &mut impl Write, steps: &[StepResult], total: Duration) {

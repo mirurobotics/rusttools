@@ -1,5 +1,6 @@
 // standard crates
 use std::cell::RefCell;
+use std::ffi::OsStr;
 use std::fs;
 
 // internal crates
@@ -130,6 +131,27 @@ fn run_cargo_fails_when_cargo_cannot_start() {
     let missing = dir.path().join("missing");
 
     assert!(run_cargo(&missing, &["--version"]).is_err());
+}
+
+#[test]
+fn cargo_command_runs_in_base_dir_without_pkg_name() {
+    let root = Path::new("repo");
+    let expected = (
+        OsStr::new("cargo"),
+        vec![OsStr::new("machete")],
+        Some(root),
+        vec![(OsStr::new("CARGO_PKG_NAME"), None)],
+    );
+
+    let command = cargo_command(root, &["machete"]);
+
+    let actual = (
+        command.get_program(),
+        command.get_args().collect::<Vec<_>>(),
+        command.get_current_dir(),
+        command.get_envs().collect::<Vec<_>>(),
+    );
+    assert_eq!(expected, actual);
 }
 
 #[test]
