@@ -5,10 +5,10 @@ use crate::rules::errfmt::tests::*;
 fn capitalized_message_reported() {
     let source = "\
 fn run() -> Result<(), String> {
-    Err(\"Could not run\".to_string())
+    Err(\"Can't run\".to_string())
 }
 ";
-    let expected = "error string `Could not run` is capitalized; start it lowercase";
+    let expected = "error string `Can't run` is capitalized; start it lowercase";
     assert_eq!(messages(source), vec![expected]);
 }
 

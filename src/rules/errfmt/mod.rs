@@ -74,7 +74,7 @@ impl MessageVisitor<'_> {
             file: self.path.to_path_buf(),
             line,
             kind: NAME,
-            message: format!("error string `{}` {problem}", text.escape_debug()),
+            message: format!("error string `{}` {problem}", escape_controls(text)),
         });
     }
 }
@@ -140,6 +140,18 @@ fn starts_with_acronym(text: &str) -> bool {
 fn first_word(text: &str) -> &str {
     let is_separator = |symbol: char| !symbol.is_alphanumeric();
     text.split(is_separator).next().unwrap_or(text)
+}
+
+fn escape_controls(text: &str) -> String {
+    let mut escaped = String::new();
+    for symbol in text.chars() {
+        if symbol.is_control() {
+            escaped.extend(symbol.escape_default());
+        } else {
+            escaped.push(symbol);
+        }
+    }
+    escaped
 }
 
 fn has_trailing_punctuation(text: &str) -> bool {
