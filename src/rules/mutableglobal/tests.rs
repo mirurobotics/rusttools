@@ -25,7 +25,7 @@ static PATTERN: LazyLock<Regex> = LazyLock::new(|| Regex::new(\"a\").unwrap());
 }
 
 #[test]
-fn statics_in_functions_and_modules_reported() {
+fn nested_statics_reported() {
     let source = "\
 fn run() {
     static CALLS: AtomicU32 = AtomicU32::new(0);
@@ -37,8 +37,12 @@ mod inner {
 mod tests {
     static FIXTURE: &str = \"x\";
 }
+static OUTER: u8 = {
+    static NESTED: u8 = 0;
+    NESTED
+};
 ";
-    assert_eq!(lines(source), vec![2, 5, 9]);
+    assert_eq!(lines(source), vec![2, 5, 9, 11, 12]);
 }
 
 #[test]

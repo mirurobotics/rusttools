@@ -56,11 +56,8 @@ Some gotools rules already exist in clippy or rustc, so rusttools doesn't reimpl
 
 | gotools rule | Lint |
 | --- | --- |
-| `mutableglobal` | `static_mut_refs` (in part) |
 | `paramcount` | `too_many_arguments` |
 | `typeassert` | `unwrap_used`, `expect_used` |
 | `nofmt` | `print_stdout`, `print_stderr`, `dbg_macro` |
-
-`static_mut_refs` only rejects references to a `static mut`; declaring and assigning one, and interior-mutable statics such as `static Mutex<T>`, still compile, so it covers `mutableglobal` only in part.
 
 rustfmt covers gotools' `collapse`, `funcsig` and `funcinline`, and `linelen` only in part: it leaves long string literals, comments and some macro bodies unbroken.
