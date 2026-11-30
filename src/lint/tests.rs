@@ -6,7 +6,6 @@ use std::fs;
 use crate::lint::*;
 
 // external crates
-use clap::Parser as ClapParser;
 use tempfile::tempdir;
 
 const CLIPPY_FIX_ARGS: &str = "clippy --fix --allow-dirty --all-targets -- -D warnings";
@@ -35,17 +34,11 @@ thread_local! {
     static INVOCATIONS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
-#[derive(ClapParser)]
-struct LintCli {
-    #[command(flatten)]
-    opts: LintOptions,
-}
-
 #[test]
 fn run_prints_each_step_then_timings() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, stdout, stderr) = run_lint(dir.path(), &["--no-fix"], record);
+    let (exit_code, stdout, stderr) = run_lint(dir.path(), false, record);
 
     assert_eq!(0, exit_code);
     assert!(stdout.starts_with(STEP_OUTPUT));
@@ -58,7 +51,7 @@ fn run_prints_each_step_then_timings() {
 fn run_fixes_then_checks_by_default() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, stdout, _) = run_lint(dir.path(), &[], record);
+    let (exit_code, stdout, _) = run_lint(dir.path(), true, record);
 
     assert_eq!(0, exit_code);
     assert_eq!(FIX_INVOCATIONS.to_vec(), invocations());
@@ -69,7 +62,7 @@ fn run_fixes_then_checks_by_default() {
 fn run_with_no_fix_only_checks() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, stdout, _) = run_lint(dir.path(), &["--no-fix"], record);
+    let (exit_code, stdout, _) = run_lint(dir.path(), false, record);
 
     assert_eq!(0, exit_code);
     assert_eq!(CHECK_INVOCATIONS.to_vec(), invocations());
@@ -80,7 +73,7 @@ fn run_with_no_fix_only_checks() {
 fn run_runs_remaining_steps_after_a_step_fails() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, stdout, stderr) = run_lint(dir.path(), &["--no-fix"], fail_machete);
+    let (exit_code, stdout, stderr) = run_lint(dir.path(), false, fail_machete);
 
     assert_eq!(1, exit_code);
     assert_eq!(CHECK_INVOCATIONS.to_vec(), invocations());
@@ -95,7 +88,7 @@ fn run_runs_remaining_steps_after_a_step_fails() {
 fn run_skips_clippy_check_when_clippy_fix_fails() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, _, stderr) = run_lint(dir.path(), &[], fail_clippy_fix);
+    let (exit_code, _, stderr) = run_lint(dir.path(), true, fail_clippy_fix);
 
     assert_eq!(1, exit_code);
     assert_eq!(FIX_INVOCATIONS[..4].to_vec(), invocations());
@@ -112,7 +105,7 @@ fn run_fails_when_custom_linter_fails() {
     fs::create_dir(&src).unwrap();
     fs::write(src.join("short.rs"), SHORT).unwrap();
 
-    let (exit_code, _, stderr) = run_lint(dir.path(), &["--no-fix"], record);
+    let (exit_code, _, stderr) = run_lint(dir.path(), false, record);
 
     assert_eq!(1, exit_code);
     assert_eq!(CHECK_INVOCATIONS.to_vec(), invocations());
@@ -188,12 +181,15 @@ fn format_duration_rounds_to_tenths_then_minutes() {
 
 fn run_lint(
     dir: &Path,
-    flags: &[&str],
+    fix: bool,
     cargo: fn(&Path, &[&str]) -> Result<(), String>,
 ) -> (i32, String, String) {
     INVOCATIONS.set(Vec::new());
-    let args = [["lint-imports"].as_slice(), flags].concat();
-    let opts = LintCli::parse_from(args).opts;
+    let opts = LintOptions {
+        path: PathBuf::from("src"),
+        fix,
+        linter: LinterOptions::default(),
+    };
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let exit_code = run(dir, &opts, cargo, &mut stdout, &mut stderr);
