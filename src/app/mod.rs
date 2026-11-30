@@ -115,7 +115,6 @@ fn run_from_dir(
         .flat_map(|path| rust_files(base_dir, path))
         .collect();
 
-    // Run import checking if --path is provided.
     if cli.path.is_some() {
         check_imports(base_dir, cli, &path_files, &mut totals, stdout, stderr);
     }
@@ -130,7 +129,6 @@ fn run_from_dir(
 
     if cli.fix {
         let _ = writeln!(stdout, "\n{} file(s) fixed.", totals.files_fixed);
-        // rules have no auto-fix; their diagnostics still fail the run.
         if rule_diagnostics > 0 {
             return 1;
         }

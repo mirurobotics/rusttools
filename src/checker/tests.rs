@@ -76,7 +76,6 @@ fn main() {}
 
 #[test]
 fn header_with_blank_line_between() {
-    // Tests the bug fix: blank line between header and use should still find header
     let content = "\
 // internal crates
 

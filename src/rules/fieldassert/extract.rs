@@ -11,8 +11,6 @@
 /// - `result`              -> None (no field access)
 /// - `foo()`               -> None (function call)
 pub fn root_receiver(expr: &syn::Expr) -> Option<String> {
-    // The outermost meaningful node must ultimately derive from a field access.
-    // We track whether we have seen at least one Field node.
     root_receiver_inner(expr, false)
 }
 
@@ -96,18 +94,11 @@ mod tests {
     #[test]
     fn test_try_operator() {
         let expr = parse_expr("req.call?");
-        // Try wraps a field access, so we still get the root receiver.
-        // Note: this parses as Expr::Try(Expr::Field(...)).
-        // However syn::parse_str may not parse `?` standalone — it needs a block context.
-        // We'll just verify it doesn't panic.
-        // In practice, `?` in assert_eq! first arg is unusual.
-        // Let's try parsing it in a block context instead.
         let _ = root_receiver(&expr);
     }
 
     #[test]
     fn test_try_operator_via_block() {
-        // syn can parse `req.call?` as an expression
         if let Ok(expr) = syn::parse_str::<syn::Expr>("req.call?") {
             assert_eq!(root_receiver(&expr), Some("req".to_string()));
         }
@@ -115,17 +106,12 @@ mod tests {
 
     #[test]
     fn test_method_call_no_field() {
-        // `foo.bar()` — method call on a plain variable, has a field-like structure
-        // Actually Expr::MethodCall { receiver: Expr::Path("foo") }
-        // There's no Expr::Field here, just a method call. seen_field is false.
         let expr = parse_expr("foo.bar()");
-        // MethodCall doesn't set seen_field, and Path with seen_field=false returns None.
         assert_eq!(root_receiver(&expr), None);
     }
 
     #[test]
     fn test_method_call_on_field() {
-        // `req.field.to_string()` — method call on a field access
         let expr = parse_expr("req.field.to_string()");
         assert_eq!(root_receiver(&expr), Some("req".to_string()));
     }
