@@ -107,7 +107,6 @@ fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -
     output.push_str(import_block);
     let rest_lines = lines_after_block(&lines, block_end_line_idx);
 
-    // Ensure a blank line separates the import block from the rest
     if !rest_lines.is_empty() {
         output.push('\n');
     }
@@ -119,7 +118,6 @@ fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -
         }
     }
 
-    // Preserve trailing newline if original had one
     if content.ends_with('\n') && !output.ends_with('\n') {
         output.push('\n');
     }
@@ -128,10 +126,8 @@ fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -
 }
 
 fn lines_after_block<'a>(lines: &'a [&'a str], block_end_line_idx: usize) -> &'a [&'a str] {
-    // Collect the rest of the file (everything after the import block)
     let rest_lines = lines.get(block_end_line_idx..).unwrap_or(&[]);
 
-    // Skip leading blank lines from rest to avoid double blank lines
     let rest_skip = rest_lines
         .iter()
         .position(|line| !line.is_empty())
