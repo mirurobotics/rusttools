@@ -1,4 +1,5 @@
 mod config;
+mod doclen;
 mod errfmt;
 mod funccomment;
 mod funcorder;

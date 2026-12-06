@@ -1,0 +1,155 @@
+// standard crates
+use std::path::Path;
+
+// internal crates
+use crate::rules::{doclen::*, Limits};
+
+#[test]
+fn long_doc_reported_at_first_line_with_message() {
+    let source = "\
+struct Holder;
+/// first
+/// second
+fn run() {}
+";
+    let diagnostics = check(source, &Limits::default());
+    let found: Vec<(usize, &str)> = diagnostics
+        .iter()
+        .map(|diag| (diag.line, diag.message.as_str()))
+        .collect();
+    assert_eq!(found, vec![(2, "doc comment is 2 lines (limit 1)")]);
+}
+
+#[test]
+fn docs_within_limit_not_reported() {
+    let source = "\
+/// one line
+fn run() {}
+///
+///
+fn empty() {}
+#[doc(hidden)]
+#[deprecated = \"old\"]
+#[doc = include_str!(\"README.md\")]
+fn other() {}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn blank_edge_lines_not_counted() {
+    let source = "\
+///
+/// one line
+///
+fn run() {}
+/**
+ * block line
+ */
+fn block() {}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn docs_on_every_documented_item_reported() {
+    let source = "\
+struct Holder {
+    /// first
+    /// second
+    value: u8,
+}
+impl Holder {
+    /// first
+    /// second
+    fn run() {}
+}
+/** first
+    second */
+const LIMIT: u8 = 1;
+";
+    assert_eq!(lines(source), vec![2, 7, 11]);
+}
+
+#[test]
+fn docs_inside_function_bodies_skipped() {
+    let source = "\
+fn run() {
+    /// first
+    /// second
+    fn nested() {}
+}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn module_doc_uses_module_threshold() {
+    let source = "\
+//! first
+//! second
+/// item doc
+fn run() {}
+mod inner {
+    //! first
+    //! second
+    //! third
+}
+";
+    let limits = Limits {
+        doclen_module: 2,
+        ..Limits::default()
+    };
+    assert_eq!(check_lines(source, &limits), vec![6]);
+}
+
+#[test]
+fn allow_marker_above_doc_suppresses() {
+    let source = "\
+// lint:allow(doclen)
+/// first
+/// second
+fn run() {}
+// lint:allow(funclen)
+/// first
+/// second
+fn other() {}
+";
+    assert_eq!(lines(source), vec![6]);
+}
+
+#[test]
+fn threshold_zero_disables() {
+    let source = "\
+//! first
+//! second
+/// first
+/// second
+fn run() {}
+";
+    let limits = Limits {
+        doclen: 0,
+        doclen_module: 0,
+        ..Limits::default()
+    };
+    assert!(check_lines(source, &limits).is_empty());
+}
+
+fn lines(source: &str) -> Vec<usize> {
+    check_lines(source, &Limits::default())
+}
+
+fn check_lines(source: &str, limits: &Limits) -> Vec<usize> {
+    let diagnostics = check(source, limits);
+    diagnostics.into_iter().map(|diag| diag.line).collect()
+}
+
+fn check(source: &str, limits: &Limits) -> Vec<Diagnostic> {
+    let ast = syn::parse_file(source).unwrap();
+    super::check(&Input {
+        path: Path::new("src/lib.rs"),
+        source,
+        ast: &ast,
+        limits,
+    })
+}
