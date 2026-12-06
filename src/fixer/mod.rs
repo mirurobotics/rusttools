@@ -7,9 +7,6 @@ use crate::config::Config;
 use crate::normalizer;
 use crate::parser::{ImportBlock, UseStatement};
 
-/// Given file content, its parsed import block, a classifier and config,
-/// produce the fixed file content with correctly grouped and labeled imports.
-/// Sorting within groups is left to `cargo fmt` (reorder_imports).
 pub fn fix_file(
     file: &Path,
     content: &str,
@@ -32,8 +29,6 @@ type Buckets<'a> = (
     Vec<&'a UseStatement>,
 );
 
-/// Build the new import block text. Within-group order is preserved;
-/// sorting is left to `cargo fmt` (reorder_imports).
 fn render_import_block(
     file: &Path,
     uses: &[&UseStatement],
@@ -73,8 +68,6 @@ fn render_import_block(
     import_block
 }
 
-/// Bucket use statements into (standard, internal, external) groups,
-/// preserving the original relative order within each group.
 fn bucket_by_group<'a>(uses: &[&'a UseStatement], classifier: &Classifier) -> Buckets<'a> {
     let mut standard = Vec::new();
     let mut internal = Vec::new();
@@ -91,8 +84,6 @@ fn bucket_by_group<'a>(uses: &[&'a UseStatement], classifier: &Classifier) -> Bu
     (standard, internal, external)
 }
 
-/// Replace the file's original import block lines with `import_block`,
-/// preserving everything before and after it.
 fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -> String {
     let lines: Vec<&str> = content.lines().collect();
     let block_start_line_idx = block.start_line.saturating_sub(1);

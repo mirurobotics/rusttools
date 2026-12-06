@@ -11,8 +11,6 @@ use proc_macro2::{TokenStream, TokenTree};
 
 const NAME: &str = "field-by-field-assert";
 
-/// Scan a source file for test functions that have too many field-by-field
-/// `assert_eq!` calls on the same receiver variable.
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     collect_from_items(&input.ast.items, input, &mut diagnostics);
@@ -152,8 +150,6 @@ fn check_macro(mac: &syn::Macro, records: &mut Vec<(String, usize)>) {
     }
 }
 
-/// Parse the first argument from an `assert_eq!` macro's token stream.
-/// Splits on the first top-level comma (not inside any bracket/paren/brace group).
 fn parse_first_arg(tokens: &TokenStream) -> Option<syn::Expr> {
     let mut first_arg_tokens = TokenStream::new();
     for token in tokens.clone() {

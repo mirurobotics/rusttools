@@ -141,8 +141,6 @@ fn flush_attrs_as_comments(
     }
 }
 
-/// Consume a (possibly multi-line) use statement starting at `start`.
-/// Returns the parsed statement and the index of the first line after it.
 fn parse_use_statement(
     lines: &[&str],
     start: usize,
