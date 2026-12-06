@@ -58,7 +58,6 @@ pub fn run(
 
     if fix {
         let _ = writeln!(stdout, "\n{} file(s) fixed.", totals.files_fixed);
-        // rules have no auto-fix; their diagnostics still fail the run.
         if rule_issues > 0 {
             return 1;
         }

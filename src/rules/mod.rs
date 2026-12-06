@@ -131,7 +131,6 @@ pub fn macro_args(mac: &syn::Macro) -> Option<syn::Expr> {
 pub fn is_test_fn(item_fn: &syn::ItemFn) -> bool {
     item_fn.attrs.iter().any(|attr| {
         if let syn::Meta::Path(ref path) = attr.meta {
-            // #[test]
             if path
                 .segments
                 .last()
@@ -141,7 +140,6 @@ pub fn is_test_fn(item_fn: &syn::ItemFn) -> bool {
             }
         }
         if let syn::Meta::List(ref list) = attr.meta {
-            // #[tokio::test] or #[tokio::test(...)]
             if list
                 .path
                 .segments

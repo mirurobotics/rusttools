@@ -158,7 +158,6 @@ fn test_parse_first_arg_simple() {
 
 #[test]
 fn test_parse_first_arg_with_nested_comma() {
-    // The comma inside the function call should not split.
     let tokens: TokenStream = "req.items, vec![1, 2, 3]".parse().unwrap();
     let expr = parse_first_arg(&tokens).unwrap();
     assert_eq!(root_receiver(&expr), Some("req".to_string()));

@@ -29,14 +29,11 @@ pub fn check(
 
     let mut diagnostics = Vec::new();
 
-    // Classify all use statements
     let classified: Vec<(ImportGroup, &crate::parser::UseStatement)> = uses
         .iter()
         .map(|stmt| (classifier.classify(stmt), *stmt))
         .collect();
 
-    // Build what the "ideal" block looks like and compare
-    // 1. Check group ordering: no group should appear after a later group
     let mut last_group: Option<ImportGroup> = None;
     for (group, stmt) in &classified {
         let Some(prev) = last_group.replace(*group) else {
@@ -54,9 +51,6 @@ pub fn check(
         }
     }
 
-    // 2. Check comment headers
-    // Sorting within groups is left to `cargo fmt` (reorder_imports).
-    // Walk through items and verify each group has its header
     check_headers(block, &classified, config, &mut diagnostics);
 
     diagnostics.extend(
@@ -85,7 +79,6 @@ fn check_headers(
     config: &Config,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    // Determine which groups are present
     let mut groups_present = Vec::new();
     let mut seen = [false; 3];
     for (group, _) in classified {
@@ -97,8 +90,6 @@ fn check_headers(
     }
     groups_present.sort();
 
-    // For each group present, find its first use statement and check that the
-    // preceding comment matches the expected label
     for group in &groups_present {
         let expected_label = match group {
             ImportGroup::Standard => &config.labels.standard,
@@ -106,7 +97,6 @@ fn check_headers(
             ImportGroup::External => &config.labels.external,
         };
 
-        // Find the first use statement in this group
         let first_stmt = classified
             .iter()
             .find(|(stmt_group, _)| stmt_group == group)
@@ -150,7 +140,6 @@ fn find_header(block: &ImportBlock, first_line: usize, expected_label: &str) -> 
             ImportBlockItem::Comment { text, .. } => {
                 return header_match(text.trim(), expected_label);
             }
-            // hit a use statement from another group
             ImportBlockItem::Use(_) => return HeaderMatch::Missing,
         }
     }
