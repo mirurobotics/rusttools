@@ -65,10 +65,8 @@ pub fn parse(content: &str) -> ImportBlock {
         i = next;
     }
 
-    // Flush any trailing pending attrs (shouldn't normally happen)
     flush_attrs_as_comments(&mut items, &mut pending_attrs, i + 1);
 
-    // Trim trailing blank lines from the block
     while matches!(items.last(), Some(ImportBlockItem::BlankLine { .. })) {
         items.pop();
     }
@@ -89,17 +87,12 @@ fn parse_block_item(
     let line = *lines.get(i)?;
     let trimmed = line.trim();
 
-    // Blank line
     if trimmed.is_empty() {
-        // Flush any pending attrs as comments (they weren't followed by a use)
         flush_attrs_as_comments(items, pending_attrs, i);
         items.push(ImportBlockItem::BlankLine { line: i + 1 });
         return Some(i + 1);
     }
 
-    // Comment line (// ...)
-    // Only accept group header comments as part of the import block.
-    // Any other comment (like `// === section ===`) ends the block.
     if trimmed.starts_with("//") {
         if !is_group_header_comment(trimmed) {
             return None;
@@ -108,8 +101,6 @@ fn parse_block_item(
         return Some(i + 1);
     }
 
-    // Attribute line (#[...]) — only if followed by a use statement
-    // (skipping further attrs in the lookahead)
     if trimmed.starts_with("#[") {
         if !attrs_lead_to_use(lines, i) {
             return None;
@@ -118,14 +109,12 @@ fn parse_block_item(
         return Some(i + 1);
     }
 
-    // use or pub use statement
     if trimmed.starts_with("use ") || trimmed.starts_with("pub use ") {
         let (stmt, next) = parse_use_statement(lines, i, pending_attrs);
         items.push(ImportBlockItem::Use(stmt));
         return Some(next);
     }
 
-    // Anything else ends the import block
     None
 }
 
@@ -172,7 +161,6 @@ fn parse_use_statement(
         brace_depth += brace_delta(line);
         i += 1;
 
-        // Statement ends when we hit a semicolon and brace depth is 0
         if line.trim().ends_with(';') && brace_depth <= 0 {
             break;
         }
@@ -259,7 +247,6 @@ fn attrs_lead_to_use(lines: &[&str], start: usize) -> bool {
 fn extract_path_info(line: &str) -> (String, String) {
     let trimmed = line.trim();
 
-    // Strip `pub use ` or `use `
     let path_part = if let Some(rest) = trimmed.strip_prefix("pub use ") {
         rest
     } else if let Some(rest) = trimmed.strip_prefix("use ") {
@@ -268,9 +255,6 @@ fn extract_path_info(line: &str) -> (String, String) {
         trimmed
     };
 
-    // The sort key is the full path (without trailing ; or {... content)
-    // For "crate::mqtt::{" → sort_key = "crate::mqtt"
-    // For "std::sync::Arc;" → sort_key = "std::sync::Arc"
     let sort_key = path_part
         .trim_end_matches(';')
         .trim_end_matches('{')
@@ -278,7 +262,6 @@ fn extract_path_info(line: &str) -> (String, String) {
         .trim()
         .to_string();
 
-    // root_crate is the first path segment
     let root_crate = sort_key.split("::").next().unwrap_or("").to_string();
 
     (root_crate, sort_key)

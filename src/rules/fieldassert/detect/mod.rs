@@ -37,15 +37,13 @@ fn collect_from_items(items: &[syn::Item], input: &Input, diagnostics: &mut Vec<
 }
 
 fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Diagnostic>) {
-    // Use span to find the line range of the function in the source.
     let open_span = item_fn.block.brace_token.span.open();
     let close_span = item_fn.block.brace_token.span.close();
     let start_line = open_span.start().line;
     let end_line = close_span.end().line;
 
-    // Extract the source lines for this function and check for escape hatch.
     let lines: Vec<&str> = input.source.lines().collect();
-    let fn_start = start_line.saturating_sub(1); // 0-indexed
+    let fn_start = start_line.saturating_sub(1);
     let fn_end = end_line.min(lines.len());
     for line in &lines[fn_start..fn_end] {
         if has_allow_marker(line, NAME) {
@@ -53,12 +51,10 @@ fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Dia
         }
     }
 
-    // Collect assert_eq! calls with field access receivers.
-    let mut records: Vec<(String, usize)> = Vec::new(); // (receiver, line)
+    let mut records: Vec<(String, usize)> = Vec::new();
 
     collect_assert_eqs_from_stmts(&item_fn.block.stmts, &mut records);
 
-    // Group by receiver.
     let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
     for (receiver, line) in records {
         groups.entry(receiver).or_default().push(line);
@@ -170,11 +166,6 @@ fn parse_first_arg(tokens: &TokenStream) -> Option<syn::Expr> {
             }
         }
     }
-
-    // Try to find the top-level comma more carefully: the simple approach above
-    // works because proc_macro2 already groups delimited tokens into Group nodes.
-    // A comma inside parens/brackets/braces is inside a Group and won't appear
-    // as a top-level Punct. So the simple iteration is correct.
 
     syn::parse2::<syn::Expr>(first_arg_tokens).ok()
 }
