@@ -39,13 +39,13 @@ jobs:
 
   test:
     # yamllint disable-line rule:line-length
-    uses: mirurobotics/workflows/.github/workflows/rust-test.yml@a22acba43d566359de2ea1182eea4ca1d1d49441
+    uses: mirurobotics/workflows/.github/workflows/rust-test.yml@244970a6cedb05878bcf72601d458443361ac0c1
     with:
       runs-on: ubuntu-latest # standard GitHub-hosted runners are free in public repos
       rusttools-rev: ${{ github.sha }}
 
   surface-lint:
     # yamllint disable-line rule:line-length
-    uses: mirurobotics/workflows/.github/workflows/surface-lint.yml@5982a0845b16e4d1807a21f40d9dced0f12ee187
+    uses: mirurobotics/workflows/.github/workflows/surface-lint.yml@244970a6cedb05878bcf72601d458443361ac0c1
     with:
       runs-on: ubuntu-latest # standard GitHub-hosted runners are free in public repos
