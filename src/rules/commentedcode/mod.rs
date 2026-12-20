@@ -30,20 +30,43 @@ fn find_code(group: &[Comment]) -> Option<usize> {
 }
 
 fn code_start(run: &[Comment]) -> Option<usize> {
-    let joined = run.iter().map(code_text).collect::<Vec<_>>().join("\n");
-    let start = if is_code(&joined) {
+    let start = if is_code(&joined(run)) {
         run.iter()
-            .find(|comment| !code_text(comment).trim().is_empty())
+            .position(|comment| !code_text(comment).trim().is_empty())
     } else {
-        run.iter()
-            .find(|comment| is_judged_alone(comment) && is_code(code_text(comment)))
+        (0..run.len())
+            .filter(|&start| can_start_code(&run[start]))
+            .find(|&start| starts_code(&run[start..]))
     };
-    start.map(|comment| comment.start.line)
+    start.map(|start| run[start].start.line)
 }
 
-fn is_judged_alone(comment: &Comment) -> bool {
-    let is_indented = code_text(comment).starts_with([' ', '\t']);
-    matches!(comment.shape, CommentShape::Line) && !is_indented
+fn starts_code(run: &[Comment]) -> bool {
+    (1..=run.len())
+        .filter(|&end| end == 1 || end == run.len() || ends_statement(&run[end - 1]))
+        .any(|end| is_code(&joined(&run[..end])))
+}
+
+fn can_start_code(comment: &Comment) -> bool {
+    let text = code_text(comment);
+    let is_indented = text.starts_with([' ', '\t']);
+    let is_blank = text.trim().is_empty();
+    matches!(comment.shape, CommentShape::Line) && !is_indented && !is_blank
+}
+
+fn ends_statement(comment: &Comment) -> bool {
+    let text = code_text(comment);
+    let line_comments = text.match_indices("//");
+    let block_comments = text.match_indices("/*");
+    line_comments
+        .chain(block_comments)
+        .map(|(index, _)| index)
+        .chain([text.len()])
+        .any(|end| text[..end].trim_end().ends_with([';', '}']))
+}
+
+fn joined(run: &[Comment]) -> String {
+    run.iter().map(code_text).collect::<Vec<_>>().join("\n")
 }
 
 fn code_text(comment: &Comment) -> &str {

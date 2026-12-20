@@ -77,6 +77,39 @@ fn code_line_after_prose_reported() {
 }
 
 #[test]
+fn code_block_after_prose_reported() {
+    let source = "// The old way:\n// if ready {\n//     run();\n// }\n";
+    assert_eq!(lines(source), vec![2]);
+}
+
+#[test]
+fn code_block_between_prose_reported() {
+    let source = "// Before:\n// let total = sum(\n//     items,\n// );\n// Now cached.\n";
+    assert_eq!(lines(source), vec![2]);
+}
+
+#[test]
+fn code_with_trailing_comment_between_prose_reported() {
+    let source = concat!(
+        "// Before:\n// cleanup(); // old\n// Now cached.\n\n",
+        "// Before:\n// run(); /* old */\n// Now cached.\n",
+    );
+    assert_eq!(lines(source), vec![2, 6]);
+}
+
+#[test]
+fn code_line_with_tail_between_prose_reported() {
+    let source = "// Before:\n// let x = 1; x\n// Now cached.\n";
+    assert_eq!(lines(source), vec![2]);
+}
+
+#[test]
+fn code_block_ending_in_brace_between_prose_reported() {
+    let source = "// Before:\n// if ready {\n//     run();\n// }\n// Now automatic.\n";
+    assert_eq!(lines(source), vec![2]);
+}
+
+#[test]
 fn indented_example_after_prose_not_reported() {
     let source = "// Use it like so:\n//\n//     let client = new();\n//\tclient.run();\n";
     assert!(lines(source).is_empty());
