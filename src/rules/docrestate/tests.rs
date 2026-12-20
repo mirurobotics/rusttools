@@ -31,9 +31,10 @@ fn compute() {}
 ///
 fn blank() {}
 #[doc(hidden)]
-#[deprecated = \"old\"]
 #[doc = include_str!(\"README.md\")]
 fn hidden() {}
+#[deprecated = \"Runs.\"]
+fn runs() {}
 fn undocumented() {}
 ";
     assert!(lines(source).is_empty());
