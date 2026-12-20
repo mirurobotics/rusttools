@@ -11,9 +11,6 @@ use syn::visit::Visit;
 
 const NAME: &str = "funclen";
 
-/// Scan a source file for functions and closures whose bodies exceed
-/// `limits.funclen` non-blank, non-comment lines. A `limits.funclen` of 0 disables the
-/// check.
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     if input.limits.funclen == 0 {
         return Vec::new();

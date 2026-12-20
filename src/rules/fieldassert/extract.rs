@@ -1,15 +1,3 @@
-/// Walks the expression tree inward to find the root receiver variable of a field
-/// access chain. Returns `None` if the expression is not a field access chain
-/// (e.g. a plain variable, function call, or literal).
-///
-/// Examples:
-/// - `req.call`            -> Some("req")
-/// - `req.inner.call`      -> Some("req")
-/// - `req.token.as_deref()`-> Some("req")
-/// - `req.items[0]`        -> Some("req")
-/// - `&req.call`           -> Some("req")
-/// - `result`              -> None (no field access)
-/// - `foo()`               -> None (function call)
 pub fn root_receiver(expr: &syn::Expr) -> Option<String> {
     root_receiver_inner(expr, false)
 }
