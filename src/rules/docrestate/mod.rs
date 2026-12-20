@@ -9,6 +9,7 @@ use crate::rules::{
 };
 
 // external crates
+use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
@@ -93,8 +94,8 @@ impl DocVisitor<'_> {
         let Some(texts) = texts else {
             return;
         };
-        let name = ident.to_string();
-        if name == "_" || !restates(&name, &texts.join("\n")) {
+        let name = ident.unraw().to_string();
+        if name == "_" || !restates(&name, &texts.join(" ")) {
             return;
         }
         let line = first.span().start().line;
@@ -123,9 +124,20 @@ fn literal_text(value: &syn::Expr) -> Option<String> {
         syn::Expr::Lit(syn::ExprLit {
             lit: syn::Lit::Str(text),
             ..
-        }) => Some(text.value()),
+        }) => Some(prose(&text.value())),
         _ => None,
     }
+}
+
+fn prose(comment: &str) -> String {
+    let lines: Vec<&str> = comment
+        .lines()
+        .map(|line| {
+            let trimmed = line.trim_start();
+            trimmed.strip_prefix('*').unwrap_or(trimmed)
+        })
+        .collect();
+    lines.join(" ")
 }
 
 #[cfg(test)]

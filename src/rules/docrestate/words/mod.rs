@@ -32,7 +32,7 @@ const FILLER_WORDS: [&str; 29] = [
 ];
 
 pub fn restates(name: &str, text: &str) -> bool {
-    let lowered = prose(text).to_lowercase();
+    let lowered = text.to_lowercase();
     if has_symbols(&lowered) {
         return false;
     }
@@ -45,17 +45,6 @@ pub fn restates(name: &str, text: &str) -> bool {
     let is_name_word = |word: &&str| matches_any(word, &name_words);
     let is_known_word = |word: &&str| is_filler(word) || is_name_word(word);
     words.iter().all(is_known_word) && words.iter().any(is_name_word)
-}
-
-fn prose(comment: &str) -> String {
-    let lines: Vec<&str> = comment
-        .lines()
-        .map(|line| {
-            let trimmed = line.trim_start();
-            trimmed.strip_prefix('*').unwrap_or(trimmed)
-        })
-        .collect();
-    lines.join(" ")
 }
 
 fn has_symbols(sentence: &str) -> bool {

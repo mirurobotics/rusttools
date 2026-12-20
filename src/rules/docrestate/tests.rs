@@ -30,6 +30,10 @@ fn run() {}
 fn compute() {}
 ///
 fn blank() {}
+/// Runs.
+///
+/// Blocks until shutdown.
+fn run_loop() {}
 #[doc(hidden)]
 #[doc = include_str!(\"README.md\")]
 fn hidden() {}
@@ -55,8 +59,10 @@ struct Client;
 const TIMEOUT: u8 = 1;
 /// Loading.
 fn load() {}
+/// Matches.
+fn r#match() {}
 ";
-    assert_eq!(lines(source), vec![1, 3, 5, 7, 9, 11]);
+    assert_eq!(lines(source), vec![1, 3, 5, 7, 9, 11, 13]);
 }
 
 #[test]
