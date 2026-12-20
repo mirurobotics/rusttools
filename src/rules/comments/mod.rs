@@ -164,8 +164,7 @@ fn is_own_line(chars: &[(LineColumn, char)], start: usize, end: usize) -> bool {
 }
 
 pub fn is_continuation(above: &Comment, below: &Comment) -> bool {
-    let above_end = above.start.line + above.text.matches('\n').count();
-    above_end + 1 == below.start.line && above.is_own_line && below.is_own_line
+    above.end_line() + 1 == below.start.line && above.is_own_line && below.is_own_line
 }
 
 pub fn is_suppressed(group: &[Comment], rule: &str) -> bool {
@@ -225,6 +224,10 @@ impl BodyVisitor {
 }
 
 impl Comment {
+    pub fn end_line(&self) -> usize {
+        self.start.line + self.text.matches('\n').count()
+    }
+
     pub fn body(&self) -> &str {
         let opener_len = match self.doc {
             DocKind::Plain => "//".len(),

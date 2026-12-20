@@ -9,6 +9,7 @@ mod mutableglobal;
 mod namelen;
 mod nestdepth;
 mod privdoc;
+mod straycomment;
 mod todoissue;
 mod varname;
 
@@ -86,6 +87,7 @@ pub const PATH_RULES: &[Rule] = &[
     mutableglobal::check,
     funccomment::check,
     privdoc::check,
+    straycomment::check,
 ];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {

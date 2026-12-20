@@ -8,6 +8,7 @@ mod namelen;
 mod nestdepth;
 mod privdoc;
 mod rules;
+mod straycomment;
 mod varname;
 
 // internal crates
