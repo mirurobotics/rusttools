@@ -1,9 +1,7 @@
-mod comments;
-
 // internal crates
 use crate::rules::{
-    funccomment::comments::{comments, Comment},
-    has_allow_marker, Diagnostic, Input, ALLOW_MARKER,
+    comments::{comments, is_continuation, is_suppressed, Comment, DocKind},
+    Diagnostic, Input, ALLOW_MARKER,
 };
 
 // external crates
@@ -18,13 +16,14 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
     visitor.visit_file(input.ast);
     let in_body: Vec<Comment> = comments(input.source)
         .into_iter()
+        .filter(|comment| comment.doc == DocKind::Plain)
         .filter(|comment| visitor.is_in_body(comment))
         .collect();
     in_body
         .chunk_by(is_continuation)
-        .filter(|group| !is_suppressed(group))
+        .filter(|group| !is_suppressed(group, NAME))
         .filter_map(first_unmarked)
-        .filter(|comment| !is_safety_comment(&comment.text))
+        .filter(|comment| !is_safety_comment(comment.body()))
         .map(|comment| Diagnostic {
             file: input.path.to_path_buf(),
             line: comment.start.line,
@@ -70,17 +69,6 @@ impl BodyVisitor {
             .iter()
             .any(|(open, close)| *open < start && start < *close)
     }
-}
-
-fn is_continuation(above: &Comment, below: &Comment) -> bool {
-    let above_end = above.start.line + above.text.matches('\n').count();
-    above_end + 1 == below.start.line && above.is_own_line && below.is_own_line
-}
-
-fn is_suppressed(group: &[Comment]) -> bool {
-    group
-        .iter()
-        .any(|comment| has_allow_marker(&comment.text, NAME))
 }
 
 fn first_unmarked(group: &[Comment]) -> Option<&Comment> {

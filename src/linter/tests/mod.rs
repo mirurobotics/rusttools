@@ -1,4 +1,5 @@
 mod config;
+mod docrestate;
 mod errfmt;
 mod funccomment;
 mod funcorder;
@@ -6,6 +7,7 @@ mod imports;
 mod mutableglobal;
 mod namelen;
 mod nestdepth;
+mod privdoc;
 mod rules;
 mod varname;
 
