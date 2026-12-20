@@ -223,11 +223,14 @@ fn run_prints_import_paths_relative_to_base_dir() {
     let stdout = String::from_utf8(stdout).unwrap();
 
     assert_eq!(exit_code, 1);
-    assert!(stdout.starts_with("src/app.rs:1: "), "unexpected stdout: {stdout:?}");
+    assert!(
+        stdout.starts_with("src/app.rs:1: "),
+        "unexpected stdout: {stdout:?}"
+    );
 }
 
 #[test]
-fn run_fix_mode_prints_fixed_paths_relative_to_base_dir() {
+fn run_fix_prints_fixed_paths_relative_to_base_dir() {
     let dir = tempdir().unwrap();
     let base_dir = fs::canonicalize(dir.path()).unwrap();
     let src = base_dir.join("src");
@@ -249,7 +252,10 @@ fn run_fix_mode_prints_fixed_paths_relative_to_base_dir() {
     let stdout = String::from_utf8(stdout).unwrap();
 
     assert_eq!(exit_code, 0);
-    assert!(stdout.starts_with("fixed: src/app.rs\n"), "unexpected stdout: {stdout:?}");
+    assert!(
+        stdout.starts_with("fixed: src/app.rs\n"),
+        "unexpected stdout: {stdout:?}"
+    );
 }
 
 fn fix_nested_file(nested: &str, file_name: &str, source: &str) -> String {

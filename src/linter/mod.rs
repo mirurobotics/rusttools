@@ -119,20 +119,6 @@ fn relative_path<'a>(base_dir: &Path, file: &'a Path) -> &'a Path {
     file.strip_prefix(base_dir).unwrap_or(file)
 }
 
-fn write_diagnostic(
-    stdout: &mut impl Write,
-    display_path: &Path,
-    line: usize,
-    message: &str,
-    kind: &str,
-) {
-    let _ = writeln!(
-        stdout,
-        "{}:{line}: {message} [{kind}]",
-        display_path.display()
-    );
-}
-
 struct ImportCheck {
     fix: bool,
     classifier: Classifier,
@@ -275,6 +261,20 @@ fn report_diagnostics(display_path: &Path, diagnostics: &[Diagnostic], stdout: &
             &diagnostic.kind,
         );
     }
+}
+
+fn write_diagnostic(
+    stdout: &mut impl Write,
+    display_path: &Path,
+    line: usize,
+    message: &str,
+    kind: &str,
+) {
+    let _ = writeln!(
+        stdout,
+        "{}:{line}: {message} [{kind}]",
+        display_path.display()
+    );
 }
 
 #[cfg(test)]
