@@ -1,7 +1,7 @@
 // internal crates
 use crate::rules::{
     comments::{
-        comments, first_unmarked, is_continuation, is_suppressed, BodyVisitor, Comment, DocKind,
+        comments, first_unmarked, is_continuation, is_suppressed, Comment, DocKind, FnBodies,
     },
     Diagnostic, Input,
 };
@@ -10,11 +10,11 @@ const NAME: &str = "funccomment";
 const MESSAGE: &str = "comment inside a function body; make the code clear instead";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
-    let visitor = BodyVisitor::new(input.ast);
+    let bodies = FnBodies::new(input.ast);
     let in_body: Vec<Comment> = comments(input.source)
         .into_iter()
         .filter(|comment| comment.doc == DocKind::Plain)
-        .filter(|comment| visitor.is_in_body(comment))
+        .filter(|comment| bodies.is_in_body(comment))
         .collect();
     in_body
         .chunk_by(is_continuation)

@@ -2,7 +2,7 @@
 use crate::rules::{has_allow_marker, ALLOW_MARKER};
 
 // external crates
-use proc_macro2::{LineColumn, TokenStream, TokenTree};
+use proc_macro2::{LineColumn, Span, TokenStream, TokenTree};
 use syn::visit::Visit;
 
 pub struct Comment {
@@ -23,6 +23,19 @@ pub enum DocKind {
     Plain,
     Outer,
     Inner,
+}
+
+pub struct Token {
+    pub start: LineColumn,
+    pub end: LineColumn,
+    pub kind: TokenKind,
+}
+
+#[derive(PartialEq)]
+pub enum TokenKind {
+    Literal,
+    Closer,
+    Other,
 }
 
 pub fn comments(source: &str) -> Vec<Comment> {
@@ -48,7 +61,8 @@ pub fn comments(source: &str) -> Vec<Comment> {
 
 fn code_chars(source: &str) -> Vec<(LineColumn, char)> {
     let mut chars = source_chars(source);
-    for (start, end) in literal_spans(source) {
+    let literals = tokens(source).into_iter().filter(|token| token.kind == TokenKind::Literal);
+    for Token { start, end, .. } in literals {
         let first = chars.partition_point(|pair| pair.0 < start);
         let is_doc_comment = chars.get(first).is_some_and(|pair| pair.1 == '/');
         if is_doc_comment {
@@ -75,22 +89,25 @@ fn source_chars(source: &str) -> Vec<(LineColumn, char)> {
     chars
 }
 
-fn literal_spans(source: &str) -> Vec<(LineColumn, LineColumn)> {
-    let tokens = source.parse::<TokenStream>().unwrap_or_default();
-    let mut spans = Vec::new();
-    collect_literal_spans(tokens, &mut spans);
-    spans
+pub fn tokens(source: &str) -> Vec<Token> {
+    let stream = source.parse::<TokenStream>().unwrap_or_default();
+    let mut tokens = Vec::new();
+    collect_tokens(stream, &mut tokens);
+    tokens
 }
 
-fn collect_literal_spans(tokens: TokenStream, spans: &mut Vec<(LineColumn, LineColumn)>) {
-    for token in tokens {
-        match token {
-            TokenTree::Literal(literal) => {
-                let span = literal.span();
-                spans.push((span.start(), span.end()));
+fn collect_tokens(stream: TokenStream, tokens: &mut Vec<Token>) {
+    for tree in stream {
+        match tree {
+            TokenTree::Group(group) => {
+                tokens.push(Token::new(group.span_open(), TokenKind::Other));
+                collect_tokens(group.stream(), tokens);
+                tokens.push(Token::new(group.span_close(), TokenKind::Closer));
             }
-            TokenTree::Group(group) => collect_literal_spans(group.stream(), spans),
-            _ => {}
+            TokenTree::Literal(literal) => {
+                tokens.push(Token::new(literal.span(), TokenKind::Literal));
+            }
+            leaf => tokens.push(Token::new(leaf.span(), TokenKind::Other)),
         }
     }
 }
@@ -179,11 +196,11 @@ pub fn first_unmarked(group: &[Comment]) -> Option<&Comment> {
         .find(|comment| !comment.text.contains(ALLOW_MARKER))
 }
 
-pub struct BodyVisitor {
+pub struct FnBodies {
     bodies: Vec<(LineColumn, LineColumn)>,
 }
 
-impl<'ast> Visit<'ast> for BodyVisitor {
+impl<'ast> Visit<'ast> for FnBodies {
     fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
         self.add_body(&node.block);
         syn::visit::visit_item_fn(self, node);
@@ -202,7 +219,7 @@ impl<'ast> Visit<'ast> for BodyVisitor {
     }
 }
 
-impl BodyVisitor {
+impl FnBodies {
     pub fn new(file: &syn::File) -> Self {
         let mut visitor = Self { bodies: Vec::new() };
         visitor.visit_file(file);
@@ -220,6 +237,16 @@ impl BodyVisitor {
         self.bodies
             .iter()
             .any(|(open, close)| *open < start && start < *close)
+    }
+}
+
+impl Token {
+    fn new(span: Span, kind: TokenKind) -> Self {
+        Self {
+            start: span.start(),
+            end: span.end(),
+            kind,
+        }
     }
 }
 
