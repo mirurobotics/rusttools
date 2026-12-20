@@ -44,8 +44,7 @@ pub fn run(
 
     if let Some(path) = path {
         let config = load_config(base_dir, path, opts.config.as_deref(), stderr);
-        let imports = ImportCheck::new(base_dir, fix, config);
-        check_imports(&imports, &path_files, &mut totals, stdout, stderr);
+        totals = check_imports(base_dir, config, fix, &path_files, stdout, stderr);
     }
 
     let assert_files: Vec<PathBuf> = opts
@@ -75,15 +74,25 @@ pub fn run(
 }
 
 fn check_imports(
-    imports: &ImportCheck,
+    base_dir: &Path,
+    config: Config,
+    fix: bool,
     files: &[PathBuf],
-    totals: &mut Totals,
     stdout: &mut impl Write,
     stderr: &mut impl Write,
-) {
+) -> Totals {
+    let imports = ImportCheck {
+        fix,
+        classifier: Classifier::new(&config),
+        config,
+    };
+
+    let mut totals = Totals::default();
     for file in files {
-        process_file(file, imports, totals, stdout, stderr);
+        let display_path = relative_path(base_dir, file);
+        process_file(file, display_path, &imports, &mut totals, stdout, stderr);
     }
+    totals
 }
 
 fn run_rules(
@@ -95,13 +104,12 @@ fn run_rules(
 ) -> usize {
     let diagnostics = check_files(files, rules, limits);
     for diagnostic in &diagnostics {
-        let _ = writeln!(
+        write_diagnostic(
             stdout,
-            "{}:{}: {} [{}]",
-            relative_path(base_dir, &diagnostic.file).display(),
+            relative_path(base_dir, &diagnostic.file),
             diagnostic.line,
-            diagnostic.message,
-            diagnostic.kind
+            &diagnostic.message,
+            diagnostic.kind,
         );
     }
     diagnostics.len()
@@ -111,22 +119,24 @@ fn relative_path<'a>(base_dir: &Path, file: &'a Path) -> &'a Path {
     file.strip_prefix(base_dir).unwrap_or(file)
 }
 
-struct ImportCheck<'a> {
-    base_dir: &'a Path,
+fn write_diagnostic(
+    stdout: &mut impl Write,
+    display_path: &Path,
+    line: usize,
+    message: &str,
+    kind: &str,
+) {
+    let _ = writeln!(
+        stdout,
+        "{}:{line}: {message} [{kind}]",
+        display_path.display()
+    );
+}
+
+struct ImportCheck {
     fix: bool,
     classifier: Classifier,
     config: Config,
-}
-
-impl<'a> ImportCheck<'a> {
-    fn new(base_dir: &'a Path, fix: bool, config: Config) -> Self {
-        Self {
-            base_dir,
-            fix,
-            classifier: Classifier::new(&config),
-            config,
-        }
-    }
 }
 
 #[derive(Default)]
@@ -173,12 +183,12 @@ fn resolve_input_path(base_dir: &Path, path: &Path) -> PathBuf {
 
 fn process_file(
     file_path: &Path,
+    display_path: &Path,
     imports: &ImportCheck,
     totals: &mut Totals,
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) {
-    let display_path = relative_path(imports.base_dir, file_path);
     let content = match std::fs::read_to_string(file_path) {
         Ok(content) => content,
         Err(error) => {
@@ -257,13 +267,12 @@ fn write_fixed(
 
 fn report_diagnostics(display_path: &Path, diagnostics: &[Diagnostic], stdout: &mut impl Write) {
     for diagnostic in diagnostics {
-        let _ = writeln!(
+        write_diagnostic(
             stdout,
-            "{}:{}: {} [{}]",
-            display_path.display(),
+            display_path,
             diagnostic.line,
-            diagnostic.message,
-            diagnostic.kind
+            &diagnostic.message,
+            &diagnostic.kind,
         );
     }
 }
