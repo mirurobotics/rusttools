@@ -55,6 +55,12 @@ fn other_allow_marker_splits_run() {
 }
 
 #[test]
+fn run_split_by_marker_reported_once() {
+    let source = "// let x = 1;\n// lint:allow(filelen)\n// let y = 2;\n";
+    assert_eq!(lines(source), vec![1]);
+}
+
+#[test]
 fn code_run_reported_once_at_first_line() {
     let source = "// let x = 1;\n// x += 1;\n// let y = x;\n";
     assert_eq!(lines(source), vec![1]);
