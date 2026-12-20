@@ -95,7 +95,7 @@ impl DocVisitor<'_> {
             return;
         };
         let name = ident.unraw().to_string();
-        if name == "_" || !restates(&name, &texts.join(" ")) {
+        if name == "_" || !restates(&name, &prose(&texts.join("\n"))) {
             return;
         }
         let line = first.span().start().line;
@@ -124,7 +124,7 @@ fn literal_text(value: &syn::Expr) -> Option<String> {
         syn::Expr::Lit(syn::ExprLit {
             lit: syn::Lit::Str(text),
             ..
-        }) => Some(prose(&text.value())),
+        }) => Some(text.value()),
         _ => None,
     }
 }
