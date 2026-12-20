@@ -1,3 +1,4 @@
+mod commentedcode;
 mod comments;
 mod errfmt;
 mod fieldassert;
@@ -86,6 +87,7 @@ pub const PATH_RULES: &[Rule] = &[
     mutableglobal::check,
     funccomment::check,
     privdoc::check,
+    commentedcode::check,
 ];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
