@@ -72,6 +72,28 @@ const LIMIT: u8 = 1;
 }
 
 #[test]
+fn docs_on_variants_trait_and_foreign_items_reported() {
+    let source = "\
+enum Kind {
+    /// first
+    /// second
+    One,
+}
+trait Run {
+    /// first
+    /// second
+    fn run() {}
+}
+extern \"C\" {
+    /// first
+    /// second
+    fn external();
+}
+";
+    assert_eq!(lines(source), vec![2, 7, 12]);
+}
+
+#[test]
 fn docs_inside_function_bodies_skipped() {
     let source = "\
 fn run() {
@@ -101,6 +123,44 @@ mod inner {
         ..Limits::default()
     };
     assert_eq!(check_lines(source, &limits), vec![6]);
+}
+
+#[test]
+fn inner_docs_outside_modules_use_doc_threshold() {
+    let source = "\
+trait Run {
+    //! first
+    //! second
+}
+impl Holder {
+    //! first
+    //! second
+}
+";
+    assert_eq!(lines(source), vec![2, 6]);
+}
+
+#[test]
+fn inline_docs_on_adjacent_fields_counted_apart() {
+    let source = "\
+struct Holder {
+    /** first */ first: u8,
+    /** second */ second: u8,
+}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn docs_in_const_initializer_blocks_reported() {
+    let source = "\
+const CHECK: () = {
+    /// first
+    /// second
+    struct Holder;
+};
+";
+    assert_eq!(lines(source), vec![2]);
 }
 
 #[test]

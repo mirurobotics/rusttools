@@ -21,8 +21,8 @@ Inside this repo, `cargo run -- <flags>` runs the same binary.
 | `--funclen-threshold <n>` | 30 | Max code lines per function, tests included; a multi-line struct, array or `vec!` literal counts as one unless it contains a block, match or closure; macro arguments are parsed and inspected in statement and expression position; 0 disables |
 | `--filelen-threshold <n>` | 300 | Max code lines per file, tests included; 0 disables |
 | `--nestdepth-threshold <n>` | 2 | Max nested control-flow blocks (`if`/`else`, `match`, loops) in a function or closure body, tests included: `else if`, match arms and `let`-`else` add no depth, plain `else` contents count like the then-branch, and closures and `async` blocks start at depth 0; 0 disables |
-| `--doclen-threshold <n>` | 1 | Max prose lines per doc comment outside function bodies; blank first and last lines are not counted; 0 disables |
-| `--doclen-module-threshold <n>` | 20 | Max prose lines per inner (`//!`) module doc comment; 0 disables |
+| `--doclen-threshold <n>` | 1 | Max prose lines per doc comment outside function bodies; an item's doc comments count together; blank first and last lines are not counted; 0 disables |
+| `--doclen-module-threshold <n>` | 20 | Max prose lines per inner (`//!`) doc comment of a file or `mod`; 0 disables |
 | `--assert-paths <dir>...` | | Test files to check for `field-by-field-assert` |
 | `--assert-threshold <n>` | 4 | Field asserts on one receiver that trigger it |
 

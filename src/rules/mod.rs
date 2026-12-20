@@ -73,7 +73,7 @@ pub struct Limits {
         long = "doclen-module-threshold",
         value_name = "DOCLEN_MODULE_THRESHOLD",
         default_value_t = DEFAULT_DOCLEN_MODULE,
-        help = "Max prose lines per inner (`//!`) module doc comment (0 disables)"
+        help = "Max prose lines per inner (`//!`) doc comment of a file or `mod` (0 disables)"
     )]
     pub doclen_module: usize,
 }

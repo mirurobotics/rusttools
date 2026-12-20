@@ -8,12 +8,16 @@ use syn::visit::Visit;
 const NAME: &str = "doclen";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
-    let mut visitor = DocVisitor { docs: Vec::new() };
+    let mut visitor = DocVisitor {
+        docs: Vec::new(),
+        owner: 0,
+        is_module_owner: true,
+    };
     visitor.visit_file(input.ast);
     let lines: Vec<&str> = input.source.lines().collect();
     visitor
         .docs
-        .chunk_by(is_continuation)
+        .chunk_by(is_same_doc)
         .filter_map(|group| over_limit(group, input.limits))
         .filter(|(line, _)| !is_allowed_on_line_or_previous(&lines, *line, NAME))
         .map(|(line, message)| Diagnostic {
@@ -26,31 +30,88 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
 }
 
 struct Doc {
-    start: usize,
-    end: usize,
+    owner: usize,
+    line: usize,
     is_inner: bool,
+    is_module: bool,
     text: String,
 }
 
 struct DocVisitor {
     docs: Vec<Doc>,
+    owner: usize,
+    is_module_owner: bool,
 }
 
 impl<'ast> Visit<'ast> for DocVisitor {
+    fn visit_item(&mut self, node: &'ast syn::Item) {
+        self.enter_owner(matches!(node, syn::Item::Mod(_)));
+        syn::visit::visit_item(self, node);
+    }
+
+    fn visit_impl_item(&mut self, node: &'ast syn::ImplItem) {
+        self.enter_owner(false);
+        syn::visit::visit_impl_item(self, node);
+    }
+
+    fn visit_trait_item(&mut self, node: &'ast syn::TraitItem) {
+        self.enter_owner(false);
+        syn::visit::visit_trait_item(self, node);
+    }
+
+    fn visit_foreign_item(&mut self, node: &'ast syn::ForeignItem) {
+        self.enter_owner(false);
+        syn::visit::visit_foreign_item(self, node);
+    }
+
+    fn visit_field(&mut self, node: &'ast syn::Field) {
+        self.enter_owner(false);
+        syn::visit::visit_field(self, node);
+    }
+
+    fn visit_variant(&mut self, node: &'ast syn::Variant) {
+        self.enter_owner(false);
+        syn::visit::visit_variant(self, node);
+    }
+
+    fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
+        for attr in &node.attrs {
+            self.visit_attribute(attr);
+        }
+    }
+
+    fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
+        for attr in &node.attrs {
+            self.visit_attribute(attr);
+        }
+    }
+
+    fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
+        for attr in &node.attrs {
+            self.visit_attribute(attr);
+        }
+    }
+
     fn visit_attribute(&mut self, node: &'ast syn::Attribute) {
         let Some(text) = doc_text(node) else {
             return;
         };
-        let span = node.span();
+        let is_inner = matches!(node.style, syn::AttrStyle::Inner(_));
         self.docs.push(Doc {
-            start: span.start().line,
-            end: span.end().line,
-            is_inner: matches!(node.style, syn::AttrStyle::Inner(_)),
+            owner: self.owner,
+            line: node.span().start().line,
+            is_inner,
+            is_module: is_inner && self.is_module_owner,
             text,
         });
     }
+}
 
-    fn visit_block(&mut self, _node: &'ast syn::Block) {}
+impl DocVisitor {
+    fn enter_owner(&mut self, is_module: bool) {
+        self.owner += 1;
+        self.is_module_owner = is_module;
+    }
 }
 
 fn doc_text(attr: &syn::Attribute) -> Option<String> {
@@ -69,12 +130,12 @@ fn doc_text(attr: &syn::Attribute) -> Option<String> {
     }
 }
 
-fn is_continuation(above: &Doc, below: &Doc) -> bool {
-    above.is_inner == below.is_inner && below.start <= above.end + 1
+fn is_same_doc(above: &Doc, below: &Doc) -> bool {
+    above.owner == below.owner && above.is_inner == below.is_inner
 }
 
 fn over_limit(group: &[Doc], limits: &Limits) -> Option<(usize, String)> {
-    let limit = if group[0].is_inner {
+    let limit = if group[0].is_module {
         limits.doclen_module
     } else {
         limits.doclen
@@ -84,7 +145,7 @@ fn over_limit(group: &[Doc], limits: &Limits) -> Option<(usize, String)> {
         return None;
     }
     let message = format!("doc comment is {count} lines (limit {limit})");
-    Some((group[0].start, message))
+    Some((group[0].line, message))
 }
 
 fn prose_line_count(group: &[Doc]) -> usize {
