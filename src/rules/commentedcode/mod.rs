@@ -56,8 +56,11 @@ fn can_start_code(comment: &Comment) -> bool {
 
 fn ends_statement(comment: &Comment) -> bool {
     let text = code_text(comment);
-    let trailing_comments = text.match_indices("//").map(|(index, _)| index);
-    trailing_comments
+    let line_comments = text.match_indices("//");
+    let block_comments = text.match_indices("/*");
+    line_comments
+        .chain(block_comments)
+        .map(|(index, _)| index)
         .chain([text.len()])
         .any(|end| text[..end].trim_end().ends_with([';', '}']))
 }

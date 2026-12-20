@@ -89,9 +89,18 @@ fn code_block_between_prose_reported() {
 }
 
 #[test]
-fn code_with_trailing_comment_before_prose_reported() {
-    let source = "// cleanup(); // old implementation\n// Now cached.\n";
-    assert_eq!(lines(source), vec![1]);
+fn code_with_trailing_comment_between_prose_reported() {
+    let source = concat!(
+        "// Before:\n// cleanup(); // old\n// Now cached.\n\n",
+        "// Before:\n// run(); /* old */\n// Now cached.\n",
+    );
+    assert_eq!(lines(source), vec![2, 6]);
+}
+
+#[test]
+fn code_block_ending_in_brace_between_prose_reported() {
+    let source = "// Before:\n// if ready {\n//     run();\n// }\n// Now automatic.\n";
+    assert_eq!(lines(source), vec![2]);
 }
 
 #[test]
