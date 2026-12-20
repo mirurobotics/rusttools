@@ -43,7 +43,7 @@ fn code_start(run: &[Comment]) -> Option<usize> {
 
 fn starts_code(run: &[Comment]) -> bool {
     (1..=run.len())
-        .filter(|&end| end == run.len() || ends_statement(&run[end - 1]))
+        .filter(|&end| end == 1 || end == run.len() || ends_statement(&run[end - 1]))
         .any(|end| is_code(&joined(&run[..end])))
 }
 
