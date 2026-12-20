@@ -55,7 +55,11 @@ fn can_start_code(comment: &Comment) -> bool {
 }
 
 fn ends_statement(comment: &Comment) -> bool {
-    code_text(comment).trim_end().ends_with([';', '}'])
+    let text = code_text(comment);
+    let trailing_comments = text.match_indices("//").map(|(index, _)| index);
+    trailing_comments
+        .chain([text.len()])
+        .any(|end| text[..end].trim_end().ends_with([';', '}']))
 }
 
 fn joined(run: &[Comment]) -> String {

@@ -89,6 +89,12 @@ fn code_block_between_prose_reported() {
 }
 
 #[test]
+fn code_with_trailing_comment_before_prose_reported() {
+    let source = "// cleanup(); // old implementation\n// Now cached.\n";
+    assert_eq!(lines(source), vec![1]);
+}
+
+#[test]
 fn indented_example_after_prose_not_reported() {
     let source = "// Use it like so:\n//\n//     let client = new();\n//\tclient.run();\n";
     assert!(lines(source).is_empty());
