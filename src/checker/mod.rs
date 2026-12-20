@@ -154,7 +154,6 @@ fn header_match(trimmed: &str, expected_label: &str) -> HeaderMatch {
     HeaderMatch::Missing
 }
 
-/// Check if a comment looks like a group header.
 fn is_group_header(text: &str) -> bool {
     let lowered = text.trim().to_lowercase();
     lowered.starts_with("// standard")

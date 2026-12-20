@@ -218,7 +218,6 @@ fn is_allow_marker(trimmed: &str) -> bool {
     trimmed.starts_with("//") && trimmed.contains(ALLOW_MARKER)
 }
 
-/// Check if a comment line looks like a group header.
 fn is_group_header_comment(trimmed: &str) -> bool {
     let lowered = trimmed.to_lowercase();
     lowered.starts_with("// standard")
@@ -227,7 +226,6 @@ fn is_group_header_comment(trimmed: &str) -> bool {
         || lowered.starts_with("// std ")
 }
 
-/// Look ahead from position `start` to see if #[attr] lines lead to a use statement.
 fn attrs_lead_to_use(lines: &[&str], start: usize) -> bool {
     let mut index = start;
     while index < lines.len() {
@@ -241,7 +239,6 @@ fn attrs_lead_to_use(lines: &[&str], start: usize) -> bool {
     false
 }
 
-/// Extract root_crate and sort_key from the first line of a use statement.
 fn extract_path_info(line: &str) -> (String, String) {
     let trimmed = line.trim();
 
