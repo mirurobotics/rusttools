@@ -1,3 +1,4 @@
+mod comments;
 mod docrestate;
 mod errfmt;
 mod fieldassert;

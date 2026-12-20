@@ -61,6 +61,19 @@ impl Runner { // impl comment
 }
 
 #[test]
+fn doc_comments_in_body_not_reported() {
+    let source = "\
+fn run() {
+    /// doc
+    let value = 1;
+    /** doc */
+    let other = 2;
+}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
 fn comment_run_reported_once_at_first_line() {
     let source = "\
 fn run() {
@@ -95,6 +108,19 @@ fn run(pointer: *const u8) -> u8 {
     let value = 1; // lint:allow(namelen)
     // SAFETY: the caller passes
     // a valid pointer
+    unsafe { *pointer }
+}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn extra_slash_and_star_safety_comments_exempt() {
+    let source = "\
+fn run(pointer: *const u8) -> u8 {
+    //// SAFETY: the caller passes a valid pointer
+    unsafe { *pointer };
+    /*** SAFETY: the pointer is valid */
     unsafe { *pointer }
 }
 ";
