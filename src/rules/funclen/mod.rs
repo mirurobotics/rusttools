@@ -87,8 +87,6 @@ impl FnVisitor<'_> {
     }
 }
 
-/// Count the non-blank, non-comment source lines strictly between the block's
-/// braces (the brace lines themselves are excluded), skipping `literal_tail_lines`.
 fn count_body_lines(lines: &[&str], block: &syn::Block) -> usize {
     let open = block.brace_token.span.open().start().line;
     let close = block.brace_token.span.close().start().line;

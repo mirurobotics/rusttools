@@ -8,6 +8,7 @@ mod funcorder;
 mod mutableglobal;
 mod namelen;
 mod nestdepth;
+mod privdoc;
 mod todoissue;
 mod varname;
 
@@ -84,6 +85,7 @@ pub const PATH_RULES: &[Rule] = &[
     errfmt::check,
     mutableglobal::check,
     funccomment::check,
+    privdoc::check,
 ];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
