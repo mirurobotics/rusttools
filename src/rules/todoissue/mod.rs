@@ -1,7 +1,7 @@
 // internal crates
 use crate::rules::{
-    comments::{comments, Comment, CommentStyle},
-    has_allow_marker, Diagnostic, Input,
+    comments::{comments, is_continuation, is_suppressed, Comment, CommentShape},
+    Diagnostic, Input,
 };
 
 const NAME: &str = "todoissue";
@@ -14,8 +14,8 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
         .filter(is_whole_line_comment)
         .collect();
     line_comments
-        .chunk_by(|a, b| a.style == b.style && a.start.line + 1 == b.start.line)
-        .filter(|group| !is_suppressed(group))
+        .chunk_by(|above, below| above.doc == below.doc && is_continuation(above, below))
+        .filter(|group| !is_suppressed(group, NAME))
         .flat_map(unlinked_markers)
         .map(|(line, marker)| Diagnostic {
             file: input.path.to_path_buf(),
@@ -27,24 +27,18 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
 }
 
 fn is_whole_line_comment(comment: &Comment) -> bool {
-    let is_line_style = matches!(
-        comment.style,
-        CommentStyle::Line | CommentStyle::OuterLineDoc | CommentStyle::InnerLineDoc
-    );
-    is_line_style && comment.is_own_line
-}
-
-fn is_suppressed(group: &[Comment]) -> bool {
-    group
-        .iter()
-        .any(|comment| has_allow_marker(&comment.text, NAME))
+    matches!(comment.shape, CommentShape::Line) && comment.is_own_line
 }
 
 fn unlinked_markers(group: &[Comment]) -> Vec<(usize, &'static str)> {
     let mut unlinked = Vec::new();
     let mut open = None;
     for comment in group {
-        let text = comment_body(comment).trim_start_matches(is_bullet_or_space);
+        let body = match comment.doc {
+            Some(_) => comment.body(),
+            None => comment.body().trim_start_matches('/'),
+        };
+        let text = body.trim_start_matches(is_bullet_or_space);
         let marker = todo_marker(text);
         if text.is_empty() || marker.is_some() {
             unlinked.extend(open.take());
@@ -56,13 +50,6 @@ fn unlinked_markers(group: &[Comment]) -> Vec<(usize, &'static str)> {
     }
     unlinked.extend(open);
     unlinked
-}
-
-fn comment_body(comment: &Comment) -> &str {
-    match comment.style {
-        CommentStyle::InnerLineDoc => &comment.text["//!".len()..],
-        _ => comment.text.trim_start_matches('/'),
-    }
 }
 
 fn is_bullet_or_space(character: char) -> bool {

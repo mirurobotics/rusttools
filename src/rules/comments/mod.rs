@@ -1,21 +1,26 @@
+// internal crates
+use crate::rules::has_allow_marker;
+
 // external crates
 use proc_macro2::{LineColumn, TokenStream, TokenTree};
 
 pub struct Comment {
     pub start: LineColumn,
-    pub style: CommentStyle,
+    pub shape: CommentShape,
+    pub doc: Option<DocKind>,
     pub text: String,
     pub is_own_line: bool,
 }
 
-#[derive(PartialEq)]
-pub enum CommentStyle {
+pub enum CommentShape {
     Line,
     Block,
-    OuterLineDoc,
-    InnerLineDoc,
-    OuterBlockDoc,
-    InnerBlockDoc,
+}
+
+#[derive(PartialEq)]
+pub enum DocKind {
+    Outer,
+    Inner,
 }
 
 pub fn comments(source: &str) -> Vec<Comment> {
@@ -28,7 +33,8 @@ pub fn comments(source: &str) -> Vec<Comment> {
             let text: String = chars[index..end].iter().map(|pair| pair.1).collect();
             comments.push(Comment {
                 start: chars[index].0,
-                style: comment_style(&text),
+                shape: comment_shape(&text),
+                doc: doc_kind(&text),
                 text,
                 is_own_line: is_own_line(&chars, index, end),
             });
@@ -127,17 +133,22 @@ fn pair_at(chars: &[(LineColumn, char)], index: usize) -> (char, char) {
     (symbol_at(0), symbol_at(1))
 }
 
-fn comment_style(text: &str) -> CommentStyle {
+fn comment_shape(text: &str) -> CommentShape {
+    if text.starts_with("//") {
+        return CommentShape::Line;
+    }
+    CommentShape::Block
+}
+
+fn doc_kind(text: &str) -> Option<DocKind> {
     let symbol_at = |index: usize| text.chars().nth(index);
     match (symbol_at(1), symbol_at(2), symbol_at(3)) {
-        (Some('/'), Some('!'), _) => CommentStyle::InnerLineDoc,
-        (Some('/'), Some('/'), Some('/')) => CommentStyle::Line,
-        (Some('/'), Some('/'), _) => CommentStyle::OuterLineDoc,
-        (Some('/'), _, _) => CommentStyle::Line,
-        (_, Some('!'), _) => CommentStyle::InnerBlockDoc,
-        (_, Some('*'), Some('*' | '/')) => CommentStyle::Block,
-        (_, Some('*'), _) => CommentStyle::OuterBlockDoc,
-        _ => CommentStyle::Block,
+        (_, Some('!'), _) => Some(DocKind::Inner),
+        (Some('/'), Some('/'), Some('/')) => None,
+        (Some('/'), Some('/'), _) => Some(DocKind::Outer),
+        (Some('*'), Some('*'), Some('*' | '/')) => None,
+        (Some('*'), Some('*'), _) => Some(DocKind::Outer),
+        _ => None,
     }
 }
 
@@ -148,6 +159,31 @@ fn is_own_line(chars: &[(LineColumn, char)], start: usize, end: usize) -> bool {
         .take_while(|pair| pair.1 != '\n');
     let after = chars[end..].iter().take_while(|pair| pair.1 != '\n');
     before.chain(after).all(|pair| pair.1.is_whitespace())
+}
+
+pub fn is_continuation(above: &Comment, below: &Comment) -> bool {
+    let above_end = above.start.line + above.text.matches('\n').count();
+    above_end + 1 == below.start.line && above.is_own_line && below.is_own_line
+}
+
+pub fn is_suppressed(group: &[Comment], rule: &str) -> bool {
+    group
+        .iter()
+        .any(|comment| has_allow_marker(&comment.text, rule))
+}
+
+impl Comment {
+    pub fn body(&self) -> &str {
+        let opener_len = match self.doc {
+            Some(_) => "//!".len(),
+            None => "//".len(),
+        };
+        let body = &self.text[opener_len..];
+        match self.shape {
+            CommentShape::Line => body,
+            CommentShape::Block => body.strip_suffix("*/").unwrap_or(body),
+        }
+    }
 }
 
 #[cfg(test)]
