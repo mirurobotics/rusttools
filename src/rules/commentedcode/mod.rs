@@ -47,17 +47,17 @@ fn code_start(run: &[Comment]) -> Option<usize> {
     start.map(|comment| comment.start.line)
 }
 
+fn is_judged_alone(comment: &Comment) -> bool {
+    let is_indented = code_text(comment).starts_with([' ', '\t']);
+    matches!(comment.shape, CommentShape::Line) && !is_indented
+}
+
 fn code_text(comment: &Comment) -> &str {
     let body = comment.body();
     match comment.shape {
         CommentShape::Line => body.strip_prefix(' ').unwrap_or(body),
         CommentShape::Block => body,
     }
-}
-
-fn is_judged_alone(comment: &Comment) -> bool {
-    let is_indented = code_text(comment).starts_with([' ', '\t']);
-    matches!(comment.shape, CommentShape::Line) && !is_indented
 }
 
 fn is_code(text: &str) -> bool {
