@@ -1,19 +1,16 @@
 // internal crates
 use crate::rules::{
-    comments::{comments, is_continuation, is_suppressed, Comment, DocKind},
-    Diagnostic, Input, ALLOW_MARKER,
+    comments::{
+        comments, first_unmarked, is_continuation, is_suppressed, BodyVisitor, Comment, DocKind,
+    },
+    Diagnostic, Input,
 };
-
-// external crates
-use proc_macro2::LineColumn;
-use syn::visit::Visit;
 
 const NAME: &str = "funccomment";
 const MESSAGE: &str = "comment inside a function body; make the code clear instead";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
-    let mut visitor = BodyVisitor { bodies: Vec::new() };
-    visitor.visit_file(input.ast);
+    let visitor = BodyVisitor::new(input.ast);
     let in_body: Vec<Comment> = comments(input.source)
         .into_iter()
         .filter(|comment| comment.doc == DocKind::Plain)
@@ -31,50 +28,6 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
             message: MESSAGE.to_string(),
         })
         .collect()
-}
-
-struct BodyVisitor {
-    bodies: Vec<(LineColumn, LineColumn)>,
-}
-
-impl<'ast> Visit<'ast> for BodyVisitor {
-    fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
-        self.add_body(&node.block);
-        syn::visit::visit_item_fn(self, node);
-    }
-
-    fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
-        self.add_body(&node.block);
-        syn::visit::visit_impl_item_fn(self, node);
-    }
-
-    fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
-        if let Some(block) = &node.default {
-            self.add_body(block);
-        }
-        syn::visit::visit_trait_item_fn(self, node);
-    }
-}
-
-impl BodyVisitor {
-    fn add_body(&mut self, block: &syn::Block) {
-        let braces = &block.brace_token.span;
-        self.bodies
-            .push((braces.open().start(), braces.close().start()));
-    }
-
-    fn is_in_body(&self, comment: &Comment) -> bool {
-        let start = comment.start;
-        self.bodies
-            .iter()
-            .any(|(open, close)| *open < start && start < *close)
-    }
-}
-
-fn first_unmarked(group: &[Comment]) -> Option<&Comment> {
-    group
-        .iter()
-        .find(|comment| !comment.text.contains(ALLOW_MARKER))
 }
 
 fn is_safety_comment(text: &str) -> bool {

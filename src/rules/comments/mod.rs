@@ -1,8 +1,9 @@
 // internal crates
-use crate::rules::has_allow_marker;
+use crate::rules::{has_allow_marker, ALLOW_MARKER};
 
 // external crates
 use proc_macro2::{LineColumn, TokenStream, TokenTree};
+use syn::visit::Visit;
 
 pub struct Comment {
     pub start: LineColumn,
@@ -171,6 +172,56 @@ pub fn is_suppressed(group: &[Comment], rule: &str) -> bool {
     group
         .iter()
         .any(|comment| has_allow_marker(&comment.text, rule))
+}
+
+pub fn first_unmarked(group: &[Comment]) -> Option<&Comment> {
+    group
+        .iter()
+        .find(|comment| !comment.text.contains(ALLOW_MARKER))
+}
+
+pub struct BodyVisitor {
+    bodies: Vec<(LineColumn, LineColumn)>,
+}
+
+impl<'ast> Visit<'ast> for BodyVisitor {
+    fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
+        self.add_body(&node.block);
+        syn::visit::visit_item_fn(self, node);
+    }
+
+    fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
+        self.add_body(&node.block);
+        syn::visit::visit_impl_item_fn(self, node);
+    }
+
+    fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
+        if let Some(block) = &node.default {
+            self.add_body(block);
+        }
+        syn::visit::visit_trait_item_fn(self, node);
+    }
+}
+
+impl BodyVisitor {
+    pub fn new(file: &syn::File) -> Self {
+        let mut visitor = Self { bodies: Vec::new() };
+        visitor.visit_file(file);
+        visitor
+    }
+
+    fn add_body(&mut self, block: &syn::Block) {
+        let braces = &block.brace_token.span;
+        self.bodies
+            .push((braces.open().start(), braces.close().start()));
+    }
+
+    pub fn is_in_body(&self, comment: &Comment) -> bool {
+        let start = comment.start;
+        self.bodies
+            .iter()
+            .any(|(open, close)| *open < start && start < *close)
+    }
 }
 
 impl Comment {
