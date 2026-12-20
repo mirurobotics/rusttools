@@ -1,6 +1,6 @@
 // internal crates
 use crate::rules::{
-    comments::{comments, Comment},
+    comments::{comments, Comment, CommentStyle},
     has_allow_marker, Diagnostic, Input, ALLOW_MARKER,
 };
 
@@ -16,6 +16,7 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
     visitor.visit_file(input.ast);
     let in_body: Vec<Comment> = comments(input.source)
         .into_iter()
+        .filter(|comment| matches!(comment.style, CommentStyle::Line | CommentStyle::Block))
         .filter(|comment| visitor.is_in_body(comment))
         .collect();
     in_body
