@@ -91,6 +91,16 @@ fn todo_line_in_block_comment_not_reported() {
 }
 
 #[test]
+fn todo_in_block_comment_not_reported() {
+    assert!(lines("/* TODO: fix */\nfn f() {}\n").is_empty());
+}
+
+#[test]
+fn todo_in_trailing_comment_not_reported() {
+    assert!(lines("fn f() {} // TODO: fix\n").is_empty());
+}
+
+#[test]
 fn code_line_ends_comment_group() {
     let source = "// TODO: fix\nfn f() {}\n// See https://a.io/6.\n";
     assert_eq!(lines(source), vec![1]);
