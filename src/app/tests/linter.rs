@@ -53,12 +53,7 @@ fn nestdepth_flag_defaults_to_limits_default() {
 
 #[test]
 fn doclen_flags_parse_into_limits() {
-    let opts = linter_options(&[
-        "--doclen-threshold",
-        "3",
-        "--doclen-module-threshold",
-        "7",
-    ]);
+    let opts = linter_options(&["--doclen-threshold", "3", "--doclen-module-threshold", "7"]);
     assert_eq!((opts.limits.doclen, opts.limits.doclen_module), (3, 7));
 }
 
