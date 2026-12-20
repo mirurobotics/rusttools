@@ -1,5 +1,6 @@
 mod config;
 mod errfmt;
+mod funccomment;
 mod funcorder;
 mod imports;
 mod mutableglobal;
