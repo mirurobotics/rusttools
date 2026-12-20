@@ -6,7 +6,7 @@ use std::path::Path;
 // internal crates
 use crate::rules::{
     docrestate::words::restates,
-    docs::{doc_value, is_outer, literal_text},
+    docs::{doc_text, is_doc, is_outer},
     is_allowed_on_line_or_previous, Diagnostic, Input,
 };
 
@@ -88,15 +88,15 @@ impl<'ast> Visit<'ast> for DocVisitor<'_> {
 
 impl DocVisitor<'_> {
     fn check_doc(&mut self, attrs: &[syn::Attribute], ident: &syn::Ident) {
-        let values: Vec<&syn::Expr> = attrs
+        let docs: Vec<&syn::Attribute> = attrs
             .iter()
             .filter(is_outer)
-            .filter_map(doc_value)
+            .filter(|attr| is_doc(attr))
             .collect();
-        let Some(first) = values.first() else {
+        let Some(first) = docs.first() else {
             return;
         };
-        let texts: Option<Vec<String>> = values.iter().map(|value| literal_text(value)).collect();
+        let texts: Option<Vec<String>> = docs.iter().map(|attr| doc_text(attr)).collect();
         let Some(texts) = texts else {
             return;
         };

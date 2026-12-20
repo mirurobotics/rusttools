@@ -1,6 +1,6 @@
 // internal crates
 use crate::rules::{
-    docs::{doc_value, is_outer, literal_text},
+    docs::{doc_text, is_outer},
     is_allowed_on_line_or_previous, Diagnostic, Input, Limits,
 };
 
@@ -101,7 +101,7 @@ impl<'ast> Visit<'ast> for DocVisitor {
     }
 
     fn visit_attribute(&mut self, node: &'ast syn::Attribute) {
-        let Some(text) = doc_value(node).and_then(literal_text) else {
+        let Some(text) = doc_text(node) else {
             return;
         };
         let placement = match node.style {

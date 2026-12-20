@@ -2,7 +2,7 @@
 use std::path::Path;
 
 // internal crates
-use crate::rules::{docs::doc_value, is_allowed_on_line_or_previous, Diagnostic, Input};
+use crate::rules::{docs::is_doc, is_allowed_on_line_or_previous, Diagnostic, Input};
 
 // external crates
 use syn::spanned::Spanned;
@@ -107,7 +107,7 @@ impl DocVisitor<'_> {
         if is_exported {
             return;
         }
-        let Some(doc) = attrs.iter().find(|attr| doc_value(attr).is_some()) else {
+        let Some(doc) = attrs.iter().find(|attr| is_doc(attr)) else {
             return;
         };
         let line = doc.span().start().line;
