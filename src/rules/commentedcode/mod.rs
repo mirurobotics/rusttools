@@ -25,7 +25,7 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
         .collect()
 }
 
-struct Line<'a> {
+struct CommentLine<'a> {
     number: usize,
     text: &'a str,
     is_indented: bool,
@@ -38,19 +38,19 @@ fn is_own_line_plain(comment: &Comment) -> bool {
 fn find_code(group: &[Comment]) -> Option<usize> {
     group
         .split(|comment| comment.text.contains(ALLOW_MARKER))
-        .map(|run| run.iter().map(comment_line).collect::<Vec<Line>>())
-        .find_map(|run| code_line(&run))
+        .map(|run| run.iter().map(comment_line).collect::<Vec<CommentLine>>())
+        .find_map(|run| code_start(&run))
 }
 
-fn comment_line(comment: &Comment) -> Line<'_> {
+fn comment_line(comment: &Comment) -> CommentLine<'_> {
     let body = comment.body();
     match comment.shape {
-        CommentShape::Line => Line {
+        CommentShape::Line => CommentLine {
             number: comment.start.line,
             text: body.strip_prefix(' ').unwrap_or(body),
             is_indented: is_indented(body),
         },
-        CommentShape::Block => Line {
+        CommentShape::Block => CommentLine {
             number: comment.start.line,
             text: body,
             is_indented: true,
@@ -62,7 +62,7 @@ fn is_indented(text: &str) -> bool {
     text.starts_with('\t') || text.starts_with("  ")
 }
 
-fn code_line(run: &[Line]) -> Option<usize> {
+fn code_start(run: &[CommentLine]) -> Option<usize> {
     let joined = run
         .iter()
         .map(|line| line.text)
