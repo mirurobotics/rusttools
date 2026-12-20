@@ -13,6 +13,7 @@ mod mutableglobal;
 mod namelen;
 mod nestdepth;
 mod privdoc;
+mod straycomment;
 mod todoissue;
 mod varname;
 
@@ -112,6 +113,7 @@ pub const PATH_RULES: &[Rule] = &[
     privdoc::check,
     docrestate::check,
     doclen::check,
+    straycomment::check,
     commentedcode::check,
 ];
 
