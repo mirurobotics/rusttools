@@ -1,5 +1,6 @@
 mod commentedcode;
 mod comments;
+mod doclen;
 mod docrestate;
 mod errfmt;
 mod fieldassert;
@@ -25,6 +26,8 @@ const DEFAULT_FIELD_ASSERT: usize = 4;
 const DEFAULT_FUNCLEN: usize = 30;
 const DEFAULT_FILELEN: usize = 300;
 const DEFAULT_NESTDEPTH: usize = 2;
+const DEFAULT_DOCLEN: usize = 1;
+const DEFAULT_DOCLEN_MODULE: usize = 20;
 
 pub const ALLOW_MARKER: &str = "lint:allow(";
 
@@ -61,6 +64,22 @@ pub struct Limits {
         help = "Max nested control-flow blocks in a function or closure body (0 disables)"
     )]
     pub nestdepth: usize,
+
+    #[arg(
+        long = "doclen-threshold",
+        value_name = "DOCLEN_THRESHOLD",
+        default_value_t = DEFAULT_DOCLEN,
+        help = "Max prose lines per doc comment (0 disables)"
+    )]
+    pub doclen: usize,
+
+    #[arg(
+        long = "doclen-module-threshold",
+        value_name = "DOCLEN_MODULE_THRESHOLD",
+        default_value_t = DEFAULT_DOCLEN_MODULE,
+        help = "Max prose lines per inner (`//!`) doc comment of a file or `mod` (0 disables)"
+    )]
+    pub doclen_module: usize,
 }
 
 impl Default for Limits {
@@ -70,6 +89,8 @@ impl Default for Limits {
             funclen: DEFAULT_FUNCLEN,
             filelen: DEFAULT_FILELEN,
             nestdepth: DEFAULT_NESTDEPTH,
+            doclen: DEFAULT_DOCLEN,
+            doclen_module: DEFAULT_DOCLEN_MODULE,
         }
     }
 }
@@ -89,6 +110,7 @@ pub const PATH_RULES: &[Rule] = &[
     funccomment::check,
     privdoc::check,
     docrestate::check,
+    doclen::check,
     commentedcode::check,
 ];
 

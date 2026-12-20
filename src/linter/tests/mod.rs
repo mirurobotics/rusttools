@@ -1,5 +1,6 @@
 mod commentedcode;
 mod config;
+mod doclen;
 mod docrestate;
 mod errfmt;
 mod funccomment;
