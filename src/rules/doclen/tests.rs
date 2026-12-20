@@ -4,6 +4,14 @@ use std::path::Path;
 // internal crates
 use crate::rules::{doclen::*, Limits};
 
+const MIXED_DOCS: &str = "\
+//! first
+//! second
+/// first
+/// second
+fn run() {}
+";
+
 #[test]
 fn long_doc_reported_at_first_line_with_message() {
     let source = "\
@@ -29,6 +37,7 @@ fn run() {}
 ///
 fn empty() {}
 #[doc(hidden)]
+/// one line
 #[deprecated = \"old\"]
 #[doc = include_str!(\"README.md\")]
 fn other() {}
@@ -49,6 +58,27 @@ fn run() {}
 fn block() {}
 ";
     assert!(lines(source).is_empty());
+}
+
+#[test]
+fn blank_inner_lines_counted_and_stars_trimmed() {
+    let source = "\
+/// first
+///
+/// third
+fn run() {}
+/**
+ * first
+ *
+ *
+ */
+fn block() {}
+";
+    let limits = Limits {
+        doclen: 2,
+        ..Limits::default()
+    };
+    assert_eq!(check_lines(source, &limits), vec![1]);
 }
 
 #[test]
@@ -97,6 +127,8 @@ extern \"C\" {
 fn docs_inside_function_bodies_skipped() {
     let source = "\
 fn run() {
+    //! first
+    //! second
     /// first
     /// second
     fn nested() {}
@@ -179,20 +211,22 @@ fn other() {}
 }
 
 #[test]
-fn threshold_zero_disables() {
-    let source = "\
-//! first
-//! second
-/// first
-/// second
-fn run() {}
-";
+fn doc_threshold_zero_disables_only_item_docs() {
     let limits = Limits {
         doclen: 0,
+        doclen_module: 1,
+        ..Limits::default()
+    };
+    assert_eq!(check_lines(MIXED_DOCS, &limits), vec![1]);
+}
+
+#[test]
+fn module_threshold_zero_disables_only_module_docs() {
+    let limits = Limits {
         doclen_module: 0,
         ..Limits::default()
     };
-    assert!(check_lines(source, &limits).is_empty());
+    assert_eq!(check_lines(MIXED_DOCS, &limits), vec![3]);
 }
 
 fn lines(source: &str) -> Vec<usize> {

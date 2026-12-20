@@ -75,19 +75,19 @@ impl<'ast> Visit<'ast> for DocVisitor {
     }
 
     fn visit_item_fn(&mut self, node: &'ast syn::ItemFn) {
-        for attr in &node.attrs {
+        for attr in node.attrs.iter().filter(is_outer) {
             self.visit_attribute(attr);
         }
     }
 
     fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
-        for attr in &node.attrs {
+        for attr in node.attrs.iter().filter(is_outer) {
             self.visit_attribute(attr);
         }
     }
 
     fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
-        for attr in &node.attrs {
+        for attr in node.attrs.iter().filter(is_outer) {
             self.visit_attribute(attr);
         }
     }
@@ -112,6 +112,10 @@ impl DocVisitor {
         self.owner += 1;
         self.is_module_owner = is_module;
     }
+}
+
+fn is_outer(attr: &&syn::Attribute) -> bool {
+    matches!(attr.style, syn::AttrStyle::Outer)
 }
 
 fn doc_text(attr: &syn::Attribute) -> Option<String> {

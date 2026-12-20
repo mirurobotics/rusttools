@@ -51,6 +51,25 @@ fn nestdepth_flag_defaults_to_limits_default() {
     assert_eq!((parsed.nestdepth, Limits::default().nestdepth), (2, 2));
 }
 
+#[test]
+fn doclen_flags_parse_into_limits() {
+    let opts = linter_options(&[
+        "--doclen-threshold",
+        "3",
+        "--doclen-module-threshold",
+        "7",
+    ]);
+    assert_eq!((opts.limits.doclen, opts.limits.doclen_module), (3, 7));
+}
+
+#[test]
+fn doclen_flags_default_to_limits_default() {
+    let parsed = linter_options(&[]).limits;
+    let defaults = Limits::default();
+    assert_eq!((parsed.doclen, defaults.doclen), (1, 1));
+    assert_eq!((parsed.doclen_module, defaults.doclen_module), (20, 20));
+}
+
 fn linter_options(flags: &[&str]) -> LinterOptions {
     let args = [["lint-imports"].as_slice(), flags].concat();
     Cli::parse_from(args).linter
