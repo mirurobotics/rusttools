@@ -37,60 +37,25 @@ fn is_own_line_plain(comment: &Comment) -> bool {
 
 fn find_code(group: &[Comment]) -> Option<usize> {
     group
-        .split(is_marker)
-        .map(|run| run.iter().flat_map(comment_lines).collect::<Vec<Line>>())
+        .split(|comment| comment.text.contains(ALLOW_MARKER))
+        .map(|run| run.iter().map(comment_line).collect::<Vec<Line>>())
         .find_map(|run| code_line(&run))
 }
 
-fn is_marker(comment: &Comment) -> bool {
-    comment.text.contains(ALLOW_MARKER)
-}
-
-fn comment_lines(comment: &Comment) -> Vec<Line<'_>> {
+fn comment_line(comment: &Comment) -> Line<'_> {
     let body = comment.body();
     match comment.shape {
-        CommentShape::Line => vec![Line {
+        CommentShape::Line => Line {
             number: comment.start.line,
             text: body.strip_prefix(' ').unwrap_or(body),
             is_indented: is_indented(body),
-        }],
-        CommentShape::Block => block_lines(comment),
+        },
+        CommentShape::Block => Line {
+            number: comment.start.line,
+            text: body,
+            is_indented: true,
+        },
     }
-}
-
-fn block_lines(comment: &Comment) -> Vec<Line<'_>> {
-    let texts: Vec<&str> = comment.body().split('\n').collect();
-    let indent = common_indent(&texts[1..]);
-    let prefix = &indent[..indent.len().min(comment.start.column)];
-    texts
-        .into_iter()
-        .enumerate()
-        .map(|(index, raw)| {
-            let text = raw.strip_prefix(prefix).unwrap_or(raw);
-            Line {
-                number: comment.start.line + index,
-                text,
-                is_indented: is_indented(text),
-            }
-        })
-        .collect()
-}
-
-fn common_indent<'a>(texts: &[&'a str]) -> &'a str {
-    texts
-        .iter()
-        .copied()
-        .filter(|text| !text.trim().is_empty())
-        .map(|text| &text[..text.len() - text.trim_start_matches([' ', '\t']).len()])
-        .reduce(|common, indent| {
-            let shared = common
-                .bytes()
-                .zip(indent.bytes())
-                .take_while(|(left, right)| left == right)
-                .count();
-            &common[..shared]
-        })
-        .unwrap_or("")
 }
 
 fn is_indented(text: &str) -> bool {
@@ -126,44 +91,12 @@ fn is_code_block(stmts: &[syn::Stmt]) -> bool {
 
 fn is_code_stmt(stmt: &syn::Stmt) -> bool {
     match stmt {
-        syn::Stmt::Local(_) | syn::Stmt::Item(_) | syn::Stmt::Macro(_) => true,
-        syn::Stmt::Expr(expr, Some(_)) => is_action(expr) || is_block_statement(expr),
+        syn::Stmt::Local(_)
+        | syn::Stmt::Item(_)
+        | syn::Stmt::Macro(_)
+        | syn::Stmt::Expr(_, Some(_)) => true,
         syn::Stmt::Expr(expr, None) => is_block_statement(expr),
     }
-}
-
-fn is_action(expr: &syn::Expr) -> bool {
-    if let syn::Expr::Binary(binary) = expr {
-        return is_compound_assign(&binary.op);
-    }
-    matches!(
-        expr,
-        syn::Expr::Assign(_)
-            | syn::Expr::Await(_)
-            | syn::Expr::Break(_)
-            | syn::Expr::Call(_)
-            | syn::Expr::Continue(_)
-            | syn::Expr::Macro(_)
-            | syn::Expr::MethodCall(_)
-            | syn::Expr::Return(_)
-            | syn::Expr::Try(_)
-    )
-}
-
-fn is_compound_assign(op: &syn::BinOp) -> bool {
-    matches!(
-        op,
-        syn::BinOp::AddAssign(_)
-            | syn::BinOp::SubAssign(_)
-            | syn::BinOp::MulAssign(_)
-            | syn::BinOp::DivAssign(_)
-            | syn::BinOp::RemAssign(_)
-            | syn::BinOp::BitXorAssign(_)
-            | syn::BinOp::BitAndAssign(_)
-            | syn::BinOp::BitOrAssign(_)
-            | syn::BinOp::ShlAssign(_)
-            | syn::BinOp::ShrAssign(_)
-    )
 }
 
 fn is_block_statement(expr: &syn::Expr) -> bool {
