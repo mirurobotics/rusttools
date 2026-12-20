@@ -125,6 +125,12 @@ fn code_after_prose_ending_in_semicolons_reported() {
 }
 
 #[test]
+fn statement_cut_at_line_end_after_prose_reported() {
+    let source = "// Before:\n// let total =\n//     sum(items);\n";
+    assert_eq!(lines(source), vec![2]);
+}
+
+#[test]
 fn indented_example_after_prose_not_reported() {
     let source = "// Use it like so:\n//\n//     let client = new();\n//\tclient.run();\n";
     assert!(lines(source).is_empty());
