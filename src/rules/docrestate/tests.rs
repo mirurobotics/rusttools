@@ -117,6 +117,16 @@ fn stop() {}
 }
 
 #[test]
+fn doc_with_unreadable_part_skipped() {
+    let source = "\
+/// Runs.
+#[doc = include_str!(\"run.md\")]
+fn run() {}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
 fn inner_docs_not_read() {
     let source = "\
 /// The parser.

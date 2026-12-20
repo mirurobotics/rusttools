@@ -85,13 +85,16 @@ impl<'ast> Visit<'ast> for DocVisitor<'_> {
 
 impl DocVisitor<'_> {
     fn check_doc(&mut self, attrs: &[syn::Attribute], ident: &syn::Ident) {
-        let outer: Vec<&syn::Attribute> = attrs.iter().filter(|attr| is_outer(attr)).collect();
-        let Some(first) = outer.iter().find(|attr| doc_text(attr).is_some()) else {
+        let values: Vec<&syn::Expr> = attrs.iter().filter_map(doc_value).collect();
+        let Some(first) = values.first() else {
+            return;
+        };
+        let texts: Option<Vec<String>> = values.iter().map(|value| literal_text(value)).collect();
+        let Some(texts) = texts else {
             return;
         };
         let name = ident.to_string();
-        let text: Vec<String> = outer.iter().filter_map(|attr| doc_text(attr)).collect();
-        if name == "_" || !restates(&name, &text.join("\n")) {
+        if name == "_" || !restates(&name, &texts.join("\n")) {
             return;
         }
         let line = first.span().start().line;
@@ -107,18 +110,16 @@ impl DocVisitor<'_> {
     }
 }
 
-fn is_outer(attr: &syn::Attribute) -> bool {
-    matches!(attr.style, syn::AttrStyle::Outer)
-}
-
-fn doc_text(attr: &syn::Attribute) -> Option<String> {
+fn doc_value(attr: &syn::Attribute) -> Option<&syn::Expr> {
     let syn::Meta::NameValue(meta) = &attr.meta else {
         return None;
     };
-    if !meta.path.is_ident("doc") {
-        return None;
-    }
-    match &meta.value {
+    let is_outer_doc = matches!(attr.style, syn::AttrStyle::Outer) && meta.path.is_ident("doc");
+    is_outer_doc.then_some(&meta.value)
+}
+
+fn literal_text(value: &syn::Expr) -> Option<String> {
+    match value {
         syn::Expr::Lit(syn::ExprLit {
             lit: syn::Lit::Str(text),
             ..
