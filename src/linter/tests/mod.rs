@@ -1,3 +1,4 @@
+mod commentedcode;
 mod config;
 mod doclen;
 mod docrestate;

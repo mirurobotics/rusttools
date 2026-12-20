@@ -1,3 +1,4 @@
+mod commentedcode;
 mod comments;
 mod doclen;
 mod docrestate;
@@ -111,6 +112,7 @@ pub const PATH_RULES: &[Rule] = &[
     privdoc::check,
     docrestate::check,
     doclen::check,
+    commentedcode::check,
 ];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
