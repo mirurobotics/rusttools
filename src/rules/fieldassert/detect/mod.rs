@@ -11,8 +11,6 @@ use proc_macro2::{TokenStream, TokenTree};
 
 const NAME: &str = "field-by-field-assert";
 
-/// Scan a source file for test functions that have too many field-by-field
-/// `assert_eq!` calls on the same receiver variable.
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     collect_from_items(&input.ast.items, input, &mut diagnostics);

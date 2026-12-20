@@ -7,9 +7,6 @@ use crate::config::Config;
 use crate::normalizer;
 use crate::parser::{ImportBlock, UseStatement};
 
-/// Given file content, its parsed import block, a classifier and config,
-/// produce the fixed file content with correctly grouped and labeled imports.
-/// Sorting within groups is left to `cargo fmt` (reorder_imports).
 pub fn fix_file(
     file: &Path,
     content: &str,
