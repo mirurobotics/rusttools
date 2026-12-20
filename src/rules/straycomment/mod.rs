@@ -1,8 +1,8 @@
 // internal crates
 use crate::rules::{
     comments::{
-        comments, first_unmarked, is_continuation, is_suppressed, tokens, Comment, DocKind,
-        FnBodies, Token, TokenKind,
+        comments, first_unmarked, is_continuation, is_suppressed, tokens, Comment, FnBodies, Token,
+        TokenKind,
     },
     Diagnostic, Input,
 };
@@ -16,7 +16,7 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
     let tokens = code_tokens(input);
     let outside: Vec<Comment> = comments(input.source)
         .into_iter()
-        .filter(|comment| comment.doc == DocKind::Plain && comment.is_own_line)
+        .filter(Comment::is_own_line_plain)
         .filter(|comment| !bodies.is_in_body(comment))
         .collect();
     outside
