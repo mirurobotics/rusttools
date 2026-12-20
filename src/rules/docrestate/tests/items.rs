@@ -1,0 +1,189 @@
+// internal crates
+use crate::rules::docrestate::tests::*;
+
+#[test]
+fn restating_doc_reported_with_message() {
+    let source = "\
+struct Holder;
+/// Runs.
+#[inline]
+fn run() {}
+";
+    let diagnostics = check(source);
+    let found: Vec<(usize, &str)> = diagnostics
+        .iter()
+        .map(|diag| (diag.line, diag.message.as_str()))
+        .collect();
+    let message = "doc comment for `run` only restates its name; say what it does or remove it";
+    assert_eq!(found, vec![(2, message)]);
+}
+
+#[test]
+fn doc_that_says_something_not_reported() {
+    let source = "\
+/// Starts the worker pool and blocks until shutdown.
+fn run() {}
+/// Returns the value.
+fn compute() {}
+///
+fn blank() {}
+#[doc(hidden)]
+#[deprecated = \"old\"]
+#[doc = include_str!(\"README.md\")]
+fn hidden() {}
+fn undocumented() {}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn constructor_and_getter_docs_reported() {
+    let source = "\
+/// Creates a new client.
+fn new_client() {}
+/// Gets the user ID.
+fn get_user_id() {}
+/// Returns the user IDs.
+fn user_ids() {}
+/// Client is a client.
+struct Client;
+/// Timeout.
+const TIMEOUT: u8 = 1;
+/// Loading.
+fn load() {}
+";
+    assert_eq!(lines(source), vec![1, 3, 5, 7, 9, 11]);
+}
+
+#[test]
+fn docs_on_every_named_item_reported() {
+    let source = "\
+/// The holder.
+struct Holder {
+    /// The name.
+    name: u8,
+}
+/// The kind.
+enum Kind {
+    /// Empty.
+    Empty,
+}
+/// The limit.
+static LIMIT: u8 = 1;
+/// The alias.
+type Alias = u8;
+/// The bits.
+union Bits {
+    value: u8,
+}
+/// The parser.
+mod parser {}
+/// The runner.
+trait Runner {
+    /// Runs.
+    fn run(&self);
+    /// The size.
+    const SIZE: u8;
+    /// The output.
+    type Output;
+}
+impl Holder {
+    /// Closes.
+    fn close(&self) {}
+    /// The max size.
+    const MAX_SIZE: u8 = 1;
+    /// The item.
+    type Item = u8;
+}
+";
+    let expected = vec![1, 3, 6, 8, 11, 13, 15, 19, 21, 23, 25, 27, 31, 33, 35];
+    assert_eq!(lines(source), expected);
+}
+
+#[test]
+fn block_doc_comments_read() {
+    let source = "\
+/** Runs. */
+fn run() {}
+/**
+ * Stops.
+ */
+fn stop() {}
+";
+    assert_eq!(lines(source), vec![1, 3]);
+}
+
+#[test]
+fn quoted_values_and_symbols_not_reported() {
+    let source = r#"
+/// Separator is "/".
+const SEPARATOR: &str = "/";
+/// The `tick`.
+const TICK: u8 = 1;
+/// Letter is 'a'.
+const LETTER: char = 'a';
+/// 'max size'.
+const MAX_SIZE: u8 = 1;
+/// Plus returns +.
+fn plus() {}
+/// Empty returns [].
+fn empty() {}
+"#;
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn unnamed_underscore_and_macro_items_skipped() {
+    let source = "\
+struct Pair(
+    /// The pair.
+    u8,
+);
+/// _ is _.
+const _: u8 = 1;
+impl Pair {
+    stamp!();
+}
+trait Marker {
+    stamp!();
+}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn docs_inside_function_bodies_skipped() {
+    let source = "\
+fn outer() {
+    /// The count.
+    const COUNT: u8 = 1;
+    /// Runs.
+    fn run() {}
+}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn plural_name_with_singular_word_reported() {
+    let source = "\
+/// The setting.
+const SETTINGS: u8 = 1;
+/// Returns the string.
+fn str() {}
+";
+    assert_eq!(lines(source), vec![1]);
+}
+
+#[test]
+fn allow_marker_above_doc_suppresses() {
+    let source = "\
+// lint:allow(docrestate)
+/// Runs.
+fn run() {}
+// lint:allow(funclen)
+/// Stops.
+fn stop() {}
+";
+    assert_eq!(lines(source), vec![5]);
+}

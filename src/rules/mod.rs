@@ -1,3 +1,4 @@
+mod docrestate;
 mod errfmt;
 mod fieldassert;
 mod filelen;
@@ -83,6 +84,7 @@ pub const PATH_RULES: &[Rule] = &[
     errfmt::check,
     mutableglobal::check,
     funccomment::check,
+    docrestate::check,
 ];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
