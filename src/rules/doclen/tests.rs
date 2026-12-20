@@ -173,11 +173,47 @@ impl Holder {
 }
 
 #[test]
-fn inline_docs_on_adjacent_fields_counted_apart() {
+fn one_line_docs_on_adjacent_children_counted_apart() {
     let source = "\
 struct Holder {
     /** first */ first: u8,
     /** second */ second: u8,
+}
+enum Kind {
+    /// one
+    One,
+    /// two
+    Two,
+}
+trait Run {
+    /// first
+    fn first();
+    /// second
+    fn second();
+}
+impl Holder {
+    /// first
+    fn first() {}
+    /// second
+    fn second() {}
+}
+extern \"C\" {
+    /// first
+    fn first();
+    /// second
+    fn second();
+}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn outer_and_inner_docs_on_one_mod_counted_apart() {
+    let source = "\
+/// one line
+mod inner {
+    //! first
+    //! second
 }
 ";
     assert!(lines(source).is_empty());
