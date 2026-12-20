@@ -37,7 +37,7 @@ pub fn restates(name: &str, text: &str) -> bool {
         return false;
     }
     let words: Vec<&str> = lowered
-        .split(|symbol: char| !is_word_char(symbol))
+        .split(|character: char| !is_word_char(character))
         .filter(|word| !word.is_empty())
         .collect();
     let mut name_words = split_name(name);
@@ -70,8 +70,8 @@ fn has_symbols(sentence: &str) -> bool {
 
 fn has_single_quoted(sentence: &str) -> bool {
     let chars: Vec<char> = sentence.chars().collect();
-    chars.iter().enumerate().any(|(index, symbol)| {
-        *symbol == '\''
+    chars.iter().enumerate().any(|(index, character)| {
+        *character == '\''
             && (index == 0 || !is_word_char(chars[index - 1]))
             && chars[index + 1..]
                 .iter()
@@ -80,8 +80,8 @@ fn has_single_quoted(sentence: &str) -> bool {
     })
 }
 
-fn is_word_char(symbol: char) -> bool {
-    symbol.is_alphanumeric() || symbol == '_'
+fn is_word_char(character: char) -> bool {
+    character.is_alphanumeric() || character == '_'
 }
 
 fn split_name(name: &str) -> Vec<String> {
