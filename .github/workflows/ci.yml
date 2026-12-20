@@ -14,7 +14,7 @@ jobs:
 
   lint:
     # yamllint disable-line rule:line-length
-    uses: mirurobotics/workflows/.github/workflows/rust-lint.yml@3ea75f63bcc851ae33358311fe370dfaa0c4541c
+    uses: mirurobotics/workflows/.github/workflows/rust-lint.yml@f4ca14c970d58503c4f7a7363937e3a542ae29c5
     with:
       runs-on: ubuntu-latest # standard GitHub-hosted runners are free in public repos
       rusttools-rev: ${{ github.sha }}
