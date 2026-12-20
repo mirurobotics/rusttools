@@ -38,8 +38,7 @@ struct Doc {
 
 #[derive(PartialEq)]
 enum DocPlacement {
-    Outer,
-    Inner,
+    Item,
     Module,
 }
 
@@ -103,9 +102,8 @@ impl<'ast> Visit<'ast> for DocVisitor {
             return;
         };
         let placement = match node.style {
-            syn::AttrStyle::Outer => DocPlacement::Outer,
             syn::AttrStyle::Inner(_) if self.is_module_owner => DocPlacement::Module,
-            syn::AttrStyle::Inner(_) => DocPlacement::Inner,
+            _ => DocPlacement::Item,
         };
         self.docs.push(Doc {
             owner: self.owner,
@@ -150,7 +148,7 @@ fn is_same_doc(above: &Doc, below: &Doc) -> bool {
 fn over_limit(group: &[Doc], limits: &Limits) -> Option<(usize, String)> {
     let limit = match group[0].placement {
         DocPlacement::Module => limits.doclen_module,
-        DocPlacement::Outer | DocPlacement::Inner => limits.doclen,
+        DocPlacement::Item => limits.doclen,
     };
     let count = prose_line_count(group);
     if limit == 0 || count <= limit {

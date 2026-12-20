@@ -208,6 +208,17 @@ extern \"C\" {
 }
 
 #[test]
+fn outer_and_inner_docs_on_one_trait_counted_together() {
+    let source = "\
+/// first
+trait Run {
+    //! second
+}
+";
+    assert_eq!(lines(source), vec![1]);
+}
+
+#[test]
 fn outer_and_inner_docs_on_one_mod_counted_apart() {
     let source = "\
 /// one line
