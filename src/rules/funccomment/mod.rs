@@ -1,6 +1,6 @@
 // internal crates
 use crate::rules::{
-    comments::{comments, is_continuation, is_suppressed, Comment},
+    comments::{comments, is_continuation, is_suppressed, Comment, DocKind},
     Diagnostic, Input, ALLOW_MARKER,
 };
 
@@ -16,7 +16,7 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
     visitor.visit_file(input.ast);
     let in_body: Vec<Comment> = comments(input.source)
         .into_iter()
-        .filter(|comment| comment.doc.is_none())
+        .filter(|comment| comment.doc == DocKind::Plain)
         .filter(|comment| visitor.is_in_body(comment))
         .collect();
     in_body

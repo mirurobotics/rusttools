@@ -7,7 +7,7 @@ use proc_macro2::{LineColumn, TokenStream, TokenTree};
 pub struct Comment {
     pub start: LineColumn,
     pub shape: CommentShape,
-    pub doc: Option<DocKind>,
+    pub doc: DocKind,
     pub text: String,
     pub is_own_line: bool,
 }
@@ -19,6 +19,7 @@ pub enum CommentShape {
 
 #[derive(PartialEq)]
 pub enum DocKind {
+    Plain,
     Outer,
     Inner,
 }
@@ -140,15 +141,15 @@ fn comment_shape(text: &str) -> CommentShape {
     CommentShape::Block
 }
 
-fn doc_kind(text: &str) -> Option<DocKind> {
+fn doc_kind(text: &str) -> DocKind {
     let symbol_at = |index: usize| text.chars().nth(index);
     match (symbol_at(1), symbol_at(2), symbol_at(3)) {
-        (_, Some('!'), _) => Some(DocKind::Inner),
-        (Some('/'), Some('/'), Some('/')) => None,
-        (Some('/'), Some('/'), _) => Some(DocKind::Outer),
-        (Some('*'), Some('*'), Some('*' | '/')) => None,
-        (Some('*'), Some('*'), _) => Some(DocKind::Outer),
-        _ => None,
+        (_, Some('!'), _) => DocKind::Inner,
+        (Some('/'), Some('/'), Some('/')) => DocKind::Plain,
+        (Some('/'), Some('/'), _) => DocKind::Outer,
+        (Some('*'), Some('*'), Some('*' | '/')) => DocKind::Plain,
+        (Some('*'), Some('*'), _) => DocKind::Outer,
+        _ => DocKind::Plain,
     }
 }
 
@@ -175,8 +176,8 @@ pub fn is_suppressed(group: &[Comment], rule: &str) -> bool {
 impl Comment {
     pub fn body(&self) -> &str {
         let opener_len = match self.doc {
-            Some(_) => "//!".len(),
-            None => "//".len(),
+            DocKind::Plain => "//".len(),
+            DocKind::Outer | DocKind::Inner => "//!".len(),
         };
         let body = &self.text[opener_len..];
         match self.shape {

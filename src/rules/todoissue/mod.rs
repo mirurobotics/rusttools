@@ -1,6 +1,6 @@
 // internal crates
 use crate::rules::{
-    comments::{comments, is_continuation, is_suppressed, Comment, CommentShape},
+    comments::{comments, is_continuation, is_suppressed, Comment, CommentShape, DocKind},
     Diagnostic, Input,
 };
 
@@ -35,8 +35,8 @@ fn unlinked_markers(group: &[Comment]) -> Vec<(usize, &'static str)> {
     let mut open = None;
     for comment in group {
         let body = match comment.doc {
-            Some(_) => comment.body(),
-            None => comment.body().trim_start_matches('/'),
+            DocKind::Plain => comment.body().trim_start_matches('/'),
+            DocKind::Outer | DocKind::Inner => comment.body(),
         };
         let text = body.trim_start_matches(is_bullet_or_space);
         let marker = todo_marker(text);
