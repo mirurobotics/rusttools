@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 // internal crates
 use crate::covgate::{self, CovgateOptions};
 use crate::covratchet;
+use crate::lint::{self, LintOptions};
 use crate::linter::{self, LinterOptions};
 use crate::llvmcov::{measure, ModuleCoverage};
 
@@ -37,6 +38,17 @@ const LLVM_COV_ARGS_HELP: &str = "Arguments after -- to append to the cargo llvm
 
 #[derive(Subcommand, Debug, PartialEq)]
 pub enum Command {
+    #[command(flatten)]
+    Coverage(CoverageCommand),
+    #[command(about = "Run the custom linter, cargo fmt, machete, audit and clippy")]
+    Lint {
+        #[command(flatten)]
+        opts: LintOptions,
+    },
+}
+
+#[derive(Subcommand, Debug, PartialEq)]
+pub enum CoverageCommand {
     #[command(
         about = "Check per-module coverage against .covgate thresholds or --default-threshold, \
                  failing loose .covgate thresholds unless --no-tightness is set"
@@ -61,7 +73,10 @@ pub enum Command {
 pub fn run(cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
     let base_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     match &cli.command {
-        Some(command) => run_coverage(&base_dir, command, measure, stdout, stderr),
+        Some(Command::Coverage(command)) => {
+            run_coverage(&base_dir, command, measure, stdout, stderr)
+        }
+        Some(Command::Lint { opts }) => lint::run(&base_dir, opts, lint::run_cargo, stdout, stderr),
         None => linter::run(
             &base_dir,
             cli.path.as_deref(),
@@ -75,13 +90,16 @@ pub fn run(cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
 
 fn run_coverage(
     base_dir: &Path,
-    command: &Command,
+    command: &CoverageCommand,
     measure: fn(&Path, &[String]) -> Result<Vec<ModuleCoverage>, String>,
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> i32 {
     let _ = writeln!(stdout, "Running tests with coverage instrumentation...\n");
-    let (Command::Covgate { llvm_cov_args, .. } | Command::Covratchet { llvm_cov_args }) = command;
+    let llvm_cov_args = match command {
+        CoverageCommand::Covgate { llvm_cov_args, .. } => llvm_cov_args,
+        CoverageCommand::Covratchet { llvm_cov_args } => llvm_cov_args,
+    };
     let modules = match measure(base_dir, llvm_cov_args) {
         Ok(modules) => modules,
         Err(error) => {
@@ -90,8 +108,8 @@ fn run_coverage(
         }
     };
     match command {
-        Command::Covgate { opts, .. } => covgate::run(&modules, opts, stdout),
-        Command::Covratchet { .. } => covratchet::run(&modules, stdout, stderr),
+        CoverageCommand::Covgate { opts, .. } => covgate::run(&modules, opts, stdout),
+        CoverageCommand::Covratchet { .. } => covratchet::run(&modules, stdout, stderr),
     }
 }
 

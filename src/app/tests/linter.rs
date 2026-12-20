@@ -89,3 +89,23 @@ fn run_without_subcommand_applies_linter_flags() {
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("[funclen]"));
 }
+
+#[test]
+fn run_without_subcommand_fix_rewrites_file() {
+    let dir = tempdir().unwrap();
+    let config = dir.path().join(".lint-imports.toml");
+    fs::write(config, "internal_crates = []\n").unwrap();
+    let file = dir.path().join("fix.rs");
+    let source = "use crate::filesys::dir::Dir;\nuse crate::filesys::Overwrite;\n";
+    fs::write(&file, source).unwrap();
+    let path = dir.path().to_str().unwrap();
+    let cli = Cli::parse_from(["lint-imports", "--path", path, "--fix"]);
+
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let exit_code = run(&cli, &mut stdout, &mut stderr);
+    let fixed = fs::read_to_string(&file).unwrap();
+
+    assert_eq!(exit_code, 0);
+    assert!(fixed.contains("use crate::filesys::{Overwrite, dir::Dir};"));
+}
