@@ -4,6 +4,9 @@ use crate::rules::{
     Diagnostic, Input,
 };
 
+// external crates
+use proc_macro2::TokenStream;
+
 const NAME: &str = "commentedcode";
 const MESSAGE: &str = "commented-out code; delete it instead";
 
@@ -30,7 +33,7 @@ fn find_code(group: &[Comment]) -> Option<usize> {
 }
 
 fn code_start(run: &[Comment]) -> Option<usize> {
-    let start = if is_code(&joined(run)) {
+    let start = if parse(run) == Parsed::Code {
         run.iter()
             .position(|comment| !code_text(comment).trim().is_empty())
     } else {
@@ -44,7 +47,9 @@ fn code_start(run: &[Comment]) -> Option<usize> {
 fn starts_code(run: &[Comment]) -> bool {
     (1..=run.len())
         .filter(|&end| end == 1 || end == run.len() || ends_statement(&run[end - 1]))
-        .any(|end| is_code(&joined(&run[..end])))
+        .map(|end| parse(&run[..end]))
+        .find(|parsed| *parsed != Parsed::NotCode)
+        .is_some_and(|parsed| parsed == Parsed::Code)
 }
 
 fn can_start_code(comment: &Comment) -> bool {
@@ -65,6 +70,26 @@ fn ends_statement(comment: &Comment) -> bool {
         .any(|end| text[..end].trim_end().ends_with([';', '}']))
 }
 
+#[derive(PartialEq)]
+enum Parsed {
+    Code,
+    NotCode,
+    FailsBeforeLastLine,
+}
+
+fn parse(run: &[Comment]) -> Parsed {
+    let text = format!("{{\n{}\n}}", joined(run));
+    let Ok(tokens) = text.parse::<TokenStream>() else {
+        return Parsed::NotCode;
+    };
+    let last_code_line = text.lines().count() - 1;
+    match syn::parse2::<syn::Block>(tokens) {
+        Ok(block) if is_code_block(&block.stmts) => Parsed::Code,
+        Err(err) if err.span().start().line < last_code_line => Parsed::FailsBeforeLastLine,
+        _ => Parsed::NotCode,
+    }
+}
+
 fn joined(run: &[Comment]) -> String {
     run.iter().map(code_text).collect::<Vec<_>>().join("\n")
 }
@@ -75,11 +100,6 @@ fn code_text(comment: &Comment) -> &str {
         CommentShape::Line => body.strip_prefix(' ').unwrap_or(body),
         CommentShape::Block => body,
     }
-}
-
-fn is_code(text: &str) -> bool {
-    syn::parse_str::<syn::Block>(&format!("{{\n{text}\n}}"))
-        .is_ok_and(|block| is_code_block(&block.stmts))
 }
 
 fn is_code_block(stmts: &[syn::Stmt]) -> bool {
