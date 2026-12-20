@@ -255,12 +255,12 @@ impl Comment {
         self.doc == DocKind::Plain && self.is_own_line
     }
 
-    pub fn is_allow_marker(&self) -> bool {
-        self.text.contains(ALLOW_MARKER)
-    }
-
     pub fn end_line(&self) -> usize {
         self.start.line + self.text.matches('\n').count()
+    }
+
+    pub fn is_allow_marker(&self) -> bool {
+        self.text.contains(ALLOW_MARKER)
     }
 
     pub fn body(&self) -> &str {
