@@ -1,7 +1,3 @@
-pub fn is_outer(attr: &&syn::Attribute) -> bool {
-    matches!(attr.style, syn::AttrStyle::Outer)
-}
-
 pub fn is_doc(attr: &&syn::Attribute) -> bool {
     doc_value(attr).is_some()
 }

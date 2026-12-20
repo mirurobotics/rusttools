@@ -6,8 +6,8 @@ use std::path::Path;
 // internal crates
 use crate::rules::{
     docrestate::words::restates,
-    docs::{doc_text, is_doc, is_outer},
-    is_allowed_on_line_or_previous, Diagnostic, Input,
+    docs::{doc_text, is_doc},
+    is_allowed_on_line_or_previous, is_outer, Diagnostic, Input,
 };
 
 // external crates

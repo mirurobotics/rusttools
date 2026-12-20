@@ -183,6 +183,10 @@ pub fn is_test_fn(item_fn: &syn::ItemFn) -> bool {
     })
 }
 
+pub fn is_outer(attr: &&syn::Attribute) -> bool {
+    matches!(attr.style, syn::AttrStyle::Outer)
+}
+
 pub fn is_constant_pattern(node: &syn::PatIdent) -> bool {
     node.by_ref.is_none()
         && node.mutability.is_none()

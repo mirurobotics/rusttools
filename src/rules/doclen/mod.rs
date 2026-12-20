@@ -1,7 +1,6 @@
 // internal crates
 use crate::rules::{
-    docs::{doc_text, is_outer},
-    is_allowed_on_line_or_previous, Diagnostic, Input, Limits,
+    docs::doc_text, is_allowed_on_line_or_previous, is_outer, Diagnostic, Input, Limits,
 };
 
 // external crates
