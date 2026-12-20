@@ -1,5 +1,8 @@
 // internal crates
-use crate::rules::{is_allowed_on_line_or_previous, Diagnostic, Input, Limits};
+use crate::rules::{
+    docs::{doc_value, is_outer, literal_text},
+    is_allowed_on_line_or_previous, Diagnostic, Input, Limits,
+};
 
 // external crates
 use syn::spanned::Spanned;
@@ -98,7 +101,7 @@ impl<'ast> Visit<'ast> for DocVisitor {
     }
 
     fn visit_attribute(&mut self, node: &'ast syn::Attribute) {
-        let Some(text) = doc_text(node) else {
+        let Some(text) = doc_value(node).and_then(literal_text) else {
             return;
         };
         let placement = match node.style {
@@ -118,26 +121,6 @@ impl DocVisitor {
     fn enter_owner(&mut self, is_module: bool) {
         self.owner += 1;
         self.is_module_owner = is_module;
-    }
-}
-
-fn is_outer(attr: &&syn::Attribute) -> bool {
-    matches!(attr.style, syn::AttrStyle::Outer)
-}
-
-fn doc_text(attr: &syn::Attribute) -> Option<String> {
-    let syn::Meta::NameValue(meta) = &attr.meta else {
-        return None;
-    };
-    if !meta.path.is_ident("doc") {
-        return None;
-    }
-    match &meta.value {
-        syn::Expr::Lit(syn::ExprLit {
-            lit: syn::Lit::Str(text),
-            ..
-        }) => Some(text.value()),
-        _ => None,
     }
 }
 

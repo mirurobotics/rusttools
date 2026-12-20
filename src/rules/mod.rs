@@ -1,6 +1,7 @@
 mod comments;
 mod doclen;
 mod docrestate;
+mod docs;
 mod errfmt;
 mod fieldassert;
 mod filelen;
