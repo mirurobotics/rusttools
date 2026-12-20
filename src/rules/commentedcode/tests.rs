@@ -98,7 +98,7 @@ fn code_with_trailing_comment_between_prose_reported() {
 }
 
 #[test]
-fn code_block_with_trailing_comment_between_prose_reported() {
+fn code_block_with_trailing_comment_reported() {
     let source = concat!(
         "// Before:\n// if ready {\n//     run();\n// } // old\n// Now cached.\n\n",
         "// Before:\n// if ready {\n//     run();\n// } /* old */\n// Now cached.\n",
