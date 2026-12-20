@@ -4,7 +4,9 @@ mod words;
 use std::path::Path;
 
 // internal crates
-use crate::rules::{docrestate::words::restates, is_allowed_on_line_or_previous, Diagnostic, Input};
+use crate::rules::{
+    docrestate::words::restates, is_allowed_on_line_or_previous, Diagnostic, Input,
+};
 
 // external crates
 use syn::spanned::Spanned;
