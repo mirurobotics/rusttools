@@ -9,7 +9,7 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 
 const NAME: &str = "privdoc";
-const MESSAGE: &str = "doc comment outside the exported API; only `pub` items may be documented";
+const MESSAGE: &str = "doc comment on an item outside the exported (`pub`) API";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut visitor = DocVisitor {

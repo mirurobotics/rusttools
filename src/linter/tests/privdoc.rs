@@ -20,8 +20,8 @@ fn run_privdoc_check_reports_private_doc() {
     let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
-    assert!(stdout.contains(":1: doc comment outside the exported API;"));
-    assert!(stdout.contains(" only `pub` items may be documented [privdoc]"));
+    assert!(stdout.contains(":1: doc comment on an item"));
+    assert!(stdout.contains(" outside the exported (`pub`) API [privdoc]"));
 }
 
 #[test]

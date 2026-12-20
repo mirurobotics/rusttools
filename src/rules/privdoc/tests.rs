@@ -10,7 +10,7 @@ fn private_doc_reported_with_message() {
 /// Runs.
 fn run() {}
 ";
-    let expected = "doc comment outside the exported API; only `pub` items may be documented";
+    let expected = "doc comment on an item outside the exported (`pub`) API";
     assert_eq!(messages(source), vec![expected]);
 }
 
@@ -97,8 +97,12 @@ union Bits {
     /// f
     pub value: u8,
 }
+pub union Shown {
+    /// g
+    value: u8,
+}
 ";
-    assert_eq!(lines(source), vec![2, 4, 8, 14, 18]);
+    assert_eq!(lines(source), vec![2, 4, 8, 14, 18, 22]);
 }
 
 #[test]
@@ -203,6 +207,17 @@ fn other() {}
 fn third() {}
 ";
     assert_eq!(lines(source), vec![7]);
+}
+
+#[test]
+fn doc_below_other_attributes_reported_at_doc_line() {
+    let source = "\
+// lint:allow(privdoc)
+#[derive(Debug)]
+/// a
+struct Holder;
+";
+    assert_eq!(lines(source), vec![3]);
 }
 
 fn lines(source: &str) -> Vec<usize> {
