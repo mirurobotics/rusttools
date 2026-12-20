@@ -15,12 +15,14 @@ Inside this repo, `cargo run -- <flags>` runs the same binary.
 
 | Flag | Default | Purpose |
 | --- | --- | --- |
-| `--path <dir>` | | Files to check for imports, `funclen`, `filelen`, `funcorder`, `nestdepth`, `todoissue`, `varname`, `namelen`, `errfmt`, `mutableglobal`, `funccomment`, `privdoc` and `docrestate` |
+| `--path <dir>` | | Files to check for imports, `funclen`, `filelen`, `funcorder`, `nestdepth`, `todoissue`, `varname`, `namelen`, `errfmt`, `mutableglobal`, `funccomment`, `privdoc`, `docrestate` and `doclen` |
 | `--fix` | off | Rewrite import blocks in place |
 | `--config <file>` | nearest `.lint-imports.toml` | Import group labels and internal crates |
 | `--funclen-threshold <n>` | 30 | Max code lines per function, tests included; a multi-line struct, array or `vec!` literal counts as one unless it contains a block, match or closure; macro arguments are parsed and inspected in statement and expression position; 0 disables |
 | `--filelen-threshold <n>` | 300 | Max code lines per file, tests included; 0 disables |
 | `--nestdepth-threshold <n>` | 2 | Max nested control-flow blocks (`if`/`else`, `match`, loops) in a function or closure body, tests included: `else if`, match arms and `let`-`else` add no depth, plain `else` contents count like the then-branch, and closures and `async` blocks start at depth 0; 0 disables |
+| `--doclen-threshold <n>` | 1 | Max prose lines per doc comment outside function bodies; an item's doc comments count together; blank first and last lines are not counted; 0 disables |
+| `--doclen-module-threshold <n>` | 20 | Max prose lines per inner (`//!`) doc comment of a file or `mod`; 0 disables |
 | `--assert-paths <dir>...` | | Test files to check for `field-by-field-assert` |
 | `--assert-threshold <n>` | 4 | Field asserts on one receiver that trigger it |
 
@@ -38,6 +40,7 @@ To suppress a rule:
 - `funccomment`: put `// lint:allow(funccomment)` on a line of the same run of whole-line comments, or inside the trailing comment itself. A run of whole-line comments is reported once. `lint:allow` markers and comments that start with `SAFETY:` are never reported.
 - `privdoc`: put `// lint:allow(privdoc)` on the line where the doc comment starts, or on the line directly above it. A doc comment on an item outside the exported API is reported. An item must be plain `pub`, as `pub(crate)` and other restricted visibilities count as private, and a field's struct must be `pub` too. Enum variants and trait items follow their enum or trait, and impl items their own visibility, so trait impl items are always reported, and so is clap help text on a private type. A file's own `//!` docs, docs inside function bodies, and `impl` blocks, `macro_rules!`, `use` and `extern` items are skipped.
 - `docrestate`: put `// lint:allow(docrestate)` on the line directly above the doc comment. An outer doc comment (`///` or `/** */`) outside function bodies on a function, method, struct, enum, union, trait, type alias, constant, static, module, associated item, named field or variant is reported when, apart from filler words such as `the` or `returns`, it only repeats the item's name or the words in it. Text with quotes, backticks or standalone symbols such as `+` or `[]` is never reported.
+- `doclen`: put `// lint:allow(doclen)` on the line directly above the doc comment.
 - `field-by-field-assert`: put `// lint:allow(field-by-field-assert)` anywhere from the line with the test body's opening brace through the line with its closing brace.
 
 Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed. Each directory under `src` with measured files is a module, and its region coverage counts only the files directly in it. Its minimum is the first line of its `.covgate` file, in percent, or `--default-threshold` without one. cargo-llvm-cov leaves `tests.rs` files and `tests/` directories out of the report, so they are not modules:
