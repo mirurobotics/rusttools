@@ -71,7 +71,8 @@ fn code_start(run: &[CommentLine]) -> Option<usize> {
     let line = if is_code(&joined) {
         run.iter().find(|line| !line.text.trim().is_empty())
     } else {
-        run.iter().find(|line| !line.is_indented && is_code(line.text))
+        run.iter()
+            .find(|line| !line.is_indented && is_code(line.text))
     };
     line.map(|line| line.number)
 }
