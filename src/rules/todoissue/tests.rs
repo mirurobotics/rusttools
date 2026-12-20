@@ -79,6 +79,18 @@ fn empty_comment_line_ends_todo() {
 }
 
 #[test]
+fn todo_in_multiline_string_not_reported() {
+    let source = "const TEXT: &str = \"first\n// TODO: fix\n\";\n";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn todo_line_in_block_comment_not_reported() {
+    let source = "/*\n// TODO: fix\n*/\nfn f() {}\n";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
 fn code_line_ends_comment_group() {
     let source = "// TODO: fix\nfn f() {}\n// See https://a.io/6.\n";
     assert_eq!(lines(source), vec![1]);
@@ -123,6 +135,11 @@ fn bare_extra_slashes_line_ends_todo() {
 fn extra_slashes_continuation_line_allowed() {
     let source = "// TODO: a\n//// See https://a.io/1\n";
     assert!(lines(source).is_empty());
+}
+
+#[test]
+fn doc_comment_slashes_not_trimmed() {
+    assert!(lines("//!// TODO: fix\nfn f() {}\n").is_empty());
 }
 
 #[test]
