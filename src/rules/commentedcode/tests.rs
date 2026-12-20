@@ -83,6 +83,12 @@ fn indented_example_after_prose_not_reported() {
 }
 
 #[test]
+fn tab_after_comment_space_counts_as_indented() {
+    let source = "// Use it like so:\n// \tclient.run();\n";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
 fn block_comment_code_reported_at_opener() {
     let source = "fn f() {}\n/*\nlet x = 1;\nrun(x);\n*/\n";
     assert_eq!(lines(source), vec![2]);

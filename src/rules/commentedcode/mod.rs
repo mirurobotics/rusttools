@@ -56,8 +56,7 @@ fn code_text(comment: &Comment) -> &str {
 }
 
 fn is_judged_alone(comment: &Comment) -> bool {
-    let body = comment.body();
-    let is_indented = body.starts_with('\t') || body.starts_with("  ");
+    let is_indented = code_text(comment).starts_with([' ', '\t']);
     matches!(comment.shape, CommentShape::Line) && !is_indented
 }
 
