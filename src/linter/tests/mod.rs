@@ -1,3 +1,4 @@
+mod commentedcode;
 mod config;
 mod docrestate;
 mod errfmt;

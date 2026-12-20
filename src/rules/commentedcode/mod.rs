@@ -114,3 +114,6 @@ fn is_block_statement(expr: &syn::Expr) -> bool {
             | syn::Expr::While(_)
     )
 }
+
+#[cfg(test)]
+mod tests;
