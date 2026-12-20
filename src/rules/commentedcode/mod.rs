@@ -26,7 +26,7 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
 }
 
 fn find_code(group: &[Comment]) -> Option<usize> {
-    group.split(Comment::is_marker).find_map(code_start)
+    group.split(Comment::is_allow_marker).find_map(code_start)
 }
 
 fn code_start(run: &[Comment]) -> Option<usize> {

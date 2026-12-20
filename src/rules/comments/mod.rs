@@ -193,7 +193,7 @@ pub fn is_suppressed(group: &[Comment], rule: &str) -> bool {
 }
 
 pub fn first_unmarked(group: &[Comment]) -> Option<&Comment> {
-    group.iter().find(|comment| !comment.is_marker())
+    group.iter().find(|comment| !comment.is_allow_marker())
 }
 
 pub struct FnBodies {
@@ -255,7 +255,7 @@ impl Comment {
         self.doc == DocKind::Plain && self.is_own_line
     }
 
-    pub fn is_marker(&self) -> bool {
+    pub fn is_allow_marker(&self) -> bool {
         self.text.contains(ALLOW_MARKER)
     }
 
