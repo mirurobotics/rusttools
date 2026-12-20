@@ -88,11 +88,7 @@ impl<'ast> Visit<'ast> for DocVisitor<'_> {
 
 impl DocVisitor<'_> {
     fn check_doc(&mut self, attrs: &[syn::Attribute], ident: &syn::Ident) {
-        let docs: Vec<&syn::Attribute> = attrs
-            .iter()
-            .filter(is_outer)
-            .filter(|attr| is_doc(attr))
-            .collect();
+        let docs: Vec<&syn::Attribute> = attrs.iter().filter(is_outer).filter(is_doc).collect();
         let Some(first) = docs.first() else {
             return;
         };

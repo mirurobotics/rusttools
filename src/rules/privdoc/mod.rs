@@ -107,7 +107,7 @@ impl DocVisitor<'_> {
         if is_exported {
             return;
         }
-        let Some(doc) = attrs.iter().find(|attr| is_doc(attr)) else {
+        let Some(doc) = attrs.iter().find(is_doc) else {
             return;
         };
         let line = doc.span().start().line;
