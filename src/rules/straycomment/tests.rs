@@ -77,6 +77,17 @@ fn sig(
 }
 
 #[test]
+fn header_after_shebang_not_reported() {
+    let source = "\
+#!/usr/bin/env rust-script
+// Copyright 2026 Example.
+
+fn main() {}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
 fn comments_in_function_bodies_not_reported() {
     let source = "\
 fn run() {

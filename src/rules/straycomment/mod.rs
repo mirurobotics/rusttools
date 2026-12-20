@@ -13,7 +13,7 @@ const MESSAGE: &str =
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let bodies = FnBodies::new(input.ast);
-    let tokens = tokens(input.source);
+    let tokens = code_tokens(input);
     let outside: Vec<Comment> = comments(input.source)
         .into_iter()
         .filter(|comment| comment.doc == DocKind::Plain && comment.is_own_line)
@@ -31,6 +31,14 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
             message: MESSAGE.to_string(),
         })
         .collect()
+}
+
+fn code_tokens(input: &Input) -> Vec<Token> {
+    let mut tokens = tokens(input.source);
+    if input.ast.shebang.is_some() {
+        tokens.retain(|token| token.start.line > 1);
+    }
+    tokens
 }
 
 fn is_stray(group: &[Comment], tokens: &[Token]) -> bool {
