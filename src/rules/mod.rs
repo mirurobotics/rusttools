@@ -1,6 +1,7 @@
 mod comments;
 mod doclen;
 mod docrestate;
+mod docs;
 mod errfmt;
 mod fieldassert;
 mod filelen;
@@ -180,6 +181,10 @@ pub fn is_test_fn(item_fn: &syn::ItemFn) -> bool {
         }
         false
     })
+}
+
+pub fn is_outer(attr: &&syn::Attribute) -> bool {
+    matches!(attr.style, syn::AttrStyle::Outer)
 }
 
 pub fn is_constant_pattern(node: &syn::PatIdent) -> bool {
