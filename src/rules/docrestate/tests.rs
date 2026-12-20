@@ -1,5 +1,8 @@
+// standard crates
+use std::path::Path;
+
 // internal crates
-use crate::rules::docrestate::tests::*;
+use crate::rules::{docrestate::*, Limits};
 
 #[test]
 fn restating_doc_reported_with_message() {
@@ -114,6 +117,20 @@ fn stop() {}
 }
 
 #[test]
+fn inner_docs_not_read() {
+    let source = "\
+/// The parser.
+mod parser {
+    //! Splits import blocks into statements.
+}
+mod runner {
+    //! The runner.
+}
+";
+    assert_eq!(lines(source), vec![1]);
+}
+
+#[test]
 fn quoted_values_and_symbols_not_reported() {
     let source = r#"
 /// Separator is "/".
@@ -186,4 +203,19 @@ fn run() {}
 fn stop() {}
 ";
     assert_eq!(lines(source), vec![5]);
+}
+
+fn lines(source: &str) -> Vec<usize> {
+    check(source).into_iter().map(|diag| diag.line).collect()
+}
+
+fn check(source: &str) -> Vec<Diagnostic> {
+    let ast = syn::parse_file(source).unwrap();
+    let limits = Limits::default();
+    super::check(&Input {
+        path: Path::new("src/lib.rs"),
+        source,
+        ast: &ast,
+        limits: &limits,
+    })
 }

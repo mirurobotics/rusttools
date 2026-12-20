@@ -1,5 +1,5 @@
 // internal crates
-use crate::rules::docrestate::*;
+use crate::rules::docrestate::words::*;
 
 #[test]
 fn has_single_quoted_finds_quoted_text() {
