@@ -1,40 +1,21 @@
 // internal crates
-use crate::rules::{has_allow_marker, Diagnostic, Input};
+use crate::rules::{
+    comments::{comments, is_continuation, is_suppressed, Comment, CommentShape, DocKind},
+    Diagnostic, Input,
+};
 
 const NAME: &str = "todoissue";
 const MARKERS: [&str; 2] = ["TODO", "FIXME"];
 const MESSAGE: &str = "comment must include an issue link (an http or https URL)";
 
-#[derive(PartialEq)]
-enum CommentStyle {
-    Line,
-    OuterDoc,
-    InnerDoc,
-}
-
-struct Comment<'a> {
-    line: usize,
-    style: CommentStyle,
-    text: &'a str,
-}
-
 pub fn check(input: &Input) -> Vec<Diagnostic> {
-    let comments: Vec<Comment> = input
-        .source
-        .lines()
-        .enumerate()
-        .filter_map(|(index, line)| {
-            let (style, text) = parse_comment(line)?;
-            Some(Comment {
-                line: index + 1,
-                style,
-                text,
-            })
-        })
+    let line_comments: Vec<Comment> = comments(input.source)
+        .into_iter()
+        .filter(is_whole_line_comment)
         .collect();
-    comments
-        .chunk_by(|a, b| a.style == b.style && a.line + 1 == b.line)
-        .filter(|group| !is_suppressed(group))
+    line_comments
+        .chunk_by(|above, below| above.doc == below.doc && is_continuation(above, below))
+        .filter(|group| !is_suppressed(group, NAME))
         .flat_map(unlinked_markers)
         .map(|(line, marker)| Diagnostic {
             file: input.path.to_path_buf(),
@@ -45,32 +26,23 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
         .collect()
 }
 
-fn parse_comment(line: &str) -> Option<(CommentStyle, &str)> {
-    let body = line.trim_start().strip_prefix("//")?;
-    if let Some(text) = body.strip_prefix('!') {
-        return Some((CommentStyle::InnerDoc, text));
-    }
-    match body.strip_prefix('/') {
-        Some(text) if !text.starts_with('/') => Some((CommentStyle::OuterDoc, text)),
-        _ => Some((CommentStyle::Line, body.trim_start_matches('/'))),
-    }
-}
-
-fn is_suppressed(group: &[Comment]) -> bool {
-    group
-        .iter()
-        .any(|comment| has_allow_marker(comment.text, NAME))
+fn is_whole_line_comment(comment: &Comment) -> bool {
+    matches!(comment.shape, CommentShape::Line) && comment.is_own_line
 }
 
 fn unlinked_markers(group: &[Comment]) -> Vec<(usize, &'static str)> {
     let mut unlinked = Vec::new();
     let mut open = None;
     for comment in group {
-        let text = comment.text.trim_start_matches(is_bullet_or_space);
+        let body = match comment.doc {
+            DocKind::Plain => comment.body().trim_start_matches('/'),
+            DocKind::Outer | DocKind::Inner => comment.body(),
+        };
+        let text = body.trim_start_matches(is_bullet_or_space);
         let marker = todo_marker(text);
         if text.is_empty() || marker.is_some() {
             unlinked.extend(open.take());
-            open = marker.map(|marker| (comment.line, marker));
+            open = marker.map(|marker| (comment.start.line, marker));
         }
         if has_link(text) {
             open = None;
