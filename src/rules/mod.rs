@@ -1,5 +1,6 @@
 mod commentedcode;
 mod comments;
+mod docrestate;
 mod errfmt;
 mod fieldassert;
 mod filelen;
@@ -87,6 +88,7 @@ pub const PATH_RULES: &[Rule] = &[
     mutableglobal::check,
     funccomment::check,
     privdoc::check,
+    docrestate::check,
     commentedcode::check,
 ];
 
