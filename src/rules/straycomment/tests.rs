@@ -77,6 +77,30 @@ fn sig(
 }
 
 #[test]
+fn every_run_before_first_token_not_reported() {
+    let source = "\
+// Copyright 2026 Example.
+
+// Licensed under the example license.
+
+fn run() {}
+";
+    assert!(lines(source).is_empty());
+}
+
+#[test]
+fn comment_after_inner_docs_reported() {
+    let source = "\
+//! Crate docs.
+
+// loose note
+
+fn run() {}
+";
+    assert_eq!(lines(source), vec![3]);
+}
+
+#[test]
 fn header_after_shebang_not_reported() {
     let source = "\
 #!/usr/bin/env rust-script
