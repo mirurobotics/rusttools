@@ -15,7 +15,6 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut visitor = DocVisitor {
         path: input.path,
         lines: input.source.lines().collect(),
-        is_parent_pub: false,
         diagnostics: Vec::new(),
     };
     visitor.visit_file(input.ast);
@@ -25,7 +24,6 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
 struct DocVisitor<'a> {
     path: &'a Path,
     lines: Vec<&'a str>,
-    is_parent_pub: bool,
     diagnostics: Vec<Diagnostic>,
 }
 
@@ -59,15 +57,24 @@ impl<'ast> Visit<'ast> for DocVisitor<'_> {
     }
 
     fn visit_item_struct(&mut self, node: &'ast syn::ItemStruct) {
-        self.is_parent_pub = is_pub(&node.vis);
-        self.check_docs(&node.attrs, self.is_parent_pub);
-        syn::visit::visit_item_struct(self, node);
+        let is_exported = is_pub(&node.vis);
+        self.check_docs(&node.attrs, is_exported);
+        for field in &node.fields {
+            self.check_docs(&field.attrs, is_exported && is_pub(&field.vis));
+        }
     }
 
     fn visit_item_trait(&mut self, node: &'ast syn::ItemTrait) {
-        self.is_parent_pub = is_pub(&node.vis);
-        self.check_docs(&node.attrs, self.is_parent_pub);
-        syn::visit::visit_item_trait(self, node);
+        let is_exported = is_pub(&node.vis);
+        self.check_docs(&node.attrs, is_exported);
+        for item in &node.items {
+            match item {
+                syn::TraitItem::Const(item) => self.check_docs(&item.attrs, is_exported),
+                syn::TraitItem::Fn(item) => self.check_docs(&item.attrs, is_exported),
+                syn::TraitItem::Type(item) => self.check_docs(&item.attrs, is_exported),
+                _ => {}
+            }
+        }
     }
 
     fn visit_item_type(&mut self, node: &'ast syn::ItemType) {
@@ -75,25 +82,11 @@ impl<'ast> Visit<'ast> for DocVisitor<'_> {
     }
 
     fn visit_item_union(&mut self, node: &'ast syn::ItemUnion) {
-        self.is_parent_pub = is_pub(&node.vis);
-        self.check_docs(&node.attrs, self.is_parent_pub);
-        syn::visit::visit_item_union(self, node);
-    }
-
-    fn visit_field(&mut self, node: &'ast syn::Field) {
-        self.check_docs(&node.attrs, self.is_parent_pub && is_pub(&node.vis));
-    }
-
-    fn visit_trait_item_const(&mut self, node: &'ast syn::TraitItemConst) {
-        self.check_docs(&node.attrs, self.is_parent_pub);
-    }
-
-    fn visit_trait_item_fn(&mut self, node: &'ast syn::TraitItemFn) {
-        self.check_docs(&node.attrs, self.is_parent_pub);
-    }
-
-    fn visit_trait_item_type(&mut self, node: &'ast syn::TraitItemType) {
-        self.check_docs(&node.attrs, self.is_parent_pub);
+        let is_exported = is_pub(&node.vis);
+        self.check_docs(&node.attrs, is_exported);
+        for field in &node.fields.named {
+            self.check_docs(&field.attrs, is_exported && is_pub(&field.vis));
+        }
     }
 
     fn visit_impl_item_const(&mut self, node: &'ast syn::ImplItemConst) {

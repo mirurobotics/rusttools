@@ -149,6 +149,8 @@ trait Hidden {
     type Item;
     /// g
     fn run();
+    /// h
+    shown!();
 }
 ";
     assert_eq!(lines(source), vec![9, 11, 13, 15]);
