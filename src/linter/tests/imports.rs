@@ -200,6 +200,64 @@ use std::fmt::Debug;
     assert!(stderr.contains("warning: could not read"));
 }
 
+#[test]
+fn run_prints_import_paths_relative_to_base_dir() {
+    let dir = tempdir().unwrap();
+    let base_dir = fs::canonicalize(dir.path()).unwrap();
+    let src = base_dir.join("src");
+    fs::create_dir(&src).unwrap();
+    fs::write(src.join("app.rs"), "use crate::app::state::AppState;\n").unwrap();
+
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let opts = LinterOptions::default();
+
+    let exit_code = run(
+        &base_dir,
+        Some(Path::new("src")),
+        false,
+        &opts,
+        &mut stdout,
+        &mut stderr,
+    );
+    let stdout = String::from_utf8(stdout).unwrap();
+
+    assert_eq!(exit_code, 1);
+    assert!(
+        stdout.starts_with("src/app.rs:1: "),
+        "unexpected stdout: {stdout:?}"
+    );
+}
+
+#[test]
+fn run_fix_prints_fixed_paths_relative_to_base_dir() {
+    let dir = tempdir().unwrap();
+    let base_dir = fs::canonicalize(dir.path()).unwrap();
+    let src = base_dir.join("src");
+    fs::create_dir(&src).unwrap();
+    fs::write(src.join("app.rs"), "use std::fmt::Debug;\n").unwrap();
+
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let opts = LinterOptions::default();
+
+    let exit_code = run(
+        &base_dir,
+        Some(Path::new("src")),
+        true,
+        &opts,
+        &mut stdout,
+        &mut stderr,
+    );
+    let stdout = String::from_utf8(stdout).unwrap();
+
+    assert_eq!(exit_code, 0);
+    assert!(
+        stdout.starts_with("fixed: src/app.rs\n"),
+        "unexpected stdout: {stdout:?}"
+    );
+}
+
 fn fix_nested_file(nested: &str, file_name: &str, source: &str) -> String {
     let dir = tempdir().unwrap();
     let config_path = dir.path().join(".lint-imports.toml");
