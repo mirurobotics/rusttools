@@ -61,7 +61,9 @@ pub fn comments(source: &str) -> Vec<Comment> {
 
 fn code_chars(source: &str) -> Vec<(LineColumn, char)> {
     let mut chars = source_chars(source);
-    let literals = tokens(source).into_iter().filter(|token| token.kind == TokenKind::Literal);
+    let literals = tokens(source)
+        .into_iter()
+        .filter(|token| token.kind == TokenKind::Literal);
     for Token { start, end, .. } in literals {
         let first = chars.partition_point(|pair| pair.0 < start);
         let is_doc_comment = chars.get(first).is_some_and(|pair| pair.1 == '/');

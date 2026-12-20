@@ -36,9 +36,13 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
 fn is_stray(group: &[Comment], tokens: &[Token]) -> bool {
     let first_line = group[0].start.line;
     let last_line = group[group.len() - 1].end_line();
-    let is_header = tokens.first().is_none_or(|token| token.start.line > first_line);
+    let is_header = tokens
+        .first()
+        .is_none_or(|token| token.start.line > first_line);
     let below = tokens.partition_point(|token| token.start.line <= last_line);
-    let is_above_code = tokens.get(below).is_some_and(|token| is_code_at(token, last_line + 1));
+    let is_above_code = tokens
+        .get(below)
+        .is_some_and(|token| is_code_at(token, last_line + 1));
     !is_header && !is_above_code
 }
 
