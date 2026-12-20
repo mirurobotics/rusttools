@@ -122,9 +122,6 @@ fn check_headers(
     }
 }
 
-/// Locate the header comment for the use statement starting at `first_line`
-/// by walking backward from it, skipping blank lines, until the nearest
-/// comment or another use statement.
 fn find_header(block: &ImportBlock, first_line: usize, expected_label: &str) -> HeaderMatch {
     let idx = block
         .items
@@ -157,7 +154,6 @@ fn header_match(trimmed: &str, expected_label: &str) -> HeaderMatch {
     HeaderMatch::Missing
 }
 
-/// Check if a comment looks like a group header.
 fn is_group_header(text: &str) -> bool {
     let lowered = text.trim().to_lowercase();
     lowered.starts_with("// standard")
