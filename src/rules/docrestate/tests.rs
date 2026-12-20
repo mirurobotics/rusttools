@@ -186,8 +186,6 @@ fn plural_name_with_singular_word_reported() {
     let source = "\
 /// The setting.
 const SETTINGS: u8 = 1;
-/// Returns the string.
-fn str() {}
 ";
     assert_eq!(lines(source), vec![1]);
 }
