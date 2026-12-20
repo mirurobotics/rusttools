@@ -135,6 +135,7 @@ fn run() {}
 /// doc
 
 /** doc */
+
 fn other() {}
 ";
     assert!(lines(source).is_empty());
