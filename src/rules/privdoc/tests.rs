@@ -178,7 +178,7 @@ impl Shown for Holder {
 }
 
 #[test]
-fn file_docs_bodies_and_non_doc_attributes_not_reported() {
+fn file_docs_bodies_and_other_attrs_not_reported() {
     let source = "\
 //! Crate docs.
 fn run() {
