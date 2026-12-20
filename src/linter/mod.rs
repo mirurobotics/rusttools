@@ -44,7 +44,8 @@ pub fn run(
 
     if let Some(path) = path {
         let config = load_config(base_dir, path, opts.config.as_deref(), stderr);
-        check_imports(config, fix, &path_files, &mut totals, stdout, stderr);
+        let imports = ImportCheck::new(base_dir, fix, config);
+        check_imports(&imports, &path_files, &mut totals, stdout, stderr);
     }
 
     let assert_files: Vec<PathBuf> = opts
@@ -74,21 +75,14 @@ pub fn run(
 }
 
 fn check_imports(
-    config: Config,
-    fix: bool,
+    imports: &ImportCheck,
     files: &[PathBuf],
     totals: &mut Totals,
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) {
-    let imports = ImportCheck {
-        fix,
-        classifier: Classifier::new(&config),
-        config,
-    };
-
     for file in files {
-        process_file(file, &imports, totals, stdout, stderr);
+        process_file(file, imports, totals, stdout, stderr);
     }
 }
 
@@ -101,21 +95,38 @@ fn run_rules(
 ) -> usize {
     let diagnostics = check_files(files, rules, limits);
     for diagnostic in &diagnostics {
-        let file = &diagnostic.file;
-        let display_path = file.strip_prefix(base_dir).unwrap_or(file).display();
         let _ = writeln!(
             stdout,
             "{}:{}: {} [{}]",
-            display_path, diagnostic.line, diagnostic.message, diagnostic.kind
+            relative_path(base_dir, &diagnostic.file).display(),
+            diagnostic.line,
+            diagnostic.message,
+            diagnostic.kind
         );
     }
     diagnostics.len()
 }
 
-struct ImportCheck {
+fn relative_path<'a>(base_dir: &Path, file: &'a Path) -> &'a Path {
+    file.strip_prefix(base_dir).unwrap_or(file)
+}
+
+struct ImportCheck<'a> {
+    base_dir: &'a Path,
     fix: bool,
     classifier: Classifier,
     config: Config,
+}
+
+impl<'a> ImportCheck<'a> {
+    fn new(base_dir: &'a Path, fix: bool, config: Config) -> Self {
+        Self {
+            base_dir,
+            fix,
+            classifier: Classifier::new(&config),
+            config,
+        }
+    }
 }
 
 #[derive(Default)]
@@ -167,13 +178,14 @@ fn process_file(
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) {
+    let display_path = relative_path(imports.base_dir, file_path);
     let content = match std::fs::read_to_string(file_path) {
         Ok(content) => content,
         Err(error) => {
             let _ = writeln!(
                 stderr,
                 "warning: could not read {}: {error}",
-                file_path.display()
+                display_path.display()
             );
             return;
         }
@@ -188,13 +200,13 @@ fn process_file(
     if imports.fix {
         let fixed = fix_file(file_path, &content, &block, classifier, config);
         if fixed != content {
-            write_fixed(file_path, &fixed, totals, stdout, stderr);
+            write_fixed(file_path, display_path, &fixed, totals, stdout, stderr);
         }
         return;
     }
 
     let diagnostics = check(file_path, &block, classifier, config);
-    report_diagnostics(file_path, &diagnostics, stdout);
+    report_diagnostics(display_path, &diagnostics, stdout);
     totals.diagnostics += diagnostics.len();
 }
 
@@ -224,6 +236,7 @@ fn should_skip_reexport_shell(
 
 fn write_fixed(
     file_path: &Path,
+    display_path: &Path,
     fixed: &str,
     totals: &mut Totals,
     stdout: &mut impl Write,
@@ -233,21 +246,21 @@ fn write_fixed(
         let _ = writeln!(
             stderr,
             "error: could not write {}: {error}",
-            file_path.display()
+            display_path.display()
         );
         return;
     }
 
     totals.files_fixed += 1;
-    let _ = writeln!(stdout, "fixed: {}", file_path.display());
+    let _ = writeln!(stdout, "fixed: {}", display_path.display());
 }
 
-fn report_diagnostics(file_path: &Path, diagnostics: &[Diagnostic], stdout: &mut impl Write) {
+fn report_diagnostics(display_path: &Path, diagnostics: &[Diagnostic], stdout: &mut impl Write) {
     for diagnostic in diagnostics {
         let _ = writeln!(
             stdout,
             "{}:{}: {} [{}]",
-            file_path.display(),
+            display_path.display(),
             diagnostic.line,
             diagnostic.message,
             diagnostic.kind
