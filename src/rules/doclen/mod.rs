@@ -32,9 +32,15 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
 struct Doc {
     owner: usize,
     line: usize,
-    is_inner: bool,
-    is_module: bool,
+    kind: DocKind,
     text: String,
+}
+
+#[derive(PartialEq)]
+enum DocKind {
+    Outer,
+    Inner,
+    Module,
 }
 
 struct DocVisitor {
@@ -96,12 +102,15 @@ impl<'ast> Visit<'ast> for DocVisitor {
         let Some(text) = doc_text(node) else {
             return;
         };
-        let is_inner = matches!(node.style, syn::AttrStyle::Inner(_));
+        let kind = match node.style {
+            syn::AttrStyle::Outer => DocKind::Outer,
+            syn::AttrStyle::Inner(_) if self.is_module_owner => DocKind::Module,
+            syn::AttrStyle::Inner(_) => DocKind::Inner,
+        };
         self.docs.push(Doc {
             owner: self.owner,
             line: node.span().start().line,
-            is_inner,
-            is_module: is_inner && self.is_module_owner,
+            kind,
             text,
         });
     }
@@ -135,14 +144,13 @@ fn doc_text(attr: &syn::Attribute) -> Option<String> {
 }
 
 fn is_same_doc(above: &Doc, below: &Doc) -> bool {
-    above.owner == below.owner && above.is_inner == below.is_inner
+    above.owner == below.owner && above.kind == below.kind
 }
 
 fn over_limit(group: &[Doc], limits: &Limits) -> Option<(usize, String)> {
-    let limit = if group[0].is_module {
-        limits.doclen_module
-    } else {
-        limits.doclen
+    let limit = match group[0].kind {
+        DocKind::Module => limits.doclen_module,
+        DocKind::Outer | DocKind::Inner => limits.doclen,
     };
     let count = prose_line_count(group);
     if limit == 0 || count <= limit {
