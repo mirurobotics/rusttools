@@ -27,7 +27,7 @@ const DEFAULT_DOCLEN_MODULE: usize = 20;
 
 pub const ALLOW_MARKER: &str = "lint:allow(";
 
-#[derive(Args)]
+#[derive(Args, Debug, PartialEq)]
 pub struct Limits {
     /// Minimum field-asserts on the same receiver to flag (default: 4)
     #[arg(

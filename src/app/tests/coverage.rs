@@ -11,8 +11,14 @@ fn subcommands_parse_into_command() {
     let covgate = Cli::parse_from(["lint-imports", "covgate"]).command;
     let covratchet = Cli::parse_from(["lint-imports", "covratchet"]).command;
 
-    assert!(matches!(covgate, Some(Command::Covgate { .. })));
-    assert!(matches!(covratchet, Some(Command::Covratchet { .. })));
+    assert!(matches!(
+        covgate,
+        Some(Command::Coverage(CoverageCommand::Covgate { .. }))
+    ));
+    assert!(matches!(
+        covratchet,
+        Some(Command::Coverage(CoverageCommand::Covratchet { .. }))
+    ));
 }
 
 #[test]
@@ -21,19 +27,19 @@ fn subcommands_pass_args_after_double_dash_verbatim() {
     let cases = [
         (
             "covgate",
-            Command::Covgate {
+            CoverageCommand::Covgate {
                 opts: CovgateOptions::default(),
                 llvm_cov_args: llvm_cov_args.clone(),
             },
         ),
-        ("covratchet", Command::Covratchet { llvm_cov_args }),
+        ("covratchet", CoverageCommand::Covratchet { llvm_cov_args }),
     ];
     for (name, expected) in cases {
         let args = ["lint-imports", name, "--", "--", "--skip", "foo"];
 
         let command = Cli::parse_from(args).command;
 
-        assert_eq!(Some(expected), command, "{name}");
+        assert_eq!(Some(Command::Coverage(expected)), command, "{name}");
     }
 }
 
@@ -47,7 +53,7 @@ fn covgate_flags_parse_next_to_llvm_cov_args() {
         "--skip",
         "foo",
     ];
-    let expected = Command::Covgate {
+    let expected = CoverageCommand::Covgate {
         opts: CovgateOptions {
             tightness: false,
             ..CovgateOptions::default()
@@ -55,7 +61,9 @@ fn covgate_flags_parse_next_to_llvm_cov_args() {
         llvm_cov_args: ["--skip", "foo"].map(String::from).to_vec(),
     };
 
-    assert_eq!(Some(expected), Cli::parse_from(args).command);
+    let command = Cli::parse_from(args).command;
+
+    assert_eq!(Some(Command::Coverage(expected)), command);
 }
 
 #[test]
@@ -122,7 +130,7 @@ fn covgate_rejects_invalid_percent() {
 fn covgate_options(flags: &[&str]) -> Option<CovgateOptions> {
     let args = [["lint-imports", "covgate"].as_slice(), flags].concat();
     match Cli::parse_from(args).command {
-        Some(Command::Covgate { opts, .. }) => Some(opts),
+        Some(Command::Coverage(CoverageCommand::Covgate { opts, .. })) => Some(opts),
         _ => None,
     }
 }
@@ -133,7 +141,7 @@ fn run_coverage_fails_when_measure_fails() {
     let mut stderr = Vec::new();
     let exit_code = run_coverage(
         Path::new("."),
-        &Command::Covratchet {
+        &CoverageCommand::Covratchet {
             llvm_cov_args: Vec::new(),
         },
         failed_measure,
@@ -162,12 +170,12 @@ fn run_coverage_passes_llvm_cov_args_to_measure() {
     let cases = [
         (
             "covgate",
-            Command::Covgate {
+            CoverageCommand::Covgate {
                 opts: CovgateOptions::default(),
                 llvm_cov_args: llvm_cov_args.clone(),
             },
         ),
-        ("covratchet", Command::Covratchet { llvm_cov_args }),
+        ("covratchet", CoverageCommand::Covratchet { llvm_cov_args }),
     ];
     for (name, command) in cases {
         let mut stdout = Vec::new();
@@ -198,7 +206,7 @@ fn echo_llvm_cov_args(_: &Path, llvm_cov_args: &[String]) -> Result<Vec<ModuleCo
 fn run_coverage_dispatches_covgate() {
     let dir = tempdir().unwrap();
 
-    let command = Command::Covgate {
+    let command = CoverageCommand::Covgate {
         opts: CovgateOptions::default(),
         llvm_cov_args: Vec::new(),
     };
@@ -214,7 +222,7 @@ fn run_coverage_dispatches_covgate() {
 fn run_coverage_dispatches_covratchet() {
     let dir = tempdir().unwrap();
 
-    let command = Command::Covratchet {
+    let command = CoverageCommand::Covratchet {
         llvm_cov_args: Vec::new(),
     };
 
@@ -225,7 +233,7 @@ fn run_coverage_dispatches_covratchet() {
     assert!(stderr.is_empty());
 }
 
-fn run_command(dir: &Path, command: &Command) -> (i32, String, String) {
+fn run_command(dir: &Path, command: &CoverageCommand) -> (i32, String, String) {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let exit_code = run_coverage(dir, command, below_minimum, &mut stdout, &mut stderr);
