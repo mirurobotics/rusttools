@@ -81,7 +81,7 @@ pub mod inner {
 }
 
 #[test]
-fn field_docs_follow_field_visibility() {
+fn field_docs_follow_field_and_parent_visibility() {
     let source = "\
 pub struct Holder {
     /// a
@@ -95,8 +95,16 @@ pub struct Pair(
     /// d
     pub u8,
 );
+struct Hidden {
+    /// e
+    pub value: u8,
+}
+union Bits {
+    /// f
+    pub value: u8,
+}
 ";
-    assert_eq!(lines(source), vec![2, 4, 8]);
+    assert_eq!(lines(source), vec![2, 4, 8, 14, 18]);
 }
 
 #[test]

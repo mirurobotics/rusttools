@@ -36,7 +36,7 @@ To suppress a rule:
 - `errfmt`: put `// lint:allow(errfmt)` on the line where the error string starts, or on the line directly above it.
 - `mutableglobal`: put `// lint:allow(mutableglobal)` on the line that declares the `static`, or on the line directly above it.
 - `funccomment`: put `// lint:allow(funccomment)` on a line of the same run of whole-line comments, or inside the trailing comment itself. A run of whole-line comments is reported once. `lint:allow` markers and comments that start with `SAFETY:` are never reported.
-- `privdoc`: put `// lint:allow(privdoc)` on the line directly above the doc comment. A doc comment on an item that isn't `pub` is reported; enum variants and trait items follow their enum or trait, and a file's own `//!` docs and docs inside function bodies are skipped.
+- `privdoc`: put `// lint:allow(privdoc)` on the line directly above the doc comment. A doc comment on an item that isn't `pub` is reported; fields count only when their struct is `pub` too, enum variants and trait items follow their enum or trait, and a file's own `//!` docs and docs inside function bodies are skipped.
 - `field-by-field-assert`: put `// lint:allow(field-by-field-assert)` anywhere from the line with the test body's opening brace through the line with its closing brace.
 
 Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed. Each directory under `src` with measured files is a module, and its region coverage counts only the files directly in it. Its minimum is the first line of its `.covgate` file, in percent, or `--default-threshold` without one. cargo-llvm-cov leaves `tests.rs` files and `tests/` directories out of the report, so they are not modules:
