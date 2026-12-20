@@ -193,9 +193,7 @@ pub fn is_suppressed(group: &[Comment], rule: &str) -> bool {
 }
 
 pub fn first_unmarked(group: &[Comment]) -> Option<&Comment> {
-    group
-        .iter()
-        .find(|comment| !comment.text.contains(ALLOW_MARKER))
+    group.iter().find(|comment| !comment.is_marker())
 }
 
 pub struct FnBodies {
@@ -253,6 +251,14 @@ impl Token {
 }
 
 impl Comment {
+    pub fn is_own_line_plain(&self) -> bool {
+        self.doc == DocKind::Plain && self.is_own_line
+    }
+
+    pub fn is_marker(&self) -> bool {
+        self.text.contains(ALLOW_MARKER)
+    }
+
     pub fn end_line(&self) -> usize {
         self.start.line + self.text.matches('\n').count()
     }

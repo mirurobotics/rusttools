@@ -1,7 +1,7 @@
 // internal crates
 use crate::rules::{
-    comments::{comments, is_continuation, is_suppressed, Comment, CommentShape, DocKind},
-    Diagnostic, Input, ALLOW_MARKER,
+    comments::{comments, is_continuation, is_suppressed, Comment, CommentShape},
+    Diagnostic, Input,
 };
 
 const NAME: &str = "commentedcode";
@@ -10,7 +10,7 @@ const MESSAGE: &str = "commented-out code; delete it instead";
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let plain_comments: Vec<Comment> = comments(input.source)
         .into_iter()
-        .filter(is_own_line_plain)
+        .filter(Comment::is_own_line_plain)
         .collect();
     plain_comments
         .chunk_by(is_continuation)
@@ -25,14 +25,8 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
         .collect()
 }
 
-fn is_own_line_plain(comment: &Comment) -> bool {
-    comment.doc == DocKind::Plain && comment.is_own_line
-}
-
 fn find_code(group: &[Comment]) -> Option<usize> {
-    group
-        .split(|comment| comment.text.contains(ALLOW_MARKER))
-        .find_map(code_start)
+    group.split(Comment::is_marker).find_map(code_start)
 }
 
 fn code_start(run: &[Comment]) -> Option<usize> {
