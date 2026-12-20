@@ -98,6 +98,15 @@ fn code_with_trailing_comment_between_prose_reported() {
 }
 
 #[test]
+fn code_block_with_trailing_comment_between_prose_reported() {
+    let source = concat!(
+        "// Before:\n// if ready {\n//     run();\n// } // old\n// Now cached.\n\n",
+        "// Before:\n// if ready {\n//     run();\n// } /* old */\n// Now cached.\n",
+    );
+    assert_eq!(lines(source), vec![2, 8]);
+}
+
+#[test]
 fn code_line_with_tail_between_prose_reported() {
     let source = "// Before:\n// let x = 1; x\n// Now cached.\n";
     assert_eq!(lines(source), vec![2]);
@@ -107,6 +116,12 @@ fn code_line_with_tail_between_prose_reported() {
 fn code_block_ending_in_brace_between_prose_reported() {
     let source = "// Before:\n// if ready {\n//     run();\n// }\n// Now automatic.\n";
     assert_eq!(lines(source), vec![2]);
+}
+
+#[test]
+fn code_after_prose_ending_in_semicolons_reported() {
+    let source = "// See the note below;\n// it is long;\n// let x = 1;\n";
+    assert_eq!(lines(source), vec![3]);
 }
 
 #[test]
