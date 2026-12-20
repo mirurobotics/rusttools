@@ -1,8 +1,6 @@
-mod comments;
-
 // internal crates
 use crate::rules::{
-    funccomment::comments::{comments, Comment},
+    comments::{comments, Comment},
     has_allow_marker, Diagnostic, Input, ALLOW_MARKER,
 };
 

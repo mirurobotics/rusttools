@@ -1,5 +1,5 @@
 // internal crates
-use crate::rules::funccomment::comments::*;
+use crate::rules::comments::*;
 
 #[test]
 fn line_and_block_comments_found() {
