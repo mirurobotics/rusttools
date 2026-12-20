@@ -1,6 +1,8 @@
+mod commentedcode;
 mod comments;
 mod doclen;
 mod docrestate;
+mod docs;
 mod errfmt;
 mod fieldassert;
 mod filelen;
@@ -112,6 +114,7 @@ pub const PATH_RULES: &[Rule] = &[
     docrestate::check,
     doclen::check,
     straycomment::check,
+    commentedcode::check,
 ];
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
@@ -182,6 +185,10 @@ pub fn is_test_fn(item_fn: &syn::ItemFn) -> bool {
         }
         false
     })
+}
+
+pub fn is_outer(attr: &&syn::Attribute) -> bool {
+    matches!(attr.style, syn::AttrStyle::Outer)
 }
 
 pub fn is_constant_pattern(node: &syn::PatIdent) -> bool {

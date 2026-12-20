@@ -44,7 +44,7 @@ pub fn run(
 
     if let Some(path) = path {
         let config = load_config(base_dir, path, opts.config.as_deref(), stderr);
-        check_imports(config, fix, &path_files, &mut totals, stdout, stderr);
+        totals = check_imports(base_dir, config, fix, &path_files, stdout, stderr);
     }
 
     let assert_files: Vec<PathBuf> = opts
@@ -74,22 +74,25 @@ pub fn run(
 }
 
 fn check_imports(
+    base_dir: &Path,
     config: Config,
     fix: bool,
     files: &[PathBuf],
-    totals: &mut Totals,
     stdout: &mut impl Write,
     stderr: &mut impl Write,
-) {
+) -> Totals {
     let imports = ImportCheck {
         fix,
         classifier: Classifier::new(&config),
         config,
     };
 
+    let mut totals = Totals::default();
     for file in files {
-        process_file(file, &imports, totals, stdout, stderr);
+        let display_path = relative_path(base_dir, file);
+        process_file(file, display_path, &imports, &mut totals, stdout, stderr);
     }
+    totals
 }
 
 fn run_rules(
@@ -101,15 +104,19 @@ fn run_rules(
 ) -> usize {
     let diagnostics = check_files(files, rules, limits);
     for diagnostic in &diagnostics {
-        let file = &diagnostic.file;
-        let display_path = file.strip_prefix(base_dir).unwrap_or(file).display();
-        let _ = writeln!(
+        write_diagnostic(
             stdout,
-            "{}:{}: {} [{}]",
-            display_path, diagnostic.line, diagnostic.message, diagnostic.kind
+            relative_path(base_dir, &diagnostic.file),
+            diagnostic.line,
+            &diagnostic.message,
+            diagnostic.kind,
         );
     }
     diagnostics.len()
+}
+
+fn relative_path<'a>(base_dir: &Path, file: &'a Path) -> &'a Path {
+    file.strip_prefix(base_dir).unwrap_or(file)
 }
 
 struct ImportCheck {
@@ -162,6 +169,7 @@ fn resolve_input_path(base_dir: &Path, path: &Path) -> PathBuf {
 
 fn process_file(
     file_path: &Path,
+    display_path: &Path,
     imports: &ImportCheck,
     totals: &mut Totals,
     stdout: &mut impl Write,
@@ -173,7 +181,7 @@ fn process_file(
             let _ = writeln!(
                 stderr,
                 "warning: could not read {}: {error}",
-                file_path.display()
+                display_path.display()
             );
             return;
         }
@@ -188,13 +196,13 @@ fn process_file(
     if imports.fix {
         let fixed = fix_file(file_path, &content, &block, classifier, config);
         if fixed != content {
-            write_fixed(file_path, &fixed, totals, stdout, stderr);
+            write_fixed(file_path, display_path, &fixed, totals, stdout, stderr);
         }
         return;
     }
 
     let diagnostics = check(file_path, &block, classifier, config);
-    report_diagnostics(file_path, &diagnostics, stdout);
+    report_diagnostics(display_path, &diagnostics, stdout);
     totals.diagnostics += diagnostics.len();
 }
 
@@ -224,6 +232,7 @@ fn should_skip_reexport_shell(
 
 fn write_fixed(
     file_path: &Path,
+    display_path: &Path,
     fixed: &str,
     totals: &mut Totals,
     stdout: &mut impl Write,
@@ -233,26 +242,39 @@ fn write_fixed(
         let _ = writeln!(
             stderr,
             "error: could not write {}: {error}",
-            file_path.display()
+            display_path.display()
         );
         return;
     }
 
     totals.files_fixed += 1;
-    let _ = writeln!(stdout, "fixed: {}", file_path.display());
+    let _ = writeln!(stdout, "fixed: {}", display_path.display());
 }
 
-fn report_diagnostics(file_path: &Path, diagnostics: &[Diagnostic], stdout: &mut impl Write) {
+fn report_diagnostics(display_path: &Path, diagnostics: &[Diagnostic], stdout: &mut impl Write) {
     for diagnostic in diagnostics {
-        let _ = writeln!(
+        write_diagnostic(
             stdout,
-            "{}:{}: {} [{}]",
-            file_path.display(),
+            display_path,
             diagnostic.line,
-            diagnostic.message,
-            diagnostic.kind
+            &diagnostic.message,
+            &diagnostic.kind,
         );
     }
+}
+
+fn write_diagnostic(
+    stdout: &mut impl Write,
+    display_path: &Path,
+    line: usize,
+    message: &str,
+    kind: &str,
+) {
+    let _ = writeln!(
+        stdout,
+        "{}:{line}: {message} [{kind}]",
+        display_path.display()
+    );
 }
 
 #[cfg(test)]

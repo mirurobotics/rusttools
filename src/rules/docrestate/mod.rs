@@ -5,7 +5,9 @@ use std::path::Path;
 
 // internal crates
 use crate::rules::{
-    docrestate::words::restates, is_allowed_on_line_or_previous, Diagnostic, Input,
+    docrestate::words::restates,
+    docs::{doc_text, is_doc},
+    is_allowed_on_line_or_previous, is_outer, Diagnostic, Input,
 };
 
 // external crates
@@ -86,11 +88,11 @@ impl<'ast> Visit<'ast> for DocVisitor<'_> {
 
 impl DocVisitor<'_> {
     fn check_doc(&mut self, attrs: &[syn::Attribute], ident: &syn::Ident) {
-        let values: Vec<&syn::Expr> = attrs.iter().filter_map(doc_value).collect();
-        let Some(first) = values.first() else {
+        let docs: Vec<&syn::Attribute> = attrs.iter().filter(is_outer).filter(is_doc).collect();
+        let Some(first) = docs.first() else {
             return;
         };
-        let texts: Option<Vec<String>> = values.iter().map(|value| literal_text(value)).collect();
+        let texts: Option<Vec<String>> = docs.iter().map(|attr| doc_text(attr)).collect();
         let Some(texts) = texts else {
             return;
         };
@@ -108,24 +110,6 @@ impl DocVisitor<'_> {
             kind: NAME,
             message: format!("doc comment for `{name}` only restates its name; {HINT}"),
         });
-    }
-}
-
-fn doc_value(attr: &syn::Attribute) -> Option<&syn::Expr> {
-    let syn::Meta::NameValue(meta) = &attr.meta else {
-        return None;
-    };
-    let is_outer_doc = matches!(attr.style, syn::AttrStyle::Outer) && meta.path.is_ident("doc");
-    is_outer_doc.then_some(&meta.value)
-}
-
-fn literal_text(value: &syn::Expr) -> Option<String> {
-    match value {
-        syn::Expr::Lit(syn::ExprLit {
-            lit: syn::Lit::Str(text),
-            ..
-        }) => Some(text.value()),
-        _ => None,
     }
 }
 
