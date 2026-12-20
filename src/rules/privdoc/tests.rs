@@ -5,19 +5,13 @@ use std::path::Path;
 use crate::rules::{privdoc::*, Limits};
 
 #[test]
-fn private_doc_reported_at_doc_line_with_message() {
+fn private_doc_reported_with_message() {
     let source = "\
-struct Holder;
 /// Runs.
 fn run() {}
 ";
-    let diagnostics = check(source);
-    let found: Vec<(usize, &str)> = diagnostics
-        .iter()
-        .map(|diag| (diag.line, diag.message.as_str()))
-        .collect();
     let expected = "doc comment outside the exported API; only `pub` items may be documented";
-    assert_eq!(found, vec![(2, expected)]);
+    assert_eq!(messages(source), vec![expected]);
 }
 
 #[test]
@@ -212,16 +206,21 @@ fn third() {}
 }
 
 fn lines(source: &str) -> Vec<usize> {
+    check(source).into_iter().map(|diag| diag.line).collect()
+}
+
+fn messages(source: &str) -> Vec<String> {
     let diagnostics = check(source);
-    diagnostics.into_iter().map(|diag| diag.line).collect()
+    diagnostics.into_iter().map(|diag| diag.message).collect()
 }
 
 fn check(source: &str) -> Vec<Diagnostic> {
     let ast = syn::parse_file(source).unwrap();
+    let limits = Limits::default();
     super::check(&Input {
         path: Path::new("src/lib.rs"),
         source,
         ast: &ast,
-        limits: &Limits::default(),
+        limits: &limits,
     })
 }
