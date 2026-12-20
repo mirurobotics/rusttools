@@ -25,12 +25,6 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
         .collect()
 }
 
-struct CommentLine<'a> {
-    number: usize,
-    text: &'a str,
-    is_indented: bool,
-}
-
 fn is_own_line_plain(comment: &Comment) -> bool {
     comment.doc == DocKind::Plain && comment.is_own_line
 }
@@ -38,43 +32,33 @@ fn is_own_line_plain(comment: &Comment) -> bool {
 fn find_code(group: &[Comment]) -> Option<usize> {
     group
         .split(|comment| comment.text.contains(ALLOW_MARKER))
-        .map(|run| run.iter().map(comment_line).collect::<Vec<CommentLine>>())
-        .find_map(|run| code_start(&run))
+        .find_map(code_start)
 }
 
-fn comment_line(comment: &Comment) -> CommentLine<'_> {
+fn code_start(run: &[Comment]) -> Option<usize> {
+    let joined = run.iter().map(code_text).collect::<Vec<_>>().join("\n");
+    let start = if is_code(&joined) {
+        run.iter()
+            .find(|comment| !code_text(comment).trim().is_empty())
+    } else {
+        run.iter()
+            .find(|comment| is_judged_alone(comment) && is_code(code_text(comment)))
+    };
+    start.map(|comment| comment.start.line)
+}
+
+fn code_text(comment: &Comment) -> &str {
     let body = comment.body();
     match comment.shape {
-        CommentShape::Line => CommentLine {
-            number: comment.start.line,
-            text: body.strip_prefix(' ').unwrap_or(body),
-            is_indented: is_indented(body),
-        },
-        CommentShape::Block => CommentLine {
-            number: comment.start.line,
-            text: body,
-            is_indented: true,
-        },
+        CommentShape::Line => body.strip_prefix(' ').unwrap_or(body),
+        CommentShape::Block => body,
     }
 }
 
-fn is_indented(text: &str) -> bool {
-    text.starts_with('\t') || text.starts_with("  ")
-}
-
-fn code_start(run: &[CommentLine]) -> Option<usize> {
-    let joined = run
-        .iter()
-        .map(|line| line.text)
-        .collect::<Vec<&str>>()
-        .join("\n");
-    let line = if is_code(&joined) {
-        run.iter().find(|line| !line.text.trim().is_empty())
-    } else {
-        run.iter()
-            .find(|line| !line.is_indented && is_code(line.text))
-    };
-    line.map(|line| line.number)
+fn is_judged_alone(comment: &Comment) -> bool {
+    let body = comment.body();
+    let is_indented = body.starts_with('\t') || body.starts_with("  ");
+    matches!(comment.shape, CommentShape::Line) && !is_indented
 }
 
 fn is_code(text: &str) -> bool {
