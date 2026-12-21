@@ -130,7 +130,7 @@ fn run_prints_rule_paths_relative_to_base_dir() {
     let mut stderr = Vec::new();
     let opts = LinterOptions::default();
 
-    let exit_code = run(
+    let exit_code = run_with_options(
         &base_dir,
         Some(Path::new("src")),
         false,
@@ -158,7 +158,7 @@ fn run_prints_assert_paths_relative_to_base_dir() {
         ..LinterOptions::default()
     };
 
-    let exit_code = run(&base_dir, None, false, &opts, &mut stdout, &mut stderr);
+    let exit_code = run_with_options(&base_dir, None, false, &opts, &mut stdout, &mut stderr);
     let stdout = String::from_utf8(stdout).unwrap();
 
     assert_eq!(exit_code, 1);

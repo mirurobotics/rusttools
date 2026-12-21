@@ -36,23 +36,6 @@ pub struct Scan<'a> {
 
 pub fn run(
     base_dir: &Path,
-    path: Option<&Path>,
-    fix: bool,
-    opts: &LinterOptions,
-    stdout: &mut impl Write,
-    stderr: &mut impl Write,
-) -> i32 {
-    let config = load_config(base_dir, opts.config.as_deref(), stderr);
-    let scan = Scan {
-        path,
-        assert_paths: &opts.assert_paths,
-        fix,
-    };
-    run_with_config(base_dir, &scan, &opts.limits, &config, stdout, stderr)
-}
-
-pub fn run_with_config(
-    base_dir: &Path,
     scan: &Scan,
     limits: &Limits,
     config: &Config,
@@ -161,15 +144,11 @@ struct Totals {
     files_fixed: usize,
 }
 
-pub fn load_config(base_dir: &Path, config: Option<&Path>, stderr: &mut impl Write) -> Config {
-    let loaded = match config {
+pub fn load_config(base_dir: &Path, config: Option<&Path>) -> Result<Config, String> {
+    match config {
         Some(cfg) => Config::from_file(&resolve_input_path(base_dir, cfg)),
         None => Config::find_from(base_dir),
-    };
-    loaded.unwrap_or_else(|warning| {
-        let _ = writeln!(stderr, "warning: {warning}");
-        Config::default()
-    })
+    }
 }
 
 fn rust_files(base_dir: &Path, path: &Path) -> Vec<PathBuf> {

@@ -212,7 +212,7 @@ fn run_prints_import_paths_relative_to_base_dir() {
     let mut stderr = Vec::new();
     let opts = LinterOptions::default();
 
-    let exit_code = run(
+    let exit_code = run_with_options(
         &base_dir,
         Some(Path::new("src")),
         false,
@@ -241,7 +241,7 @@ fn run_fix_prints_fixed_paths_relative_to_base_dir() {
     let mut stderr = Vec::new();
     let opts = LinterOptions::default();
 
-    let exit_code = run(
+    let exit_code = run_with_options(
         &base_dir,
         Some(Path::new("src")),
         true,
@@ -269,7 +269,7 @@ fn fix_nested_file(nested: &str, file_name: &str, source: &str) -> String {
 
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let exit_code = run(
+    let exit_code = run_with_options(
         &nested_dir,
         Some(Path::new(".")),
         true,
