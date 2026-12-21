@@ -65,7 +65,7 @@ pub fn run<O: Write, E: Write>(
     stderr: &mut E,
 ) -> i32 {
     let start = Instant::now();
-    let config = linter::load_config(base_dir, base_dir, opts.linter.config.as_deref(), stderr);
+    let config = linter::load_config(base_dir, opts.linter.config.as_deref(), stderr);
     let custom = run_step(CUSTOM_LINTER, stdout, stderr, |stdout, stderr| {
         run_custom_linter(base_dir, opts, &config, stdout, stderr)
     });

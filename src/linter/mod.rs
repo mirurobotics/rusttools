@@ -8,7 +8,7 @@ use crate::classifier::Classifier;
 use crate::config::Config;
 use crate::fixer::fix_file;
 use crate::parser::parse;
-use crate::rules::{check_files, is_rule_name, Limits, Rule, ASSERT_PATH_RULES, PATH_RULES};
+use crate::rules::{check_files, enabled_rules, Limits, Rule};
 
 // external crates
 use clap::Args;
@@ -42,8 +42,7 @@ pub fn run(
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> i32 {
-    let start = path.unwrap_or(base_dir);
-    let config = load_config(base_dir, start, opts.config.as_deref(), stderr);
+    let config = load_config(base_dir, opts.config.as_deref(), stderr);
     let scan = Scan {
         path,
         assert_paths: &opts.assert_paths,
@@ -60,10 +59,13 @@ pub fn run_with_config(
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> i32 {
-    if let Some(name) = config.exclude.iter().find(|name| !is_rule_name(name)) {
-        let _ = writeln!(stderr, "error: unknown lint rule: {name:?}");
-        return 1;
-    }
+    let rules = match enabled_rules(&config.exclude) {
+        Ok(rules) => rules,
+        Err(error) => {
+            let _ = writeln!(stderr, "error: {error}");
+            return 1;
+        }
+    };
 
     let path_files: Vec<PathBuf> = scan
         .path
@@ -77,10 +79,8 @@ pub fn run_with_config(
         .iter()
         .flat_map(|dir| rust_files(base_dir, dir))
         .collect();
-    let assert_rules = enabled_rules(ASSERT_PATH_RULES, &config.exclude);
-    let path_rules = enabled_rules(PATH_RULES, &config.exclude);
-    let mut rule_issues = run_rules(base_dir, &assert_files, &assert_rules, limits, stdout);
-    rule_issues += run_rules(base_dir, &path_files, &path_rules, limits, stdout);
+    let mut rule_issues = run_rules(base_dir, &assert_files, &rules.assert_path, limits, stdout);
+    rule_issues += run_rules(base_dir, &path_files, &rules.path, limits, stdout);
 
     report_outcome(scan.fix, &totals, rule_issues, stdout)
 }
@@ -105,14 +105,6 @@ fn check_imports(
         process_file(file, display_path, &imports, &mut totals, stdout, stderr);
     }
     totals
-}
-
-fn enabled_rules(rules: &[Rule], exclude: &[String]) -> Vec<Rule> {
-    rules
-        .iter()
-        .filter(|rule| !exclude.iter().any(|name| name == rule.name))
-        .copied()
-        .collect()
 }
 
 fn run_rules(
@@ -169,15 +161,10 @@ struct Totals {
     files_fixed: usize,
 }
 
-pub fn load_config(
-    base_dir: &Path,
-    path: &Path,
-    config: Option<&Path>,
-    stderr: &mut impl Write,
-) -> Config {
+pub fn load_config(base_dir: &Path, config: Option<&Path>, stderr: &mut impl Write) -> Config {
     let loaded = match config {
         Some(cfg) => Config::from_file(&resolve_input_path(base_dir, cfg)),
-        None => Config::find_from(&resolve_input_path(base_dir, path)),
+        None => Config::find_from(base_dir),
     };
     loaded.unwrap_or_else(|warning| {
         let _ = writeln!(stderr, "warning: {warning}");

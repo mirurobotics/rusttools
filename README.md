@@ -17,7 +17,7 @@ Inside this repo, `cargo run -- <flags>` runs the same binary.
 | --- | --- | --- |
 | `--path <dir>` | | Files to check for imports, `funclen`, `filelen`, `funcorder`, `nestdepth`, `todoissue`, `varname`, `namelen`, `errfmt`, `mutableglobal`, `funccomment`, `privdoc`, `docrestate`, `doclen`, `straycomment` and `commentedcode` |
 | `--fix` | off | Rewrite import blocks in place |
-| `--config <file>` | nearest `.lint-imports.toml` | Import group labels, internal crates and excluded rules |
+| `--config <file>` | nearest `.lint-imports.toml` in or above the working directory | Import group labels, internal crates and excluded rules |
 | `--funclen-threshold <n>` | 30 | Max code lines per function, tests included; a multi-line struct, array or `vec!` literal counts as one unless it contains a block, match or closure; macro arguments are parsed and inspected in statement and expression position; 0 disables |
 | `--filelen-threshold <n>` | 300 | Max code lines per file, tests included; 0 disables |
 | `--nestdepth-threshold <n>` | 2 | Max nested control-flow blocks (`if`/`else`, `match`, loops) in a function or closure body, tests included: `else if`, match arms and `let`-`else` add no depth, plain `else` contents count like the then-branch, and closures and `async` blocks start at depth 0; 0 disables |
@@ -72,7 +72,7 @@ Both run `cargo llvm-cov --json --manifest-path Cargo.toml` and append every arg
 | `--assert-paths <dir>...` | `[lint]` `assert_paths` | Test files to check for `field-by-field-assert` |
 | `--no-fix` | off | Check without fixing, as CI does: `cargo fmt -- --check` and no `--fix` |
 
-`lint` reads the `.lint-imports.toml` found from where it runs, or `--config`. Its `[lint]` table holds the defaults above, so CI can run `lint-imports lint --no-fix` with no other flags, and `packages` limits `cargo fmt` and `cargo clippy` to those packages with `--package`; `cargo machete` and `cargo audit` still cover the whole workspace.
+In the config file, the `[lint]` table holds the defaults above, so CI can run `lint-imports lint --no-fix` with no other flags, and `packages` limits `cargo fmt` and `cargo clippy` to those packages with `--package`; `cargo machete` and `cargo audit` still cover the whole workspace.
 
 ```toml
 [lint]

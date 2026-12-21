@@ -117,11 +117,29 @@ pub const PATH_RULES: &[Rule] = &[
     Rule::new(commentedcode::NAME, commentedcode::check),
 ];
 
-pub fn is_rule_name(name: &str) -> bool {
+pub fn enabled_rules(exclude: &[String]) -> Result<EnabledRules, String> {
+    if let Some(name) = exclude.iter().find(|name| !is_rule_name(name)) {
+        return Err(format!("unknown lint rule: {name:?}"));
+    }
+    Ok(EnabledRules {
+        path: without_excluded(PATH_RULES, exclude),
+        assert_path: without_excluded(ASSERT_PATH_RULES, exclude),
+    })
+}
+
+fn is_rule_name(name: &str) -> bool {
     PATH_RULES
         .iter()
         .chain(ASSERT_PATH_RULES)
         .any(|rule| rule.name == name)
+}
+
+fn without_excluded(rules: &[Rule], exclude: &[String]) -> Vec<Rule> {
+    rules
+        .iter()
+        .filter(|rule| !exclude.iter().any(|name| name == rule.name))
+        .copied()
+        .collect()
 }
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
@@ -215,6 +233,11 @@ impl Rule {
     const fn new(name: &'static str, check: fn(&Input) -> Vec<Diagnostic>) -> Self {
         Self { name, check }
     }
+}
+
+pub struct EnabledRules {
+    pub path: Vec<Rule>,
+    pub assert_path: Vec<Rule>,
 }
 
 pub struct Input<'a> {
