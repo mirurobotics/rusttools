@@ -233,11 +233,16 @@ fn run_warns_and_continues_when_rs_symlink_dangles() {
     let dir = tempdir().unwrap();
     let link = dir.path().join("dangling.rs");
     std::os::unix::fs::symlink(dir.path().join("missing"), &link).unwrap();
+    fs::write(dir.path().join("todo.rs"), "// TODO: fix\nfn f() {}\n").unwrap();
 
-    let (exit_code, _, stderr) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let (exit_code, stdout, stderr) =
+        run_linter(Some(dir.path()), false, &LinterOptions::default());
 
-    assert_eq!(exit_code, 0);
-    assert!(stderr.contains("warning: could not read"));
+    assert_eq!(exit_code, 1);
+    assert!(stdout.contains("todo.rs:1: "));
+    assert!(stdout.contains("[todoissue]"));
+    assert!(stderr.contains("warning: could not read "));
+    assert!(stderr.contains("dangling.rs"));
 }
 
 fn assert_options(dir: &Path) -> LinterOptions {
