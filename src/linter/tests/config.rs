@@ -13,14 +13,18 @@ fn run_skips_excluded_rules() {
     let config = dir.path().join(".lint-imports.toml");
     let exclude = "exclude = [\"todoissue\", \"field-by-field-assert\"]\n";
     fs::write(&config, exclude).unwrap();
-    let source = "// TODO: fix\nfn f() {}\n";
-    fs::write(dir.path().join("todo.rs"), source).unwrap();
+    let (src, tests) = (dir.path().join("src"), dir.path().join("tests"));
+    fs::create_dir(&src).unwrap();
+    fs::create_dir(&tests).unwrap();
+    fs::write(src.join("todo.rs"), "// TODO: fix\nfn f() {}\n").unwrap();
+    write_field_asserts_test(&tests);
     let opts = LinterOptions {
         config: Some(config),
+        assert_paths: vec![tests],
         ..LinterOptions::default()
     };
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &opts);
+    let (exit_code, stdout, _) = run_linter(Some(&src), false, &opts);
 
     assert_eq!(0, exit_code);
     assert_eq!("", stdout);

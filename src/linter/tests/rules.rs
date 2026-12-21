@@ -234,23 +234,6 @@ fn assert_options(dir: &Path) -> LinterOptions {
     }
 }
 
-fn write_field_asserts_test(dir: &Path) {
-    fs::write(
-        dir.join("test.rs"),
-        r#"
-#[test]
-fn test_example() {
-    let req = get_request();
-    assert_eq!(req.call, Call::GetDeployment);
-    assert_eq!(req.method, Method::GET);
-    assert_eq!(req.path, "/deployments");
-    assert_eq!(req.url, "http://mock/deployments");
-}
-"#,
-    )
-    .unwrap();
-}
-
 fn funclen_options(funclen_threshold: usize) -> LinterOptions {
     let mut opts = LinterOptions::default();
     opts.limits.funclen = funclen_threshold;

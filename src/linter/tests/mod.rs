@@ -14,6 +14,9 @@ mod rules;
 mod straycomment;
 mod varname;
 
+// standard crates
+use std::fs;
+
 // internal crates
 use crate::linter::*;
 
@@ -46,4 +49,21 @@ fn run_with_options(
         fix,
     };
     run(base_dir, &scan, &opts.limits, &config, stdout, stderr)
+}
+
+fn write_field_asserts_test(dir: &Path) {
+    fs::write(
+        dir.join("test.rs"),
+        r#"
+#[test]
+fn test_example() {
+    let req = get_request();
+    assert_eq!(req.call, Call::GetDeployment);
+    assert_eq!(req.method, Method::GET);
+    assert_eq!(req.path, "/deployments");
+    assert_eq!(req.url, "http://mock/deployments");
+}
+"#,
+    )
+    .unwrap();
 }
