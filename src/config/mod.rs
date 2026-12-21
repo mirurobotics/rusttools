@@ -49,13 +49,28 @@ fn default_external_label() -> String {
     "// external crates".to_string()
 }
 
-#[derive(Debug, Default, Deserialize)]
+#[derive(Debug, Deserialize)]
 pub struct LintConfig {
-    pub path: Option<PathBuf>,
+    #[serde(default = "default_lint_path")]
+    pub path: PathBuf,
     #[serde(default)]
     pub assert_paths: Vec<PathBuf>,
     #[serde(default)]
     pub packages: Vec<String>,
+}
+
+impl Default for LintConfig {
+    fn default() -> Self {
+        Self {
+            path: default_lint_path(),
+            assert_paths: Vec::new(),
+            packages: Vec::new(),
+        }
+    }
+}
+
+fn default_lint_path() -> PathBuf {
+    PathBuf::from("src")
 }
 
 impl Config {

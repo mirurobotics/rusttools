@@ -14,7 +14,6 @@ use clap::{ArgAction, Args};
 type Invocation = &'static [&'static str];
 
 const CUSTOM_LINTER: &str = "custom linter";
-const DEFAULT_PATH: &str = "src";
 const MIN_NAME_WIDTH: usize = 16;
 const FMT: Invocation = &["fmt"];
 const FMT_CHECK: Invocation = &["fmt", "--", "--check"];
@@ -109,11 +108,7 @@ fn run_custom_linter(
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> Result<(), String> {
-    let path = opts
-        .path
-        .as_deref()
-        .or(config.lint.path.as_deref())
-        .unwrap_or(Path::new(DEFAULT_PATH));
+    let path = opts.path.as_deref().unwrap_or(&config.lint.path);
     if !base_dir.join(path).is_dir() {
         return Err(format!("{} is not a directory", path.display()));
     }
