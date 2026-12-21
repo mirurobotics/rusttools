@@ -25,14 +25,11 @@ const PATH_RULES: &[Rule] = &[
     Rule::new(commentedcode::NAME, commentedcode::check),
 ];
 
-pub fn enabled_rules(exclude: &[String]) -> Result<EnabledRules, String> {
-    if let Some(name) = exclude.iter().find(|name| !is_rule_name(name)) {
-        return Err(format!("unknown lint rule: {name:?}"));
+pub fn validate_exclude(exclude: &[String]) -> Result<(), String> {
+    match exclude.iter().find(|name| !is_rule_name(name)) {
+        Some(name) => Err(format!("unknown lint rule: {name:?}")),
+        None => Ok(()),
     }
-    Ok(EnabledRules {
-        path: without_excluded(PATH_RULES, exclude),
-        assert_path: without_excluded(ASSERT_PATH_RULES, exclude),
-    })
 }
 
 fn is_rule_name(name: &str) -> bool {
@@ -40,6 +37,13 @@ fn is_rule_name(name: &str) -> bool {
         .iter()
         .chain(ASSERT_PATH_RULES)
         .any(|rule| rule.name == name)
+}
+
+pub fn enabled_rules(exclude: &[String]) -> EnabledRules {
+    EnabledRules {
+        path: without_excluded(PATH_RULES, exclude),
+        assert_path: without_excluded(ASSERT_PATH_RULES, exclude),
+    }
 }
 
 fn without_excluded(rules: &[Rule], exclude: &[String]) -> Vec<Rule> {

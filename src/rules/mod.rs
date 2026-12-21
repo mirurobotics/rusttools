@@ -22,7 +22,7 @@ mod varname;
 use std::path::{Path, PathBuf};
 
 // internal crates
-pub use crate::rules::registry::{enabled_rules, Rule};
+pub use crate::rules::registry::{enabled_rules, validate_exclude, Rule};
 
 // external crates
 use clap::Args;

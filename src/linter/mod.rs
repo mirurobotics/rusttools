@@ -8,7 +8,7 @@ use crate::classifier::Classifier;
 use crate::config::Config;
 use crate::fixer::fix_file;
 use crate::parser::parse;
-use crate::rules::{check_files, enabled_rules, Limits, Rule};
+use crate::rules::{check_files, enabled_rules, validate_exclude, Limits, Rule};
 
 // external crates
 use clap::Args;
@@ -42,13 +42,7 @@ pub fn run(
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> i32 {
-    let rules = match enabled_rules(&config.exclude) {
-        Ok(rules) => rules,
-        Err(error) => {
-            let _ = writeln!(stderr, "error: {error}");
-            return 1;
-        }
-    };
+    let rules = enabled_rules(&config.exclude);
 
     let path_files: Vec<PathBuf> = scan
         .path
@@ -145,10 +139,12 @@ struct Totals {
 }
 
 pub fn load_config(base_dir: &Path, config: Option<&Path>) -> Result<Config, String> {
-    match config {
-        Some(cfg) => Config::from_file(&resolve_input_path(base_dir, cfg)),
-        None => Config::find_from(base_dir),
-    }
+    let config = match config {
+        Some(cfg) => Config::from_file(&resolve_input_path(base_dir, cfg))?,
+        None => Config::find_from(base_dir)?,
+    };
+    validate_exclude(&config.exclude)?;
+    Ok(config)
 }
 
 fn rust_files(base_dir: &Path, path: &Path) -> Vec<PathBuf> {

@@ -102,17 +102,26 @@ fn run_scopes_fmt_and_clippy_to_configured_packages() {
 }
 
 #[test]
-fn run_fails_before_any_step_when_config_is_malformed() {
-    let dir = tempdir().unwrap();
-    write_config(dir.path(), "this is not valid toml [[[");
+fn run_fails_before_any_step_on_a_config_error() {
+    let cases = [
+        ("malformed", "not toml [[[", "error: could not parse "),
+        (
+            "unknown rule",
+            "exclude = [\"nosuchrule\"]\n",
+            "error: unknown lint rule: \"nosuchrule\"\n",
+        ),
+    ];
+    for (name, config, expected) in cases {
+        let dir = tempdir().unwrap();
+        write_config(dir.path(), config);
 
-    let (exit_code, stdout, stderr) = run_lint(dir.path(), false, record);
+        let (exit_code, stdout, stderr) = run_lint(dir.path(), false, record);
 
-    assert_eq!(1, exit_code);
-    assert_eq!("", stdout);
-    assert!(invocations().is_empty());
-    assert!(stderr.starts_with("error: could not parse "));
-    assert!(stderr.contains(".lint-imports.toml"));
+        assert_eq!(1, exit_code, "{name}");
+        assert_eq!("", stdout, "{name}");
+        assert!(invocations().is_empty(), "{name}");
+        assert!(stderr.starts_with(expected), "{name}: {stderr}");
+    }
 }
 
 fn write_config(dir: &Path, config: &str) {

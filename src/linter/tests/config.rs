@@ -31,24 +31,7 @@ fn run_skips_excluded_rules() {
 }
 
 #[test]
-fn run_fails_on_unknown_excluded_rule() {
-    let dir = tempdir().unwrap();
-    let config = dir.path().join(".lint-imports.toml");
-    fs::write(&config, "exclude = [\"nosuchrule\"]\n").unwrap();
-    let opts = LinterOptions {
-        config: Some(config),
-        ..LinterOptions::default()
-    };
-
-    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), false, &opts);
-
-    assert_eq!(1, exit_code);
-    assert_eq!("", stdout);
-    assert_eq!("error: unknown lint rule: \"nosuchrule\"\n", stderr);
-}
-
-#[test]
-fn load_config_reads_found_or_given_config_from_base_dir() {
+fn load_config_reads_found_or_given_config() {
     let dir = tempdir().unwrap();
     let found = "exclude = [\"todoissue\"]\n";
     fs::write(dir.path().join(".lint-imports.toml"), found).unwrap();
@@ -62,4 +45,15 @@ fn load_config_reads_found_or_given_config_from_base_dir() {
 
         assert_eq!(vec![expected.to_string()], loaded.exclude, "{name}");
     }
+}
+
+#[test]
+fn load_config_fails_on_unknown_excluded_rule() {
+    let dir = tempdir().unwrap();
+    let config = dir.path().join(".lint-imports.toml");
+    fs::write(&config, "exclude = [\"nosuchrule\"]\n").unwrap();
+
+    let error = load_config(dir.path(), None).unwrap_err();
+
+    assert_eq!("unknown lint rule: \"nosuchrule\"", error);
 }
