@@ -143,7 +143,7 @@ fn cargo_steps(fix: bool, packages: &[String]) -> [(&'static str, Vec<Vec<&str>>
     ]
 }
 
-fn with_packages<'a>(invocation: Invocation, packages: &'a [String]) -> Vec<&'a str> {
+fn with_packages(invocation: Invocation, packages: &[String]) -> Vec<&str> {
     let (subcommand, args) = invocation.split_at(1);
     let package_args = packages
         .iter()
