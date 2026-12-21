@@ -227,6 +227,19 @@ fn run_skips_unparseable_rs_file_and_continues() {
     assert!(!stdout.contains("broken.rs"));
 }
 
+#[cfg(unix)]
+#[test]
+fn run_warns_and_continues_when_rs_symlink_dangles() {
+    let dir = tempdir().unwrap();
+    let link = dir.path().join("dangling.rs");
+    std::os::unix::fs::symlink(dir.path().join("missing"), &link).unwrap();
+
+    let (exit_code, _, stderr) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+
+    assert_eq!(exit_code, 0);
+    assert!(stderr.contains("warning: could not read"));
+}
+
 fn assert_options(dir: &Path) -> LinterOptions {
     LinterOptions {
         assert_paths: vec![dir.to_path_buf()],
