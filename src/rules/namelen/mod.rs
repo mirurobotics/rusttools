@@ -9,7 +9,7 @@ use crate::rules::{
 // external crates
 use syn::visit::Visit;
 
-const NAME: &str = "namelen";
+pub const NAME: &str = "namelen";
 const HINT: &str = "use a shorter name";
 const MAX_CHARS: usize = 30;
 const MAX_LOCAL_CHARS: usize = 20;

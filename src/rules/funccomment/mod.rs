@@ -6,7 +6,7 @@ use crate::rules::{
     Diagnostic, Input,
 };
 
-const NAME: &str = "funccomment";
+pub const NAME: &str = "funccomment";
 const MESSAGE: &str = "comment inside a function body; make the code clear instead";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {

@@ -8,7 +8,7 @@ use crate::classifier::Classifier;
 use crate::config::Config;
 use crate::fixer::fix_file;
 use crate::parser::parse;
-use crate::rules::{check_files, Limits, Rule, ASSERT_PATH_RULES, PATH_RULES};
+use crate::rules::{check_files, is_rule_name, Limits, Rule, ASSERT_PATH_RULES, PATH_RULES};
 
 // external crates
 use clap::Args;
@@ -28,6 +28,12 @@ pub struct LinterOptions {
     pub limits: Limits,
 }
 
+pub struct Scan<'a> {
+    pub path: Option<&'a Path>,
+    pub assert_paths: &'a [PathBuf],
+    pub fix: bool,
+}
+
 pub fn run(
     base_dir: &Path,
     path: Option<&Path>,
@@ -36,46 +42,52 @@ pub fn run(
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> i32 {
-    let mut totals = Totals::default();
-    let path_files: Vec<PathBuf> = path
+    let start = path.unwrap_or(base_dir);
+    let config = load_config(base_dir, start, opts.config.as_deref(), stderr);
+    let scan = Scan {
+        path,
+        assert_paths: &opts.assert_paths,
+        fix,
+    };
+    run_with_config(base_dir, &scan, &opts.limits, &config, stdout, stderr)
+}
+
+pub fn run_with_config(
+    base_dir: &Path,
+    scan: &Scan,
+    limits: &Limits,
+    config: &Config,
+    stdout: &mut impl Write,
+    stderr: &mut impl Write,
+) -> i32 {
+    if let Some(name) = config.exclude.iter().find(|name| !is_rule_name(name)) {
+        let _ = writeln!(stderr, "error: unknown lint rule: {name:?}");
+        return 1;
+    }
+
+    let path_files: Vec<PathBuf> = scan
+        .path
         .iter()
         .flat_map(|path| rust_files(base_dir, path))
         .collect();
+    let totals = check_imports(base_dir, config, scan.fix, &path_files, stdout, stderr);
 
-    if let Some(path) = path {
-        let config = load_config(base_dir, path, opts.config.as_deref(), stderr);
-        totals = check_imports(base_dir, config, fix, &path_files, stdout, stderr);
-    }
-
-    let assert_files: Vec<PathBuf> = opts
+    let assert_files: Vec<PathBuf> = scan
         .assert_paths
         .iter()
         .flat_map(|dir| rust_files(base_dir, dir))
         .collect();
-    let limits = &opts.limits;
-    let mut rule_issues = run_rules(base_dir, &assert_files, ASSERT_PATH_RULES, limits, stdout);
-    rule_issues += run_rules(base_dir, &path_files, PATH_RULES, limits, stdout);
+    let assert_rules = enabled_rules(ASSERT_PATH_RULES, &config.exclude);
+    let path_rules = enabled_rules(PATH_RULES, &config.exclude);
+    let mut rule_issues = run_rules(base_dir, &assert_files, &assert_rules, limits, stdout);
+    rule_issues += run_rules(base_dir, &path_files, &path_rules, limits, stdout);
 
-    if fix {
-        let _ = writeln!(stdout, "\n{} file(s) fixed.", totals.files_fixed);
-        if rule_issues > 0 {
-            return 1;
-        }
-        return 0;
-    }
-
-    let total_issues = totals.diagnostics + rule_issues;
-    if total_issues > 0 {
-        let _ = writeln!(stdout, "\n{} violation(s) found.", total_issues);
-        return 1;
-    }
-
-    0
+    report_outcome(scan.fix, &totals, rule_issues, stdout)
 }
 
 fn check_imports(
     base_dir: &Path,
-    config: Config,
+    config: &Config,
     fix: bool,
     files: &[PathBuf],
     stdout: &mut impl Write,
@@ -83,7 +95,7 @@ fn check_imports(
 ) -> Totals {
     let imports = ImportCheck {
         fix,
-        classifier: Classifier::new(&config),
+        classifier: Classifier::new(config),
         config,
     };
 
@@ -93,6 +105,14 @@ fn check_imports(
         process_file(file, display_path, &imports, &mut totals, stdout, stderr);
     }
     totals
+}
+
+fn enabled_rules(rules: &[Rule], exclude: &[String]) -> Vec<Rule> {
+    rules
+        .iter()
+        .filter(|rule| !exclude.iter().any(|name| name == rule.name))
+        .copied()
+        .collect()
 }
 
 fn run_rules(
@@ -115,14 +135,32 @@ fn run_rules(
     diagnostics.len()
 }
 
+fn report_outcome(fix: bool, totals: &Totals, rule_issues: usize, stdout: &mut impl Write) -> i32 {
+    if fix {
+        let _ = writeln!(stdout, "\n{} file(s) fixed.", totals.files_fixed);
+        if rule_issues > 0 {
+            return 1;
+        }
+        return 0;
+    }
+
+    let total_issues = totals.diagnostics + rule_issues;
+    if total_issues > 0 {
+        let _ = writeln!(stdout, "\n{} violation(s) found.", total_issues);
+        return 1;
+    }
+
+    0
+}
+
 fn relative_path<'a>(base_dir: &Path, file: &'a Path) -> &'a Path {
     file.strip_prefix(base_dir).unwrap_or(file)
 }
 
-struct ImportCheck {
+struct ImportCheck<'a> {
     fix: bool,
     classifier: Classifier,
-    config: Config,
+    config: &'a Config,
 }
 
 #[derive(Default)]
@@ -131,7 +169,7 @@ struct Totals {
     files_fixed: usize,
 }
 
-fn load_config(
+pub fn load_config(
     base_dir: &Path,
     path: &Path,
     config: Option<&Path>,
@@ -192,7 +230,7 @@ fn process_file(
         return;
     }
 
-    let (classifier, config) = (&imports.classifier, &imports.config);
+    let (classifier, config) = (&imports.classifier, imports.config);
     if imports.fix {
         let fixed = fix_file(file_path, &content, &block, classifier, config);
         if fixed != content {

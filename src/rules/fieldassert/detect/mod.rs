@@ -9,7 +9,7 @@ use crate::rules::{
 // external crates
 use proc_macro2::{TokenStream, TokenTree};
 
-const NAME: &str = "field-by-field-assert";
+pub const NAME: &str = "field-by-field-assert";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();

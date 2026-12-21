@@ -7,7 +7,7 @@ use crate::rules::{is_allowed_on_line_or_previous, Diagnostic, Input};
 // external crates
 use syn::visit::Visit;
 
-const NAME: &str = "mutableglobal";
+pub const NAME: &str = "mutableglobal";
 const HINT: &str = "use a const or a function instead";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {

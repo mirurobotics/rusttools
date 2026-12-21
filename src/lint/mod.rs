@@ -5,7 +5,8 @@ use std::process::Command;
 use std::time::{Duration, Instant};
 
 // internal crates
-use crate::linter::{self, LinterOptions};
+use crate::config::Config;
+use crate::linter::{self, LinterOptions, Scan};
 
 // external crates
 use clap::{ArgAction, Args};
@@ -13,6 +14,7 @@ use clap::{ArgAction, Args};
 type Invocation = &'static [&'static str];
 
 const CUSTOM_LINTER: &str = "custom linter";
+const DEFAULT_PATH: &str = "src";
 const MIN_NAME_WIDTH: usize = 16;
 const FMT: Invocation = &["fmt"];
 const FMT_CHECK: Invocation = &["fmt", "--", "--check"];
@@ -40,10 +42,9 @@ const CLIPPY: Invocation = &[
 pub struct LintOptions {
     #[arg(
         long,
-        default_value = "src",
-        help = "Directory to scan with the custom linter"
+        help = "Directory to scan with the custom linter [default: [lint] path, else src]"
     )]
-    pub path: PathBuf,
+    pub path: Option<PathBuf>,
 
     #[arg(
         long = "no-fix",
@@ -64,18 +65,12 @@ pub fn run<O: Write, E: Write>(
     stderr: &mut E,
 ) -> i32 {
     let start = Instant::now();
+    let config = linter::load_config(base_dir, base_dir, opts.linter.config.as_deref(), stderr);
     let custom = run_step(CUSTOM_LINTER, stdout, stderr, |stdout, stderr| {
-        if !base_dir.join(&opts.path).is_dir() {
-            return Err(format!("{} is not a directory", opts.path.display()));
-        }
-        let path = Some(opts.path.as_path());
-        if linter::run(base_dir, path, opts.fix, &opts.linter, stdout, stderr) != 0 {
-            return Err(format!("{CUSTOM_LINTER} failed"));
-        }
-        Ok(())
+        run_custom_linter(base_dir, opts, &config, stdout, stderr)
     });
     let mut steps = vec![custom];
-    for (name, invocations) in cargo_steps(opts.fix) {
+    for (name, invocations) in cargo_steps(opts.fix, &config.lint.packages) {
         let cargo = run_step(name, stdout, stderr, |_, _| {
             invocations
                 .iter()
@@ -107,18 +102,63 @@ fn run_step<O: Write, E: Write>(
     }
 }
 
-fn cargo_steps(fix: bool) -> [(&'static str, Vec<Invocation>); 4] {
+fn run_custom_linter(
+    base_dir: &Path,
+    opts: &LintOptions,
+    config: &Config,
+    stdout: &mut impl Write,
+    stderr: &mut impl Write,
+) -> Result<(), String> {
+    let path = opts
+        .path
+        .as_deref()
+        .or(config.lint.path.as_deref())
+        .unwrap_or(Path::new(DEFAULT_PATH));
+    if !base_dir.join(path).is_dir() {
+        return Err(format!("{} is not a directory", path.display()));
+    }
+    let assert_paths = if opts.linter.assert_paths.is_empty() {
+        &config.lint.assert_paths
+    } else {
+        &opts.linter.assert_paths
+    };
+    let scan = Scan {
+        path: Some(path),
+        assert_paths,
+        fix: opts.fix,
+    };
+    if linter::run_with_config(base_dir, &scan, &opts.linter.limits, config, stdout, stderr) != 0 {
+        return Err(format!("{CUSTOM_LINTER} failed"));
+    }
+    Ok(())
+}
+
+fn cargo_steps(fix: bool, packages: &[String]) -> [(&'static str, Vec<Vec<&str>>); 4] {
     let (fmt, clippy) = if fix {
         (FMT, vec![CLIPPY_FIX, CLIPPY])
     } else {
         (FMT_CHECK, vec![CLIPPY])
     };
+    let scoped = |invocation| with_packages(invocation, packages);
     [
-        ("cargo fmt", vec![fmt]),
-        ("cargo machete", vec![MACHETE]),
-        ("cargo audit", vec![AUDIT]),
-        ("cargo clippy", clippy),
+        ("cargo fmt", vec![scoped(fmt)]),
+        ("cargo machete", vec![MACHETE.to_vec()]),
+        ("cargo audit", vec![AUDIT.to_vec()]),
+        ("cargo clippy", clippy.into_iter().map(scoped).collect()),
     ]
+}
+
+fn with_packages<'a>(invocation: Invocation, packages: &'a [String]) -> Vec<&'a str> {
+    let (subcommand, args) = invocation.split_at(1);
+    let package_args = packages
+        .iter()
+        .flat_map(|package| ["--package", package.as_str()]);
+    subcommand
+        .iter()
+        .copied()
+        .chain(package_args)
+        .chain(args.iter().copied())
+        .collect()
 }
 
 pub fn run_cargo(base_dir: &Path, args: &[&str]) -> Result<(), String> {

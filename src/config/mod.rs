@@ -10,7 +10,13 @@ pub struct Config {
     pub internal_crates: Vec<String>,
 
     #[serde(default)]
+    pub exclude: Vec<String>,
+
+    #[serde(default)]
     pub labels: Labels,
+
+    #[serde(default)]
+    pub lint: LintConfig,
 }
 
 #[derive(Debug, Deserialize)]
@@ -41,6 +47,15 @@ fn default_internal_label() -> String {
 }
 fn default_external_label() -> String {
     "// external crates".to_string()
+}
+
+#[derive(Debug, Default, Deserialize)]
+pub struct LintConfig {
+    pub path: Option<PathBuf>,
+    #[serde(default)]
+    pub assert_paths: Vec<PathBuf>,
+    #[serde(default)]
+    pub packages: Vec<String>,
 }
 
 impl Config {

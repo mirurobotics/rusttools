@@ -1,4 +1,4 @@
 mod detect;
 mod extract;
 
-pub use detect::check;
+pub use detect::{check, NAME};

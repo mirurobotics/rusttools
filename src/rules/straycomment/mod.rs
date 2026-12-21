@@ -7,7 +7,7 @@ use crate::rules::{
     Diagnostic, Input,
 };
 
-const NAME: &str = "straycomment";
+pub const NAME: &str = "straycomment";
 const MESSAGE: &str =
     "comment is not attached to code; remove it or move it directly above the code it describes";
 

@@ -97,25 +97,32 @@ impl Default for Limits {
     }
 }
 
-pub const ASSERT_PATH_RULES: &[Rule] = &[fieldassert::check];
+pub const ASSERT_PATH_RULES: &[Rule] = &[Rule::new(fieldassert::NAME, fieldassert::check)];
 
 pub const PATH_RULES: &[Rule] = &[
-    funclen::check,
-    filelen::check,
-    nestdepth::check,
-    todoissue::check,
-    funcorder::check,
-    varname::check,
-    namelen::check,
-    errfmt::check,
-    mutableglobal::check,
-    funccomment::check,
-    privdoc::check,
-    docrestate::check,
-    doclen::check,
-    straycomment::check,
-    commentedcode::check,
+    Rule::new(funclen::NAME, funclen::check),
+    Rule::new(filelen::NAME, filelen::check),
+    Rule::new(nestdepth::NAME, nestdepth::check),
+    Rule::new(todoissue::NAME, todoissue::check),
+    Rule::new(funcorder::NAME, funcorder::check),
+    Rule::new(varname::NAME, varname::check),
+    Rule::new(namelen::NAME, namelen::check),
+    Rule::new(errfmt::NAME, errfmt::check),
+    Rule::new(mutableglobal::NAME, mutableglobal::check),
+    Rule::new(funccomment::NAME, funccomment::check),
+    Rule::new(privdoc::NAME, privdoc::check),
+    Rule::new(docrestate::NAME, docrestate::check),
+    Rule::new(doclen::NAME, doclen::check),
+    Rule::new(straycomment::NAME, straycomment::check),
+    Rule::new(commentedcode::NAME, commentedcode::check),
 ];
+
+pub fn is_rule_name(name: &str) -> bool {
+    PATH_RULES
+        .iter()
+        .chain(ASSERT_PATH_RULES)
+        .any(|rule| rule.name == name)
+}
 
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
@@ -132,7 +139,7 @@ pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Di
             ast: &ast,
             limits,
         };
-        diagnostics.extend(rules.iter().flat_map(|rule| rule(&input)));
+        diagnostics.extend(rules.iter().flat_map(|rule| (rule.check)(&input)));
     }
     diagnostics.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
     diagnostics
@@ -198,7 +205,17 @@ pub fn is_constant_pattern(node: &syn::PatIdent) -> bool {
         && node.ident.to_string().starts_with(char::is_uppercase)
 }
 
-pub type Rule = fn(&Input) -> Vec<Diagnostic>;
+#[derive(Clone, Copy)]
+pub struct Rule {
+    pub name: &'static str,
+    pub check: fn(&Input) -> Vec<Diagnostic>,
+}
+
+impl Rule {
+    const fn new(name: &'static str, check: fn(&Input) -> Vec<Diagnostic>) -> Self {
+        Self { name, check }
+    }
+}
 
 pub struct Input<'a> {
     pub path: &'a Path,

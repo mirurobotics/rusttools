@@ -7,7 +7,7 @@ use crate::rules::{is_allowed_on_line_or_previous, macro_args, Diagnostic, Input
 // external crates
 use syn::visit::Visit;
 
-const NAME: &str = "funcorder";
+pub const NAME: &str = "funcorder";
 
 struct Function {
     name: String,

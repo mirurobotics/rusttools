@@ -9,7 +9,7 @@ use crate::rules::{is_allowed_on_line_or_previous, is_code_line, macro_args, Dia
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
-const NAME: &str = "funclen";
+pub const NAME: &str = "funclen";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     if input.limits.funclen == 0 {
