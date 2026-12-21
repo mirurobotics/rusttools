@@ -108,12 +108,20 @@ fn run_without_subcommand_applies_linter_flags() {
 fn run_without_subcommand_fix_rewrites_file() {
     let dir = tempdir().unwrap();
     let config = dir.path().join(".lint-imports.toml");
-    fs::write(config, "internal_crates = []\n").unwrap();
+    fs::write(&config, "internal_crates = []\n").unwrap();
     let file = dir.path().join("fix.rs");
     let source = "use crate::filesys::dir::Dir;\nuse crate::filesys::Overwrite;\n";
     fs::write(&file, source).unwrap();
     let path = dir.path().to_str().unwrap();
-    let cli = Cli::parse_from(["lint-imports", "--path", path, "--fix"]);
+    let config_path = config.to_str().unwrap();
+    let cli = Cli::parse_from([
+        "lint-imports",
+        "--path",
+        path,
+        "--config",
+        config_path,
+        "--fix",
+    ]);
 
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();

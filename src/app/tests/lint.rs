@@ -3,9 +3,9 @@ use crate::app::*;
 use crate::rules::Limits;
 
 #[test]
-fn lint_flags_default_to_fixing_src() {
+fn lint_flags_default_to_fixing_without_a_path() {
     let expected = LintOptions {
-        path: PathBuf::from("src"),
+        path: None,
         fix: true,
         linter: LinterOptions::default(),
     };
@@ -25,7 +25,7 @@ fn lint_flags_parse_into_lint_options() {
         "10",
     ];
     let expected = LintOptions {
-        path: PathBuf::from("crates"),
+        path: Some(PathBuf::from("crates")),
         fix: false,
         linter: LinterOptions {
             config: Some(PathBuf::from("lint.toml")),

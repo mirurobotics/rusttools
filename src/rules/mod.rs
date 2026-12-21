@@ -211,8 +211,18 @@ mod tests {
         std::fs::write(&a, "").unwrap();
         std::fs::write(&b, "").unwrap();
         let limits = Limits::default();
+        let rules = [
+            Rule {
+                name: "late",
+                check: late,
+            },
+            Rule {
+                name: "early",
+                check: early,
+            },
+        ];
 
-        let diagnostics = check_files(&[b.clone(), a.clone()], &[late, early], &limits);
+        let diagnostics = check_files(&[b.clone(), a.clone()], &rules, &limits);
 
         let order: Vec<_> = diagnostics
             .into_iter()

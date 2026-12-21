@@ -140,6 +140,54 @@ external = "// external"
     }
 
     #[test]
+    fn from_file_parses_exclude_and_lint_table() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".lint-imports.toml");
+        let source = r#"
+exclude = ["funccomment"]
+
+[lint]
+path = "app"
+assert_paths = ["tests"]
+packages = ["app", "core"]
+"#;
+        fs::write(&path, source).unwrap();
+        let expected = (
+            vec!["funccomment".to_string()],
+            PathBuf::from("app"),
+            vec![PathBuf::from("tests")],
+            vec!["app".to_string(), "core".to_string()],
+        );
+
+        let config = Config::from_file(&path).unwrap();
+
+        let actual = (
+            config.exclude,
+            config.lint.path,
+            config.lint.assert_paths,
+            config.lint.packages,
+        );
+        assert_eq!(expected, actual);
+    }
+
+    #[test]
+    fn from_file_defaults_lint_path_to_src() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".lint-imports.toml");
+        let cases = [
+            ("no lint table", "internal_crates = []\n"),
+            ("lint table without path", "[lint]\npackages = [\"app\"]\n"),
+        ];
+        for (name, source) in cases {
+            fs::write(&path, source).unwrap();
+
+            let config = Config::from_file(&path).unwrap();
+
+            assert_eq!(PathBuf::from("src"), config.lint.path, "{name}");
+        }
+    }
+
+    #[test]
     fn from_file_missing_returns_read_error() {
         let path = Path::new("/nonexistent/.lint-imports.toml");
         let error = Config::from_file(path).unwrap_err();
