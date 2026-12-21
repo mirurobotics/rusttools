@@ -20,7 +20,7 @@ pub struct LinterOptions {
     #[arg(long)]
     pub config: Option<PathBuf>,
 
-    /// Directories to scan for field-by-field assert detection in test files
+    /// Directories to scan for field-by-field assert detection in test files [lint default: [lint] assert_paths]
     #[arg(long = "assert-paths", num_args = 1..)]
     pub assert_paths: Vec<PathBuf>,
 
