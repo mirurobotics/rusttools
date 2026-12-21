@@ -4,7 +4,7 @@ use crate::rules::{
     Diagnostic, Input,
 };
 
-const NAME: &str = "todoissue";
+pub const NAME: &str = "todoissue";
 const MARKERS: [&str; 2] = ["TODO", "FIXME"];
 const MESSAGE: &str = "comment must include an issue link (an http or https URL)";
 

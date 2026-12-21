@@ -13,12 +13,16 @@ mod mutableglobal;
 mod namelen;
 mod nestdepth;
 mod privdoc;
+mod registry;
 mod straycomment;
 mod todoissue;
 mod varname;
 
 // standard crates
 use std::path::{Path, PathBuf};
+
+// internal crates
+pub use crate::rules::registry::{enabled_rules, validate_exclude, Rule};
 
 // external crates
 use clap::Args;
@@ -97,26 +101,6 @@ impl Default for Limits {
     }
 }
 
-pub const ASSERT_PATH_RULES: &[Rule] = &[fieldassert::check];
-
-pub const PATH_RULES: &[Rule] = &[
-    funclen::check,
-    filelen::check,
-    nestdepth::check,
-    todoissue::check,
-    funcorder::check,
-    varname::check,
-    namelen::check,
-    errfmt::check,
-    mutableglobal::check,
-    funccomment::check,
-    privdoc::check,
-    docrestate::check,
-    doclen::check,
-    straycomment::check,
-    commentedcode::check,
-];
-
 pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     for path in files {
@@ -132,7 +116,7 @@ pub fn check_files(files: &[PathBuf], rules: &[Rule], limits: &Limits) -> Vec<Di
             ast: &ast,
             limits,
         };
-        diagnostics.extend(rules.iter().flat_map(|rule| rule(&input)));
+        diagnostics.extend(rules.iter().flat_map(|rule| (rule.check)(&input)));
     }
     diagnostics.sort_by(|a, b| a.file.cmp(&b.file).then(a.line.cmp(&b.line)));
     diagnostics
@@ -198,8 +182,6 @@ pub fn is_constant_pattern(node: &syn::PatIdent) -> bool {
         && node.ident.to_string().starts_with(char::is_uppercase)
 }
 
-pub type Rule = fn(&Input) -> Vec<Diagnostic>;
-
 pub struct Input<'a> {
     pub path: &'a Path,
     pub source: &'a str,
@@ -229,8 +211,18 @@ mod tests {
         std::fs::write(&a, "").unwrap();
         std::fs::write(&b, "").unwrap();
         let limits = Limits::default();
+        let rules = [
+            Rule {
+                name: "late",
+                check: late,
+            },
+            Rule {
+                name: "early",
+                check: early,
+            },
+        ];
 
-        let diagnostics = check_files(&[b.clone(), a.clone()], &[late, early], &limits);
+        let diagnostics = check_files(&[b.clone(), a.clone()], &rules, &limits);
 
         let order: Vec<_> = diagnostics
             .into_iter()

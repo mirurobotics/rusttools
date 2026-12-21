@@ -8,7 +8,7 @@ use crate::rules::{is_allowed_on_line_or_previous, macro_args, Diagnostic, Input
 use proc_macro2::TokenStream;
 use syn::visit::Visit;
 
-const NAME: &str = "errfmt";
+pub const NAME: &str = "errfmt";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut visitor = MessageVisitor {

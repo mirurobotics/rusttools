@@ -7,7 +7,7 @@ use crate::rules::{
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
-const NAME: &str = "doclen";
+pub const NAME: &str = "doclen";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut visitor = DocVisitor {

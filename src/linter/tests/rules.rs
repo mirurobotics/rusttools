@@ -130,7 +130,7 @@ fn run_prints_rule_paths_relative_to_base_dir() {
     let mut stderr = Vec::new();
     let opts = LinterOptions::default();
 
-    let exit_code = run(
+    let exit_code = run_with_options(
         &base_dir,
         Some(Path::new("src")),
         false,
@@ -158,7 +158,7 @@ fn run_prints_assert_paths_relative_to_base_dir() {
         ..LinterOptions::default()
     };
 
-    let exit_code = run(&base_dir, None, false, &opts, &mut stdout, &mut stderr);
+    let exit_code = run_with_options(&base_dir, None, false, &opts, &mut stdout, &mut stderr);
     let stdout = String::from_utf8(stdout).unwrap();
 
     assert_eq!(exit_code, 1);
@@ -227,28 +227,29 @@ fn run_skips_unparseable_rs_file_and_continues() {
     assert!(!stdout.contains("broken.rs"));
 }
 
+#[cfg(unix)]
+#[test]
+fn run_warns_and_continues_when_rs_symlink_dangles() {
+    let dir = tempdir().unwrap();
+    let link = dir.path().join("dangling.rs");
+    std::os::unix::fs::symlink(dir.path().join("missing"), &link).unwrap();
+    fs::write(dir.path().join("todo.rs"), "// TODO: fix\nfn f() {}\n").unwrap();
+
+    let (exit_code, stdout, stderr) =
+        run_linter(Some(dir.path()), false, &LinterOptions::default());
+
+    assert_eq!(exit_code, 1);
+    assert!(stdout.contains("todo.rs:1: "));
+    assert!(stdout.contains("[todoissue]"));
+    assert!(stderr.contains("warning: could not read "));
+    assert!(stderr.contains("dangling.rs"));
+}
+
 fn assert_options(dir: &Path) -> LinterOptions {
     LinterOptions {
         assert_paths: vec![dir.to_path_buf()],
         ..LinterOptions::default()
     }
-}
-
-fn write_field_asserts_test(dir: &Path) {
-    fs::write(
-        dir.join("test.rs"),
-        r#"
-#[test]
-fn test_example() {
-    let req = get_request();
-    assert_eq!(req.call, Call::GetDeployment);
-    assert_eq!(req.method, Method::GET);
-    assert_eq!(req.path, "/deployments");
-    assert_eq!(req.url, "http://mock/deployments");
-}
-"#,
-    )
-    .unwrap();
 }
 
 fn funclen_options(funclen_threshold: usize) -> LinterOptions {

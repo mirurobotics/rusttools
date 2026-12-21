@@ -15,7 +15,7 @@ use syn::ext::IdentExt;
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
-const NAME: &str = "docrestate";
+pub const NAME: &str = "docrestate";
 const HINT: &str = "say what it does or remove it";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {

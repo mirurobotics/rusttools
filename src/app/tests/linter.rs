@@ -107,13 +107,21 @@ fn run_without_subcommand_applies_linter_flags() {
 #[test]
 fn run_without_subcommand_fix_rewrites_file() {
     let dir = tempdir().unwrap();
-    let config = dir.path().join(".lint-imports.toml");
-    fs::write(config, "internal_crates = []\n").unwrap();
+    let config = dir.path().join("rusttools.toml");
+    fs::write(&config, "internal_crates = []\n").unwrap();
     let file = dir.path().join("fix.rs");
     let source = "use crate::filesys::dir::Dir;\nuse crate::filesys::Overwrite;\n";
     fs::write(&file, source).unwrap();
     let path = dir.path().to_str().unwrap();
-    let cli = Cli::parse_from(["lint-imports", "--path", path, "--fix"]);
+    let config_path = config.to_str().unwrap();
+    let cli = Cli::parse_from([
+        "lint-imports",
+        "--path",
+        path,
+        "--config",
+        config_path,
+        "--fix",
+    ]);
 
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
@@ -122,4 +130,25 @@ fn run_without_subcommand_fix_rewrites_file() {
 
     assert_eq!(exit_code, 0);
     assert!(fixed.contains("use crate::filesys::{Overwrite, dir::Dir};"));
+}
+
+#[test]
+fn run_without_subcommand_fails_on_malformed_config() {
+    let dir = tempdir().unwrap();
+    let config = dir.path().join("rusttools.toml");
+    fs::write(&config, "this is not valid toml [[[").unwrap();
+    fs::write(dir.path().join("fix.rs"), "use crate::x::Y;\n").unwrap();
+    let path = dir.path().to_str().unwrap();
+    let config_path = config.to_str().unwrap();
+    let cli = Cli::parse_from(["lint-imports", "--path", path, "--config", config_path]);
+
+    let mut stdout = Vec::new();
+    let mut stderr = Vec::new();
+    let exit_code = run(&cli, &mut stdout, &mut stderr);
+    let stderr = String::from_utf8(stderr).unwrap();
+
+    assert_eq!(exit_code, 1);
+    assert!(stdout.is_empty());
+    let expected = format!("error: could not parse {}", config.display());
+    assert!(stderr.starts_with(&expected));
 }

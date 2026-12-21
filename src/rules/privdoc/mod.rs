@@ -8,7 +8,7 @@ use crate::rules::{docs::is_doc, is_allowed_on_line_or_previous, Diagnostic, Inp
 use syn::spanned::Spanned;
 use syn::visit::Visit;
 
-const NAME: &str = "privdoc";
+pub const NAME: &str = "privdoc";
 const MESSAGE: &str = "doc comment on an item outside the exported (`pub`) API";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {

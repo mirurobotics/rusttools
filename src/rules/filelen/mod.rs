@@ -1,7 +1,7 @@
 // internal crates
 use crate::rules::{has_allow_marker, is_code_line, Diagnostic, Input};
 
-const NAME: &str = "filelen";
+pub const NAME: &str = "filelen";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let max_lines = input.limits.filelen;

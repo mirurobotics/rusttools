@@ -1,3 +1,5 @@
+mod config;
+
 // standard crates
 use std::cell::RefCell;
 use std::ffi::OsStr;
@@ -121,7 +123,7 @@ fn run_passes_linter_options_to_custom_linter() {
     let mut linter = LinterOptions::default();
     linter.limits.funclen = 1;
     let opts = LintOptions {
-        path: PathBuf::from("src"),
+        path: Some(PathBuf::from("src")),
         fix: false,
         linter,
     };
@@ -138,7 +140,7 @@ fn run_passes_linter_options_to_custom_linter() {
 fn run_fails_when_path_is_not_a_directory() {
     let dir = tempdir().unwrap();
     let opts = LintOptions {
-        path: PathBuf::from("srcc"),
+        path: Some(PathBuf::from("srcc")),
         fix: false,
         linter: LinterOptions::default(),
     };
@@ -247,7 +249,7 @@ fn run_lint(
     INVOCATIONS.set(Vec::new());
     fs::create_dir_all(dir.join("src")).unwrap();
     let opts = LintOptions {
-        path: PathBuf::from("src"),
+        path: Some(PathBuf::from("src")),
         fix,
         linter: LinterOptions::default(),
     };

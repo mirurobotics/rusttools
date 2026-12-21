@@ -7,7 +7,7 @@ use crate::rules::{
 // external crates
 use proc_macro2::TokenStream;
 
-const NAME: &str = "commentedcode";
+pub const NAME: &str = "commentedcode";
 const MESSAGE: &str = "commented-out code; delete it instead";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {

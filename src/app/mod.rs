@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use crate::covgate::{self, CovgateOptions};
 use crate::covratchet;
 use crate::lint::{self, LintOptions};
-use crate::linter::{self, LinterOptions};
+use crate::linter::{self, LinterOptions, Scan};
 use crate::llvmcov::{measure, ModuleCoverage};
 
 // external crates
@@ -77,14 +77,7 @@ pub fn run(cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
             run_coverage(&base_dir, command, measure, stdout, stderr)
         }
         Some(Command::Lint { opts }) => lint::run(&base_dir, opts, lint::run_cargo, stdout, stderr),
-        None => linter::run(
-            &base_dir,
-            cli.path.as_deref(),
-            cli.fix,
-            &cli.linter,
-            stdout,
-            stderr,
-        ),
+        None => run_linter(&base_dir, cli, stdout, stderr),
     }
 }
 
@@ -111,6 +104,22 @@ fn run_coverage(
         CoverageCommand::Covgate { opts, .. } => covgate::run(&modules, opts, stdout),
         CoverageCommand::Covratchet { .. } => covratchet::run(&modules, stdout, stderr),
     }
+}
+
+fn run_linter(base_dir: &Path, cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
+    let config = match linter::load_config(base_dir, cli.linter.config.as_deref()) {
+        Ok(config) => config,
+        Err(error) => {
+            let _ = writeln!(stderr, "error: {error}");
+            return 1;
+        }
+    };
+    let scan = Scan {
+        path: cli.path.as_deref(),
+        assert_paths: &cli.linter.assert_paths,
+        fix: cli.fix,
+    };
+    linter::run(base_dir, &scan, &cli.linter.limits, &config, stdout, stderr)
 }
 
 #[cfg(test)]

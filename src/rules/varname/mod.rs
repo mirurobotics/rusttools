@@ -10,7 +10,7 @@ use crate::rules::{
 // external crates
 use syn::visit::Visit;
 
-const NAME: &str = "varname";
+pub const NAME: &str = "varname";
 const HINT: &str = "use a descriptive name";
 const MIN_CHARS: usize = 3;
 const ALLOWED_NAMES: [&str; 8] = ["i", "a", "b", "ok", "id", "db", "tx", "rx"];
