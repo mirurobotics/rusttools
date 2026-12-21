@@ -125,7 +125,7 @@ fn run_fails_before_any_step_on_a_config_error() {
 }
 
 fn write_config(dir: &Path, config: &str) {
-    fs::write(dir.join(".lint-imports.toml"), config).unwrap();
+    fs::write(dir.join("rusttools.toml"), config).unwrap();
 }
 
 fn lint_options(path: Option<&str>, assert_paths: &[&str]) -> LintOptions {

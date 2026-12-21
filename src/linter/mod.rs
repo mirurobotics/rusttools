@@ -16,7 +16,7 @@ use walkdir::WalkDir;
 
 #[derive(Args, Debug, Default, PartialEq)]
 pub struct LinterOptions {
-    /// Path to .lint-imports.toml config file
+    /// Path to rusttools.toml config file
     #[arg(long)]
     pub config: Option<PathBuf>,
 

@@ -75,7 +75,7 @@ fn default_lint_path() -> PathBuf {
 }
 
 impl Config {
-    /// Walk up from `start` looking for `.lint-imports.toml`.
+    /// Walk up from `start` looking for `rusttools.toml`.
     pub fn find_from(start: &Path) -> Result<Self, String> {
         let start = if start.is_file() {
             start.parent().map(Path::to_path_buf).unwrap_or_default()
@@ -85,7 +85,7 @@ impl Config {
 
         let mut dir: Option<PathBuf> = Some(std::fs::canonicalize(&start).unwrap_or(start));
         while let Some(current) = dir {
-            let candidate = current.join(".lint-imports.toml");
+            let candidate = current.join("rusttools.toml");
             if candidate.is_file() {
                 return Self::from_file(&candidate);
             }
@@ -119,7 +119,7 @@ mod tests {
     #[test]
     fn from_file_parses_toml() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(".lint-imports.toml");
+        let path = dir.path().join("rusttools.toml");
         fs::write(
             &path,
             r#"
@@ -143,7 +143,7 @@ external = "// external"
     #[test]
     fn from_file_parses_exclude_and_lint_table() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(".lint-imports.toml");
+        let path = dir.path().join("rusttools.toml");
         let source = r#"
 exclude = ["funccomment"]
 
@@ -174,7 +174,7 @@ packages = ["app", "core"]
     #[test]
     fn from_file_defaults_lint_path_to_src() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(".lint-imports.toml");
+        let path = dir.path().join("rusttools.toml");
         let cases = [
             ("no lint table", "internal_crates = []\n"),
             ("lint table without path", "[lint]\npackages = [\"app\"]\n"),
@@ -191,7 +191,7 @@ packages = ["app", "core"]
     #[test]
     fn from_file_rejects_unknown_lint_field() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(".lint-imports.toml");
+        let path = dir.path().join("rusttools.toml");
         fs::write(&path, "[lint]\nassert-paths = [\"tests\"]\n").unwrap();
 
         let error = Config::from_file(&path).unwrap_err();
@@ -201,15 +201,15 @@ packages = ["app", "core"]
 
     #[test]
     fn from_file_missing_returns_read_error() {
-        let path = Path::new("/nonexistent/.lint-imports.toml");
+        let path = Path::new("/nonexistent/rusttools.toml");
         let error = Config::from_file(path).unwrap_err();
-        assert!(error.starts_with("could not read /nonexistent/.lint-imports.toml"));
+        assert!(error.starts_with("could not read /nonexistent/rusttools.toml"));
     }
 
     #[test]
     fn from_file_malformed_returns_parse_error() {
         let dir = tempfile::tempdir().unwrap();
-        let path = dir.path().join(".lint-imports.toml");
+        let path = dir.path().join("rusttools.toml");
         fs::write(&path, "this is not valid toml [[[").unwrap();
 
         let error = Config::from_file(&path).unwrap_err();
@@ -223,7 +223,7 @@ packages = ["app", "core"]
         let child = dir.path().join("sub").join("deep");
         fs::create_dir_all(&child).unwrap();
         fs::write(
-            dir.path().join(".lint-imports.toml"),
+            dir.path().join("rusttools.toml"),
             r#"internal_crates = ["found_it"]"#,
         )
         .unwrap();
@@ -237,7 +237,7 @@ packages = ["app", "core"]
         let dir = tempfile::tempdir().unwrap();
         let child = dir.path().join("sub");
         fs::create_dir_all(&child).unwrap();
-        let path = dir.path().join(".lint-imports.toml");
+        let path = dir.path().join("rusttools.toml");
         fs::write(&path, "this is not valid toml [[[").unwrap();
 
         let error = Config::find_from(&child).unwrap_err();

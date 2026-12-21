@@ -107,7 +107,7 @@ fn run_without_subcommand_applies_linter_flags() {
 #[test]
 fn run_without_subcommand_fix_rewrites_file() {
     let dir = tempdir().unwrap();
-    let config = dir.path().join(".lint-imports.toml");
+    let config = dir.path().join("rusttools.toml");
     fs::write(&config, "internal_crates = []\n").unwrap();
     let file = dir.path().join("fix.rs");
     let source = "use crate::filesys::dir::Dir;\nuse crate::filesys::Overwrite;\n";
@@ -135,7 +135,7 @@ fn run_without_subcommand_fix_rewrites_file() {
 #[test]
 fn run_without_subcommand_fails_on_malformed_config() {
     let dir = tempdir().unwrap();
-    let config = dir.path().join(".lint-imports.toml");
+    let config = dir.path().join("rusttools.toml");
     fs::write(&config, "this is not valid toml [[[").unwrap();
     fs::write(dir.path().join("fix.rs"), "use crate::x::Y;\n").unwrap();
     let path = dir.path().to_str().unwrap();

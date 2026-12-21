@@ -52,7 +52,7 @@ fn run_check_mode_reports_violations() {
 #[test]
 fn run_check_reports_multi_anchor_internal_imports() {
     let dir = tempdir().unwrap();
-    let config_path = dir.path().join(".lint-imports.toml");
+    let config_path = dir.path().join("rusttools.toml");
     fs::write(&config_path, "internal_crates = []\n").unwrap();
     fs::write(
         dir.path().join("violations.rs"),
@@ -75,7 +75,7 @@ use crate::{concurrent_cache_tests, single_thread_cache_tests};
 #[test]
 fn run_fix_mode_rewrites_file_and_reports_count() {
     let dir = tempdir().unwrap();
-    let config_path = dir.path().join(".lint-imports.toml");
+    let config_path = dir.path().join("rusttools.toml");
     fs::write(&config_path, "internal_crates = []\n").unwrap();
     let file_path = dir.path().join("fix.rs");
     fs::write(
@@ -260,7 +260,7 @@ fn run_fix_prints_fixed_paths_relative_to_base_dir() {
 
 fn fix_nested_file(nested: &str, file_name: &str, source: &str) -> String {
     let dir = tempdir().unwrap();
-    let config_path = dir.path().join(".lint-imports.toml");
+    let config_path = dir.path().join("rusttools.toml");
     let nested_dir = dir.path().join(nested);
     let file_path = nested_dir.join(file_name);
     fs::create_dir_all(&nested_dir).unwrap();

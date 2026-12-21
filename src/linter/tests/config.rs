@@ -10,7 +10,7 @@ use tempfile::tempdir;
 #[test]
 fn run_skips_excluded_rules() {
     let dir = tempdir().unwrap();
-    let config = dir.path().join(".lint-imports.toml");
+    let config = dir.path().join("rusttools.toml");
     let exclude = "exclude = [\"todoissue\", \"field-by-field-assert\"]\n";
     fs::write(&config, exclude).unwrap();
     let (src, tests) = (dir.path().join("src"), dir.path().join("tests"));
@@ -34,7 +34,7 @@ fn run_skips_excluded_rules() {
 fn load_config_reads_found_or_given_config() {
     let dir = tempdir().unwrap();
     let found = "exclude = [\"todoissue\"]\n";
-    fs::write(dir.path().join(".lint-imports.toml"), found).unwrap();
+    fs::write(dir.path().join("rusttools.toml"), found).unwrap();
     fs::write(dir.path().join("custom.toml"), "exclude = [\"varname\"]\n").unwrap();
     let cases = [
         ("found", None, "todoissue"),
@@ -50,7 +50,7 @@ fn load_config_reads_found_or_given_config() {
 #[test]
 fn load_config_fails_on_unknown_excluded_rule() {
     let dir = tempdir().unwrap();
-    let config = dir.path().join(".lint-imports.toml");
+    let config = dir.path().join("rusttools.toml");
     fs::write(&config, "exclude = [\"nosuchrule\"]\n").unwrap();
 
     let error = load_config(dir.path(), None).unwrap_err();

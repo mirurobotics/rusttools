@@ -8,7 +8,7 @@ The crate builds one binary, `lint-imports`. Consuming repos install it pinned t
 
 ```sh
 cargo install --quiet --locked --git https://github.com/mirurobotics/rusttools --rev <sha> lint-imports
-lint-imports --path src --config .lint-imports.toml
+lint-imports --path src --config rusttools.toml
 ```
 
 Inside this repo, `cargo run -- <flags>` runs the same binary.
@@ -17,7 +17,7 @@ Inside this repo, `cargo run -- <flags>` runs the same binary.
 | --- | --- | --- |
 | `--path <dir>` | | Files to check for imports, `funclen`, `filelen`, `funcorder`, `nestdepth`, `todoissue`, `varname`, `namelen`, `errfmt`, `mutableglobal`, `funccomment`, `privdoc`, `docrestate`, `doclen`, `straycomment` and `commentedcode` |
 | `--fix` | off | Rewrite import blocks in place |
-| `--config <file>` | nearest `.lint-imports.toml` in or above the working directory | Import group labels, internal crates and excluded rules |
+| `--config <file>` | nearest `rusttools.toml` in or above the working directory | Import group labels, internal crates and excluded rules |
 | `--funclen-threshold <n>` | 30 | Max code lines per function, tests included; a multi-line struct, array or `vec!` literal counts as one unless it contains a block, match or closure; macro arguments are parsed and inspected in statement and expression position; 0 disables |
 | `--filelen-threshold <n>` | 300 | Max code lines per file, tests included; 0 disables |
 | `--nestdepth-threshold <n>` | 2 | Max nested control-flow blocks (`if`/`else`, `match`, loops) in a function or closure body, tests included: `else if`, match arms and `let`-`else` add no depth, plain `else` contents count like the then-branch, and closures and `async` blocks start at depth 0; 0 disables |
@@ -26,7 +26,7 @@ Inside this repo, `cargo run -- <flags>` runs the same binary.
 | `--assert-paths <dir>...` | | Test files to check for `field-by-field-assert` |
 | `--assert-threshold <n>` | 4 | Field asserts on one receiver that trigger it |
 
-To turn rules off for the whole repo, list them in `.lint-imports.toml` by the name shown in brackets in their diagnostics; an excluded rule reports nothing, and an unknown name is an error. Import checks can't be excluded.
+To turn rules off for the whole repo, list them in `rusttools.toml` by the name shown in brackets in their diagnostics; an excluded rule reports nothing, and an unknown name is an error. Import checks can't be excluded.
 
 ```toml
 exclude = ["funccomment", "varname"]
