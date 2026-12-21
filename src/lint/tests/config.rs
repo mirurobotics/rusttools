@@ -101,6 +101,20 @@ fn run_scopes_fmt_and_clippy_to_configured_packages() {
     }
 }
 
+#[test]
+fn run_fails_before_any_step_when_config_is_malformed() {
+    let dir = tempdir().unwrap();
+    write_config(dir.path(), "this is not valid toml [[[");
+
+    let (exit_code, stdout, stderr) = run_lint(dir.path(), false, record);
+
+    assert_eq!(1, exit_code);
+    assert_eq!("", stdout);
+    assert!(invocations().is_empty());
+    assert!(stderr.starts_with("error: could not parse "));
+    assert!(stderr.contains(".lint-imports.toml"));
+}
+
 fn write_config(dir: &Path, config: &str) {
     fs::write(dir.join(".lint-imports.toml"), config).unwrap();
 }

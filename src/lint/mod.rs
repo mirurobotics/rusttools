@@ -64,11 +64,13 @@ pub fn run<O: Write, E: Write>(
     stderr: &mut E,
 ) -> i32 {
     let start = Instant::now();
-    let loaded = linter::load_config(base_dir, opts.linter.config.as_deref());
-    let config = loaded.unwrap_or_else(|warning| {
-        let _ = writeln!(stderr, "warning: {warning}");
-        Config::default()
-    });
+    let config = match linter::load_config(base_dir, opts.linter.config.as_deref()) {
+        Ok(config) => config,
+        Err(error) => {
+            let _ = writeln!(stderr, "error: {error}");
+            return 1;
+        }
+    };
     let custom = run_step(CUSTOM_LINTER, stdout, stderr, |stdout, stderr| {
         run_custom_linter(base_dir, opts, &config, stdout, stderr)
     });
