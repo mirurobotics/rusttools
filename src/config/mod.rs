@@ -50,6 +50,7 @@ fn default_external_label() -> String {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LintConfig {
     #[serde(default = "default_lint_path")]
     pub path: PathBuf,
@@ -185,6 +186,17 @@ packages = ["app", "core"]
 
             assert_eq!(PathBuf::from("src"), config.lint.path, "{name}");
         }
+    }
+
+    #[test]
+    fn from_file_rejects_unknown_lint_field() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(".lint-imports.toml");
+        fs::write(&path, "[lint]\nassert-paths = [\"tests\"]\n").unwrap();
+
+        let error = Config::from_file(&path).unwrap_err();
+
+        assert!(error.contains("unknown field `assert-paths`"));
     }
 
     #[test]
