@@ -3,7 +3,6 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 // internal crates
-use crate::config::Config;
 use crate::covgate::{self, CovgateOptions};
 use crate::covratchet;
 use crate::lint::{self, LintOptions};
@@ -108,11 +107,13 @@ fn run_coverage(
 }
 
 fn run_linter(base_dir: &Path, cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
-    let loaded = linter::load_config(base_dir, cli.linter.config.as_deref());
-    let config = loaded.unwrap_or_else(|warning| {
-        let _ = writeln!(stderr, "warning: {warning}");
-        Config::default()
-    });
+    let config = match linter::load_config(base_dir, cli.linter.config.as_deref()) {
+        Ok(config) => config,
+        Err(error) => {
+            let _ = writeln!(stderr, "error: {error}");
+            return 1;
+        }
+    };
     let scan = Scan {
         path: cli.path.as_deref(),
         assert_paths: &cli.linter.assert_paths,
