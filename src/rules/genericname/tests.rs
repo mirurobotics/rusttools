@@ -36,7 +36,7 @@ fn package_reported_at_main_only_without_lib() {
 }
 
 #[test]
-fn package_not_reported_outside_its_root_file() {
+fn package_not_reported_at_other_files() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("Cargo.toml"), GENERIC_MANIFEST).unwrap();
     for file in ["src/run.rs", "tests/lib.rs"] {

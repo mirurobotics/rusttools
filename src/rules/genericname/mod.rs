@@ -26,7 +26,7 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
 
 fn package_name(path: &Path) -> Option<String> {
     let package_dir = path.ancestors().nth(2)?;
-    if !is_package_root(path) {
+    if !is_package_reported_at(path) {
         return None;
     }
     let content = std::fs::read_to_string(package_dir.join("Cargo.toml")).ok()?;
@@ -35,7 +35,7 @@ fn package_name(path: &Path) -> Option<String> {
     Some(name.to_string())
 }
 
-fn is_package_root(path: &Path) -> bool {
+fn is_package_reported_at(path: &Path) -> bool {
     path.ends_with("src/lib.rs")
         || (path.ends_with("src/main.rs") && !path.with_file_name("lib.rs").exists())
 }
