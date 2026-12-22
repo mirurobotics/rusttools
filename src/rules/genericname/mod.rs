@@ -69,3 +69,6 @@ impl NameVisitor<'_> {
         });
     }
 }
+
+#[cfg(test)]
+mod tests;
