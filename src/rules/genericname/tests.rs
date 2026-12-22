@@ -39,7 +39,7 @@ fn package_reported_at_main_only_without_lib() {
 fn package_not_reported_at_other_files() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("Cargo.toml"), GENERIC_MANIFEST).unwrap();
-    for file in ["src/run.rs", "tests/lib.rs"] {
+    for file in ["src/run.rs", "tests/lib.rs", "tests/main.rs"] {
         let diagnostics = check(&dir.path().join(file), "");
         assert!(diagnostics.is_empty(), "{file}");
     }
