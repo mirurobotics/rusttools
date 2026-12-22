@@ -9,7 +9,6 @@ use syn::visit::Visit;
 
 pub const NAME: &str = "genericname";
 const GENERIC_NAMES: &[&str] = &["util", "utils", "helper", "helpers", "common", "misc"];
-const CRATE_ROOTS: &[&str] = &["src/lib.rs", "src/main.rs"];
 const HINT: &str = "name it for what it holds";
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
@@ -18,22 +17,27 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
         lines: input.source.lines().collect(),
         diagnostics: Vec::new(),
     };
-    if let Some(name) = root_crate_name(input.path) {
-        visitor.check_name("crate", &name, 1);
+    if let Some(name) = package_name(input.path) {
+        visitor.check_name("package", &name, 1);
     }
     visitor.visit_file(input.ast);
     visitor.diagnostics
 }
 
-fn root_crate_name(path: &Path) -> Option<String> {
+fn package_name(path: &Path) -> Option<String> {
     let package_dir = path.ancestors().nth(2)?;
-    if !CRATE_ROOTS.iter().any(|root| path.ends_with(root)) {
+    if !is_package_root(path) {
         return None;
     }
     let content = std::fs::read_to_string(package_dir.join("Cargo.toml")).ok()?;
     let manifest: toml::Table = toml::from_str(&content).ok()?;
     let name = manifest.get("package")?.get("name")?.as_str()?;
     Some(name.to_string())
+}
+
+fn is_package_root(path: &Path) -> bool {
+    path.ends_with("src/lib.rs")
+        || (path.ends_with("src/main.rs") && !path.with_file_name("lib.rs").exists())
 }
 
 struct NameVisitor<'a> {
