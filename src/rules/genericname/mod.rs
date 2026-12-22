@@ -56,8 +56,7 @@ impl<'ast> Visit<'ast> for NameVisitor<'_> {
 
 impl NameVisitor<'_> {
     fn check_name(&mut self, target: &str, name: &str, line: usize) {
-        if !GENERIC_NAMES.contains(&name)
-            || is_allowed_on_line_or_previous(&self.lines, line, NAME)
+        if !GENERIC_NAMES.contains(&name) || is_allowed_on_line_or_previous(&self.lines, line, NAME)
         {
             return;
         }
