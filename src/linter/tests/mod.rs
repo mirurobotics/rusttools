@@ -5,6 +5,7 @@ mod docrestate;
 mod errfmt;
 mod funccomment;
 mod funcorder;
+mod genericname;
 mod imports;
 mod mutableglobal;
 mod namelen;

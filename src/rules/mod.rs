@@ -9,6 +9,7 @@ mod filelen;
 mod funccomment;
 mod funclen;
 mod funcorder;
+mod genericname;
 mod mutableglobal;
 mod namelen;
 mod nestdepth;
