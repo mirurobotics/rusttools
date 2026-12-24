@@ -88,3 +88,6 @@ fn is_wrapped_tuple(segment: &syn::PathSegment) -> bool {
     });
     has_tuple_argument && WRAPPERS.iter().any(|wrapper| segment.ident == wrapper)
 }
+
+#[cfg(test)]
+mod tests;

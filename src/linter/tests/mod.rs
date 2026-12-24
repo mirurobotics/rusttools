@@ -11,6 +11,7 @@ mod mutableglobal;
 mod namelen;
 mod nestdepth;
 mod privdoc;
+mod retvals;
 mod rules;
 mod straycomment;
 mod varname;
