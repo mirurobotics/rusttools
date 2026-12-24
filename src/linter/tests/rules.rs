@@ -12,7 +12,9 @@ fn run_assert_check_flags_field_by_field_asserts() {
     let dir = tempdir().unwrap();
     write_field_asserts_test(dir.path());
 
-    let (exit_code, stdout, _) = run_linter(None, false, &assert_options(dir.path()));
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(None, false, &assert_options(dir.path()));
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("field-by-field-assert"));
@@ -34,7 +36,9 @@ fn test_example() {
     )
     .unwrap();
 
-    let (exit_code, stdout, _) = run_linter(None, false, &assert_options(dir.path()));
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(None, false, &assert_options(dir.path()));
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
@@ -42,7 +46,9 @@ fn test_example() {
 
 #[test]
 fn run_assert_check_skipped_when_no_paths() {
-    let (exit_code, stdout, _) = run_linter(None, false, &LinterOptions::default());
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(None, false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
@@ -53,7 +59,9 @@ fn run_funclen_check_reports_over_limit_fn() {
     let dir = tempdir().unwrap();
     write_over_limit_fn(dir.path());
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &funclen_options(3));
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &funclen_options(3));
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("function `long` is 4 lines (limit 3) [funclen]"));
@@ -65,7 +73,9 @@ fn run_funclen_check_fails_in_fix_mode() {
     let dir = tempdir().unwrap();
     write_over_limit_fn(dir.path());
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), true, &funclen_options(3));
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), true, &funclen_options(3));
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("[funclen]"));
@@ -76,7 +86,9 @@ fn run_funclen_check_clean_under_limit() {
     let dir = tempdir().unwrap();
     write_over_limit_fn(dir.path());
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &funclen_options(50));
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &funclen_options(50));
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
@@ -88,7 +100,9 @@ fn run_filelen_check_reports_file_over_default_limit() {
     let source = "const _: u8 = 0;\n".repeat(301);
     fs::write(dir.path().join("long.rs"), source).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("file is 301 lines (limit 300) [filelen]"));
@@ -100,7 +114,9 @@ fn run_filelen_check_skips_assert_paths() {
     let source = "const _: u8 = 0;\n".repeat(301);
     fs::write(dir.path().join("long.rs"), source).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(None, false, &assert_options(dir.path()));
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(None, false, &assert_options(dir.path()));
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
@@ -112,7 +128,9 @@ fn run_todoissue_check_reports_todo_without_link() {
     let source = "// TODO: fix\nfn f() {}\n";
     fs::write(dir.path().join("todo.rs"), source).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":1: TODO comment must include an issue link"));
@@ -171,7 +189,9 @@ fn run_todoissue_check_skips_assert_paths() {
     let source = "// TODO: fix\nfn f() {}\n";
     fs::write(dir.path().join("todo.rs"), source).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(None, false, &assert_options(dir.path()));
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(None, false, &assert_options(dir.path()));
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
@@ -188,7 +208,9 @@ fn run_check_mode_allows_marked_reexport_shell() {
     )
     .unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
@@ -203,7 +225,9 @@ fn run_check_mode_checks_imports_after_allow_marker() {
     )
     .unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("missing-header"));
@@ -219,7 +243,9 @@ fn run_skips_unparseable_rs_file_and_continues() {
     .unwrap();
     write_field_asserts_test(dir.path());
 
-    let (exit_code, stdout, _) = run_linter(None, false, &assert_options(dir.path()));
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(None, false, &assert_options(dir.path()));
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("field-by-field-assert"));
@@ -235,8 +261,11 @@ fn run_warns_and_continues_when_rs_symlink_dangles() {
     std::os::unix::fs::symlink(dir.path().join("missing"), &link).unwrap();
     fs::write(dir.path().join("todo.rs"), "// TODO: fix\nfn f() {}\n").unwrap();
 
-    let (exit_code, stdout, stderr) =
-        run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("todo.rs:1: "));

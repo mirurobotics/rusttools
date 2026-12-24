@@ -211,7 +211,11 @@ fn run_coverage_dispatches_covgate() {
         llvm_cov_args: Vec::new(),
     };
 
-    let (exit_code, stdout, stderr) = run_command(dir.path(), &command);
+    let CommandRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_command(dir.path(), &command);
 
     assert_eq!(1, exit_code);
     assert!(stdout.contains("❌ app: 50% (requires 90%)"));
@@ -226,22 +230,32 @@ fn run_coverage_dispatches_covratchet() {
         llvm_cov_args: Vec::new(),
     };
 
-    let (exit_code, stdout, stderr) = run_command(dir.path(), &command);
+    let CommandRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_command(dir.path(), &command);
 
     assert_eq!(0, exit_code);
     assert!(stdout.contains("─  app: 50% (threshold: 90%)"));
     assert!(stderr.is_empty());
 }
 
-fn run_command(dir: &Path, command: &CoverageCommand) -> (i32, String, String) {
+struct CommandRun {
+    exit_code: i32,
+    stdout: String,
+    stderr: String,
+}
+
+fn run_command(dir: &Path, command: &CoverageCommand) -> CommandRun {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let exit_code = run_coverage(dir, command, below_minimum, &mut stdout, &mut stderr);
-    (
+    CommandRun {
         exit_code,
-        String::from_utf8(stdout).unwrap(),
-        String::from_utf8(stderr).unwrap(),
-    )
+        stdout: String::from_utf8(stdout).unwrap(),
+        stderr: String::from_utf8(stderr).unwrap(),
+    }
 }
 
 fn below_minimum(_: &Path, _: &[String]) -> Result<Vec<ModuleCoverage>, String> {

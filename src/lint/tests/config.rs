@@ -94,7 +94,7 @@ fn run_scopes_fmt_and_clippy_to_configured_packages() {
         let dir = tempdir().unwrap();
         write_config(dir.path(), "[lint]\npackages = [\"app\", \"core\"]\n");
 
-        let (exit_code, _, _) = run_lint(dir.path(), fix, record);
+        let LintRun { exit_code, .. } = run_lint(dir.path(), fix, record);
 
         assert_eq!(0, exit_code, "{name}");
         assert_eq!(expected, invocations(), "{name}");
@@ -115,7 +115,11 @@ fn run_fails_before_any_step_on_a_config_error() {
         let dir = tempdir().unwrap();
         write_config(dir.path(), config);
 
-        let (exit_code, stdout, stderr) = run_lint(dir.path(), false, record);
+        let LintRun {
+            exit_code,
+            stdout,
+            stderr,
+        } = run_lint(dir.path(), false, record);
 
         assert_eq!(1, exit_code, "{name}");
         assert_eq!("", stdout, "{name}");

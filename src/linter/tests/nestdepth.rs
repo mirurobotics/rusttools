@@ -22,7 +22,9 @@ fn run_nestdepth_check_reports_over_default_limit() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("deep.rs"), DEEP).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":4: nesting depth is 3 (limit 2)"));
@@ -38,7 +40,9 @@ fn run_nestdepth_check_skips_assert_paths() {
         ..LinterOptions::default()
     };
 
-    let (exit_code, stdout, _) = run_linter(None, false, &opts);
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(None, false, &opts);
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
