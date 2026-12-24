@@ -110,7 +110,7 @@ fn parse_block_item(
     }
 
     if trimmed.starts_with("use ") || trimmed.starts_with("pub use ") {
-        let (stmt, next) = parse_use_statement(lines, i, pending_attrs);
+        let ParsedUse { stmt, next } = parse_use_statement(lines, i, pending_attrs);
         items.push(ImportBlockItem::Use(stmt));
         return Some(next);
     }
@@ -141,11 +141,12 @@ fn flush_attrs_as_comments(
     }
 }
 
-fn parse_use_statement(
-    lines: &[&str],
-    start: usize,
-    pending_attrs: &mut Vec<String>,
-) -> (UseStatement, usize) {
+struct ParsedUse {
+    stmt: UseStatement,
+    next: usize,
+}
+
+fn parse_use_statement(lines: &[&str], start: usize, pending_attrs: &mut Vec<String>) -> ParsedUse {
     let first_line = lines[start];
     let mut text = String::new();
     let mut brace_depth: i32 = 0;
@@ -167,15 +168,15 @@ fn parse_use_statement(
         }
     }
 
-    let (root_crate, sort_key) = extract_path_info(first_line);
+    let sort_key = extract_sort_key(first_line);
     let stmt = UseStatement {
         text,
         line: start + 1,
-        root_crate,
+        root_crate: sort_key.split("::").next().unwrap_or("").to_string(),
         sort_key,
         attrs: std::mem::take(pending_attrs),
     };
-    (stmt, i)
+    ParsedUse { stmt, next: i }
 }
 
 fn brace_delta(line: &str) -> i32 {
@@ -239,7 +240,7 @@ fn attrs_lead_to_use(lines: &[&str], start: usize) -> bool {
     false
 }
 
-fn extract_path_info(line: &str) -> (String, String) {
+fn extract_sort_key(line: &str) -> String {
     let trimmed = line.trim();
 
     let path_part = if let Some(rest) = trimmed.strip_prefix("pub use ") {
@@ -250,16 +251,12 @@ fn extract_path_info(line: &str) -> (String, String) {
         trimmed
     };
 
-    let sort_key = path_part
+    path_part
         .trim_end_matches(';')
         .trim_end_matches('{')
         .trim_end_matches("::")
         .trim()
-        .to_string();
-
-    let root_crate = sort_key.split("::").next().unwrap_or("").to_string();
-
-    (root_crate, sort_key)
+        .to_string()
 }
 
 #[cfg(test)]

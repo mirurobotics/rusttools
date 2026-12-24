@@ -23,11 +23,11 @@ pub fn fix_file(
     splice_import_block(content, block, &import_block)
 }
 
-type Buckets<'a> = (
-    Vec<&'a UseStatement>,
-    Vec<&'a UseStatement>,
-    Vec<&'a UseStatement>,
-);
+struct Buckets<'a> {
+    standard: Vec<&'a UseStatement>,
+    internal: Vec<&'a UseStatement>,
+    external: Vec<&'a UseStatement>,
+}
 
 fn render_import_block(
     file: &Path,
@@ -35,14 +35,14 @@ fn render_import_block(
     classifier: &Classifier,
     config: &Config,
 ) -> String {
-    let (standard, internal, external) = bucket_by_group(uses, classifier);
+    let buckets = bucket_by_group(uses, classifier);
     let groups = [
-        (render_originals(&standard), &config.labels.standard),
+        (render_originals(&buckets.standard), &config.labels.standard),
         (
-            render_internal_group(file, &internal),
+            render_internal_group(file, &buckets.internal),
             &config.labels.internal,
         ),
-        (render_originals(&external), &config.labels.external),
+        (render_originals(&buckets.external), &config.labels.external),
     ];
 
     let mut import_block = String::new();
@@ -81,7 +81,11 @@ fn bucket_by_group<'a>(uses: &[&'a UseStatement], classifier: &Classifier) -> Bu
         }
     }
 
-    (standard, internal, external)
+    Buckets {
+        standard,
+        internal,
+        external,
+    }
 }
 
 fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -> String {

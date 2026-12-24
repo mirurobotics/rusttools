@@ -116,8 +116,8 @@ fn collect_tokens(stream: TokenStream, tokens: &mut Vec<Token>) {
 
 fn comment_end(chars: &[(LineColumn, char)], start: usize) -> usize {
     match pair_at(chars, start) {
-        ('/', '/') => line_end(chars, start),
-        ('/', '*') => block_end(chars, start),
+        ['/', '/'] => line_end(chars, start),
+        ['/', '*'] => block_end(chars, start),
         _ => start,
     }
 }
@@ -132,11 +132,11 @@ fn block_end(chars: &[(LineColumn, char)], start: usize) -> usize {
     let mut index = start;
     while index < chars.len() {
         index += match pair_at(chars, index) {
-            ('/', '*') => {
+            ['/', '*'] => {
                 depth += 1;
                 2
             }
-            ('*', '/') => {
+            ['*', '/'] => {
                 depth -= 1;
                 2
             }
@@ -149,9 +149,9 @@ fn block_end(chars: &[(LineColumn, char)], start: usize) -> usize {
     chars.len()
 }
 
-fn pair_at(chars: &[(LineColumn, char)], index: usize) -> (char, char) {
+fn pair_at(chars: &[(LineColumn, char)], index: usize) -> [char; 2] {
     let symbol_at = |offset: usize| chars.get(index + offset).map_or(' ', |pair| pair.1);
-    (symbol_at(0), symbol_at(1))
+    [symbol_at(0), symbol_at(1)]
 }
 
 fn comment_shape(text: &str) -> CommentShape {
