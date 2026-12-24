@@ -241,17 +241,9 @@ fn attrs_lead_to_use(lines: &[&str], start: usize) -> bool {
 }
 
 fn extract_sort_key(line: &str) -> String {
-    let trimmed = line.trim();
-
-    let path_part = if let Some(rest) = trimmed.strip_prefix("pub use ") {
-        rest
-    } else if let Some(rest) = trimmed.strip_prefix("use ") {
-        rest
-    } else {
-        trimmed
-    };
-
-    path_part
+    line.trim()
+        .trim_start_matches("pub ")
+        .trim_start_matches("use ")
         .trim_end_matches(';')
         .trim_end_matches('{')
         .trim_end_matches("::")
