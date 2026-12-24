@@ -85,6 +85,21 @@ impl Split for Parser {
 }
 
 #[test]
+fn nested_fn_in_free_fn_or_default_method_reported() {
+    let source = "\
+fn run() {
+    fn halves() -> (u8, u8) {}
+}
+trait Split {
+    fn split(&self) {
+        fn halves() -> (u8, u8) {}
+    }
+}
+";
+    assert_eq!(lines(&check(source)), vec![2, 6]);
+}
+
+#[test]
 fn closures_not_reported() {
     let source = "\
 fn run() {
