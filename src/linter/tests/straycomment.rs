@@ -17,7 +17,9 @@ fn run_straycomment_check_reports_comment() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("run.rs"), STRAY).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":2: comment is not attached to code;"));
@@ -33,7 +35,9 @@ fn run_straycomment_check_skips_assert_paths() {
         ..LinterOptions::default()
     };
 
-    let (exit_code, stdout, _) = run_linter(None, false, &opts);
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(None, false, &opts);
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());

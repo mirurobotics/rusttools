@@ -17,7 +17,7 @@ fn run_raises_minimum_below_coverage() {
         let modules = [module(&covgate_file, Some(minimum), 95.5)];
         let line = format!("⬆️  app: {minimum}% → 95.5%");
 
-        let (exit_code, stdout) = ratchet(&modules);
+        let RatchetRun { exit_code, stdout } = ratchet(&modules);
         let written = fs::read_to_string(&covgate_file).unwrap();
 
         assert_eq!((0, "95.5\n"), (exit_code, written.as_str()), "{name}");
@@ -32,7 +32,7 @@ fn run_keeps_minimum_above_coverage() {
     let covgate_file = write_covgate(dir.path(), "90\n");
     let modules = [module(&covgate_file, Some(90.0), 85.0)];
 
-    let (exit_code, stdout) = ratchet(&modules);
+    let RatchetRun { exit_code, stdout } = ratchet(&modules);
 
     assert_eq!(0, exit_code);
     assert_eq!("90\n", fs::read_to_string(&covgate_file).unwrap());
@@ -46,7 +46,7 @@ fn run_keeps_minimum_equal_to_coverage() {
     let covgate_file = write_covgate(dir.path(), "90\n");
     let modules = [module(&covgate_file, Some(90.0), 90.0)];
 
-    let (exit_code, _) = ratchet(&modules);
+    let RatchetRun { exit_code, .. } = ratchet(&modules);
 
     assert_eq!(0, exit_code);
     assert_eq!("90\n", fs::read_to_string(&covgate_file).unwrap());
@@ -58,7 +58,7 @@ fn run_writes_new_covgate() {
     let covgate_file = dir.path().join(".covgate");
     let modules = [module(&covgate_file, None, 40.0)];
 
-    let (exit_code, stdout) = ratchet(&modules);
+    let RatchetRun { exit_code, stdout } = ratchet(&modules);
 
     assert_eq!(0, exit_code);
     assert_eq!("40\n", fs::read_to_string(&covgate_file).unwrap());
@@ -96,9 +96,17 @@ fn module(covgate_file: &Path, threshold: Option<f64>, coverage: f64) -> ModuleC
     }
 }
 
-fn ratchet(modules: &[ModuleCoverage]) -> (i32, String) {
+struct RatchetRun {
+    exit_code: i32,
+    stdout: String,
+}
+
+fn ratchet(modules: &[ModuleCoverage]) -> RatchetRun {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let exit_code = run(modules, &mut stdout, &mut stderr);
-    (exit_code, String::from_utf8(stdout).unwrap())
+    RatchetRun {
+        exit_code,
+        stdout: String::from_utf8(stdout).unwrap(),
+    }
 }

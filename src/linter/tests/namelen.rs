@@ -18,7 +18,9 @@ fn run_namelen_check_reports_long_name() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("long.rs"), LONG).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":2: name `local_name_over_limit` is 21 chars (limit 20);"));
@@ -34,7 +36,9 @@ fn run_namelen_check_skips_assert_paths() {
         ..LinterOptions::default()
     };
 
-    let (exit_code, stdout, _) = run_linter(None, false, &opts);
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(None, false, &opts);
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());

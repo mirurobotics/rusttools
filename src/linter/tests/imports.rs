@@ -23,8 +23,11 @@ fn main() {
     )
     .unwrap();
 
-    let (exit_code, stdout, stderr) =
-        run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty(), "unexpected stdout: {stdout:?}");
@@ -40,8 +43,11 @@ fn run_check_mode_reports_violations() {
     )
     .unwrap();
 
-    let (exit_code, stdout, stderr) =
-        run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("missing-header"));
@@ -64,7 +70,11 @@ use crate::{concurrent_cache_tests, single_thread_cache_tests};
     .unwrap();
 
     let opts = config_options(config_path);
-    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), false, &opts);
+    let LinterRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_linter(Some(dir.path()), false, &opts);
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains("multi-anchor-internal-import"));
@@ -88,7 +98,11 @@ use crate::filesys::Overwrite;
     .unwrap();
 
     let opts = config_options(config_path);
-    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), true, &opts);
+    let LinterRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_linter(Some(dir.path()), true, &opts);
     let fixed = fs::read_to_string(&file_path).unwrap();
 
     assert_eq!(exit_code, 0);
@@ -147,8 +161,11 @@ pub use get::*;
     )
     .unwrap();
 
-    let (exit_code, stdout, stderr) =
-        run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty(), "unexpected stdout: {stdout:?}");
@@ -172,7 +189,11 @@ pub use get::*;
     .unwrap();
 
     let original = fs::read_to_string(&file_path).unwrap();
-    let (exit_code, stdout, stderr) = run_linter(Some(dir.path()), true, &LinterOptions::default());
+    let LinterRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_linter(Some(dir.path()), true, &LinterOptions::default());
     let fixed = fs::read_to_string(&file_path).unwrap();
 
     assert_eq!(exit_code, 0);
@@ -194,7 +215,9 @@ use std::fmt::Debug;
     )
     .unwrap();
 
-    let (exit_code, _, stderr) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code, stderr, ..
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 0);
     assert!(stderr.contains("warning: could not read"));

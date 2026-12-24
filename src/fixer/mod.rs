@@ -23,11 +23,12 @@ pub fn fix_file(
     splice_import_block(content, block, &import_block)
 }
 
-type Buckets<'a> = (
-    Vec<&'a UseStatement>,
-    Vec<&'a UseStatement>,
-    Vec<&'a UseStatement>,
-);
+#[derive(Default)]
+struct Buckets<'a> {
+    standard: Vec<&'a UseStatement>,
+    internal: Vec<&'a UseStatement>,
+    external: Vec<&'a UseStatement>,
+}
 
 fn render_import_block(
     file: &Path,
@@ -35,14 +36,14 @@ fn render_import_block(
     classifier: &Classifier,
     config: &Config,
 ) -> String {
-    let (standard, internal, external) = bucket_by_group(uses, classifier);
+    let buckets = bucket_by_group(uses, classifier);
     let groups = [
-        (render_originals(&standard), &config.labels.standard),
+        (render_originals(&buckets.standard), &config.labels.standard),
         (
-            render_internal_group(file, &internal),
+            render_internal_group(file, &buckets.internal),
             &config.labels.internal,
         ),
-        (render_originals(&external), &config.labels.external),
+        (render_originals(&buckets.external), &config.labels.external),
     ];
 
     let mut import_block = String::new();
@@ -69,19 +70,17 @@ fn render_import_block(
 }
 
 fn bucket_by_group<'a>(uses: &[&'a UseStatement], classifier: &Classifier) -> Buckets<'a> {
-    let mut standard = Vec::new();
-    let mut internal = Vec::new();
-    let mut external = Vec::new();
+    let mut buckets = Buckets::default();
 
     for stmt in uses {
         match classifier.classify(stmt) {
-            ImportGroup::Standard => standard.push(*stmt),
-            ImportGroup::Internal => internal.push(*stmt),
-            ImportGroup::External => external.push(*stmt),
+            ImportGroup::Standard => buckets.standard.push(*stmt),
+            ImportGroup::Internal => buckets.internal.push(*stmt),
+            ImportGroup::External => buckets.external.push(*stmt),
         }
     }
 
-    (standard, internal, external)
+    buckets
 }
 
 fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -> String {

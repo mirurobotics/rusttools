@@ -21,15 +21,21 @@ use std::fs;
 // internal crates
 use crate::linter::*;
 
-fn run_linter(path: Option<&Path>, fix: bool, opts: &LinterOptions) -> (i32, String, String) {
+struct LinterRun {
+    exit_code: i32,
+    stdout: String,
+    stderr: String,
+}
+
+fn run_linter(path: Option<&Path>, fix: bool, opts: &LinterOptions) -> LinterRun {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let exit_code = run_with_options(Path::new("."), path, fix, opts, &mut stdout, &mut stderr);
-    (
+    LinterRun {
         exit_code,
-        String::from_utf8(stdout).unwrap(),
-        String::from_utf8(stderr).unwrap(),
-    )
+        stdout: String::from_utf8(stdout).unwrap(),
+        stderr: String::from_utf8(stderr).unwrap(),
+    }
 }
 
 fn run_with_options(

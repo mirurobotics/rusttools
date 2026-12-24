@@ -1,7 +1,5 @@
 // internal crates
-use crate::rules::{
-    docs::doc_text, is_allowed_on_line_or_previous, is_outer, Diagnostic, Input, Limits,
-};
+use crate::rules::{docs::doc_text, is_allowed_on_line_or_previous, is_outer, Diagnostic, Input};
 
 // external crates
 use syn::spanned::Spanned;
@@ -20,14 +18,8 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
     visitor
         .docs
         .chunk_by(is_same_doc)
-        .filter_map(|group| over_limit(group, input.limits))
-        .filter(|(line, _)| !is_allowed_on_line_or_previous(&lines, *line, NAME))
-        .map(|(line, message)| Diagnostic {
-            file: input.path.to_path_buf(),
-            line,
-            kind: NAME,
-            message,
-        })
+        .filter_map(|group| over_limit(group, input))
+        .filter(|diag| !is_allowed_on_line_or_previous(&lines, diag.line, NAME))
         .collect()
 }
 
@@ -127,17 +119,21 @@ fn is_same_doc(above: &Doc, below: &Doc) -> bool {
     above.owner == below.owner && above.placement == below.placement
 }
 
-fn over_limit(group: &[Doc], limits: &Limits) -> Option<(usize, String)> {
+fn over_limit(group: &[Doc], input: &Input) -> Option<Diagnostic> {
     let limit = match group[0].placement {
-        DocPlacement::Module => limits.doclen_module,
-        DocPlacement::Item => limits.doclen,
+        DocPlacement::Module => input.limits.doclen_module,
+        DocPlacement::Item => input.limits.doclen,
     };
     let count = prose_line_count(group);
     if limit == 0 || count <= limit {
         return None;
     }
-    let message = format!("doc comment is {count} lines (limit {limit})");
-    Some((group[0].line, message))
+    Some(Diagnostic {
+        file: input.path.to_path_buf(),
+        line: group[0].line,
+        kind: NAME,
+        message: format!("doc comment is {count} lines (limit {limit})"),
+    })
 }
 
 fn prose_line_count(group: &[Doc]) -> usize {

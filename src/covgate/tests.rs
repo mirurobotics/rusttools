@@ -6,7 +6,8 @@ use crate::covgate::*;
 
 #[test]
 fn run_passes_module_above_its_minimum() {
-    let (exit_code, stdout) = check(&[module(Some(90.0), 90.4)], &CovgateOptions::default());
+    let CheckRun { exit_code, stdout } =
+        check(&[module(Some(90.0), 90.4)], &CovgateOptions::default());
 
     assert_eq!(0, exit_code);
     assert!(stdout.contains("Checking per-module coverage (default minimum: 80%)"));
@@ -16,7 +17,8 @@ fn run_passes_module_above_its_minimum() {
 
 #[test]
 fn run_passes_module_at_its_minimum() {
-    let (exit_code, stdout) = check(&[module(Some(90.0), 90.0)], &CovgateOptions::default());
+    let CheckRun { exit_code, stdout } =
+        check(&[module(Some(90.0), 90.0)], &CovgateOptions::default());
 
     assert_eq!(0, exit_code);
     assert!(stdout.contains("✅ app: 90% (requires 90%)"));
@@ -32,7 +34,7 @@ fn run_fails_when_any_module_is_below_its_minimum() {
         },
     ];
 
-    let (exit_code, stdout) = check(&modules, &CovgateOptions::default());
+    let CheckRun { exit_code, stdout } = check(&modules, &CovgateOptions::default());
 
     assert_eq!(1, exit_code);
     assert!(stdout.contains("❌ app: 89.99% (requires 90%)"));
@@ -50,7 +52,8 @@ fn run_defaults_minimum_without_covgate() {
     for (name, coverage, expected) in cases {
         let line = format!("app: {coverage}% (requires 80%)");
 
-        let (exit_code, stdout) = check(&[module(None, coverage)], &CovgateOptions::default());
+        let CheckRun { exit_code, stdout } =
+            check(&[module(None, coverage)], &CovgateOptions::default());
 
         assert_eq!(expected, exit_code, "{name}");
         assert!(stdout.contains(&line), "{name}");
@@ -67,7 +70,7 @@ fn run_applies_custom_default() {
     for (name, coverage, expected) in cases {
         let line = format!("app: {coverage}% (requires 70%)");
 
-        let (exit_code, stdout) = check(&[module(None, coverage)], &opts);
+        let CheckRun { exit_code, stdout } = check(&[module(None, coverage)], &opts);
 
         assert_eq!(expected, exit_code, "{name}");
         assert!(stdout.contains(&line), "{name}");
@@ -76,7 +79,8 @@ fn run_applies_custom_default() {
 
 #[test]
 fn run_passes_module_at_zero_minimum() {
-    let (exit_code, stdout) = check(&[module(Some(0.0), 0.0)], &CovgateOptions::default());
+    let CheckRun { exit_code, stdout } =
+        check(&[module(Some(0.0), 0.0)], &CovgateOptions::default());
 
     assert_eq!(0, exit_code);
     assert!(stdout.contains("✅ app: 0% (requires 0%)"));
@@ -84,7 +88,8 @@ fn run_passes_module_at_zero_minimum() {
 
 #[test]
 fn run_fails_loose_zero_minimum() {
-    let (exit_code, stdout) = check(&[module(Some(0.0), 50.0)], &CovgateOptions::default());
+    let CheckRun { exit_code, stdout } =
+        check(&[module(Some(0.0), 50.0)], &CovgateOptions::default());
 
     assert_eq!(1, exit_code);
     assert!(stdout.contains("❌ app: 50% (requires 0%; loose:"));
@@ -95,7 +100,8 @@ fn run_fails_module_with_loose_minimum() {
     let line = "❌ app: 95.5% (requires 90%; loose: required lags actual by 5.5pp; \
                 update .covgate to >= 95)";
 
-    let (exit_code, stdout) = check(&[module(Some(90.0), 95.5)], &CovgateOptions::default());
+    let CheckRun { exit_code, stdout } =
+        check(&[module(Some(90.0), 95.5)], &CovgateOptions::default());
 
     assert_eq!(1, exit_code);
     assert!(stdout.contains(line));
@@ -108,7 +114,7 @@ fn run_suggests_minimum_within_tolerance() {
         ..CovgateOptions::default()
     };
 
-    let (_, stdout) = check(&[module(Some(80.0), 90.07)], &opts);
+    let CheckRun { stdout, .. } = check(&[module(Some(80.0), 90.07)], &opts);
 
     assert!(stdout.contains("update .covgate to >= 89.58)"));
 }
@@ -127,7 +133,7 @@ fn run_allows_gap_up_to_tolerance() {
             ..CovgateOptions::default()
         };
 
-        let (exit_code, _) = check(&[module(Some(minimum), coverage)], &opts);
+        let CheckRun { exit_code, .. } = check(&[module(Some(minimum), coverage)], &opts);
 
         assert_eq!(expected, exit_code, "{name}");
     }
@@ -140,7 +146,7 @@ fn run_ignores_loose_without_tightness() {
         ..CovgateOptions::default()
     };
 
-    let (exit_code, stdout) = check(&[module(Some(90.0), 95.5)], &opts);
+    let CheckRun { exit_code, stdout } = check(&[module(Some(90.0), 95.5)], &opts);
 
     assert_eq!(0, exit_code);
     assert!(stdout.contains("✅ app: 95.5% (requires 90%)"));
@@ -155,8 +161,16 @@ fn module(threshold: Option<f64>, coverage: f64) -> ModuleCoverage {
     }
 }
 
-fn check(modules: &[ModuleCoverage], opts: &CovgateOptions) -> (i32, String) {
+struct CheckRun {
+    exit_code: i32,
+    stdout: String,
+}
+
+fn check(modules: &[ModuleCoverage], opts: &CovgateOptions) -> CheckRun {
     let mut stdout = Vec::new();
     let exit_code = run(modules, opts, &mut stdout);
-    (exit_code, String::from_utf8(stdout).unwrap())
+    CheckRun {
+        exit_code,
+        stdout: String::from_utf8(stdout).unwrap(),
+    }
 }

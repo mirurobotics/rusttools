@@ -35,7 +35,11 @@ thread_local! {
 fn run_prints_each_step_then_timings() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, stdout, stderr) = run_lint(dir.path(), false, record);
+    let LintRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_lint(dir.path(), false, record);
 
     assert_eq!(0, exit_code);
     assert!(stdout.starts_with(STEP_OUTPUT));
@@ -48,7 +52,9 @@ fn run_prints_each_step_then_timings() {
 fn run_fixes_then_checks_by_default() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, stdout, _) = run_lint(dir.path(), true, record);
+    let LintRun {
+        exit_code, stdout, ..
+    } = run_lint(dir.path(), true, record);
 
     assert_eq!(0, exit_code);
     assert_eq!(FIX_INVOCATIONS.to_vec(), invocations());
@@ -59,7 +65,9 @@ fn run_fixes_then_checks_by_default() {
 fn run_with_no_fix_only_checks() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, stdout, _) = run_lint(dir.path(), false, record);
+    let LintRun {
+        exit_code, stdout, ..
+    } = run_lint(dir.path(), false, record);
 
     assert_eq!(0, exit_code);
     assert_eq!(CHECK_INVOCATIONS.to_vec(), invocations());
@@ -70,7 +78,11 @@ fn run_with_no_fix_only_checks() {
 fn run_runs_remaining_steps_after_a_step_fails() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, stdout, stderr) = run_lint(dir.path(), false, fail_machete);
+    let LintRun {
+        exit_code,
+        stdout,
+        stderr,
+    } = run_lint(dir.path(), false, fail_machete);
 
     assert_eq!(1, exit_code);
     assert_eq!(CHECK_INVOCATIONS.to_vec(), invocations());
@@ -85,7 +97,9 @@ fn run_runs_remaining_steps_after_a_step_fails() {
 fn run_skips_clippy_check_when_clippy_fix_fails() {
     let dir = tempdir().unwrap();
 
-    let (exit_code, _, stderr) = run_lint(dir.path(), true, fail_clippy_fix);
+    let LintRun {
+        exit_code, stderr, ..
+    } = run_lint(dir.path(), true, fail_clippy_fix);
 
     assert_eq!(1, exit_code);
     assert_eq!(FIX_INVOCATIONS[..4].to_vec(), invocations());
@@ -103,7 +117,9 @@ fn run_fails_when_custom_linter_fails() {
     fs::create_dir_all(&src).unwrap();
     fs::write(src.join("todo.rs"), source).unwrap();
 
-    let (exit_code, _, stderr) = run_lint(dir.path(), false, record);
+    let LintRun {
+        exit_code, stderr, ..
+    } = run_lint(dir.path(), false, record);
 
     assert_eq!(1, exit_code);
     assert_eq!(CHECK_INVOCATIONS.to_vec(), invocations());
@@ -241,11 +257,13 @@ fn format_duration_rounds_to_tenths_then_minutes() {
     }
 }
 
-fn run_lint(
-    dir: &Path,
-    fix: bool,
-    cargo: fn(&Path, &[&str]) -> Result<(), String>,
-) -> (i32, String, String) {
+struct LintRun {
+    exit_code: i32,
+    stdout: String,
+    stderr: String,
+}
+
+fn run_lint(dir: &Path, fix: bool, cargo: fn(&Path, &[&str]) -> Result<(), String>) -> LintRun {
     INVOCATIONS.set(Vec::new());
     fs::create_dir_all(dir.join("src")).unwrap();
     let opts = LintOptions {
@@ -256,11 +274,11 @@ fn run_lint(
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
     let exit_code = run(dir, &opts, cargo, &mut stdout, &mut stderr);
-    (
+    LintRun {
         exit_code,
-        String::from_utf8(stdout).unwrap(),
-        String::from_utf8(stderr).unwrap(),
-    )
+        stdout: String::from_utf8(stdout).unwrap(),
+        stderr: String::from_utf8(stderr).unwrap(),
+    }
 }
 
 fn invocations() -> Vec<String> {

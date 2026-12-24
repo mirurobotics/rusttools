@@ -24,7 +24,9 @@ fn run_skips_excluded_rules() {
         ..LinterOptions::default()
     };
 
-    let (exit_code, stdout, _) = run_linter(Some(&src), false, &opts);
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(&src), false, &opts);
 
     assert_eq!(0, exit_code);
     assert_eq!("", stdout);

@@ -17,7 +17,9 @@ fn run_commentedcode_check_reports_commented_code() {
     let dir = tempdir().unwrap();
     fs::write(dir.path().join("run.rs"), COMMENTED_CODE).unwrap();
 
-    let (exit_code, stdout, _) = run_linter(Some(dir.path()), false, &LinterOptions::default());
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
 
     assert_eq!(exit_code, 1);
     assert!(stdout.contains(":1: commented-out code; delete it instead [commentedcode]"));
@@ -32,7 +34,9 @@ fn run_commentedcode_check_skips_assert_paths() {
         ..LinterOptions::default()
     };
 
-    let (exit_code, stdout, _) = run_linter(None, false, &opts);
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(None, false, &opts);
 
     assert_eq!(exit_code, 0);
     assert!(stdout.is_empty());
