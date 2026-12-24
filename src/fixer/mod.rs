@@ -23,6 +23,7 @@ pub fn fix_file(
     splice_import_block(content, block, &import_block)
 }
 
+#[derive(Default)]
 struct Buckets<'a> {
     standard: Vec<&'a UseStatement>,
     internal: Vec<&'a UseStatement>,
@@ -69,23 +70,17 @@ fn render_import_block(
 }
 
 fn bucket_by_group<'a>(uses: &[&'a UseStatement], classifier: &Classifier) -> Buckets<'a> {
-    let mut standard = Vec::new();
-    let mut internal = Vec::new();
-    let mut external = Vec::new();
+    let mut buckets = Buckets::default();
 
     for stmt in uses {
         match classifier.classify(stmt) {
-            ImportGroup::Standard => standard.push(*stmt),
-            ImportGroup::Internal => internal.push(*stmt),
-            ImportGroup::External => external.push(*stmt),
+            ImportGroup::Standard => buckets.standard.push(*stmt),
+            ImportGroup::Internal => buckets.internal.push(*stmt),
+            ImportGroup::External => buckets.external.push(*stmt),
         }
     }
 
-    Buckets {
-        standard,
-        internal,
-        external,
-    }
+    buckets
 }
 
 fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -> String {
