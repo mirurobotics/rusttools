@@ -15,6 +15,7 @@ mod namelen;
 mod nestdepth;
 mod privdoc;
 mod registry;
+mod retvals;
 mod straycomment;
 mod todoissue;
 mod varname;
