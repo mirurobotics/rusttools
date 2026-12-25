@@ -21,6 +21,9 @@ fn from_file_parses_toml() {
         &path,
         r#"
 internal_crates = ["my_lib", "other_lib"]
+min_coverage = 90
+coverage_exempt = { "rules/docs" = "generated" }
+coverage_below_min = ["rules/filelen"]
 
 [labels]
 standard = "// std"
@@ -32,6 +35,9 @@ external = "// external"
 
     let config = Config::from_file(&path).unwrap();
     assert_eq!(config.internal_crates, vec!["my_lib", "other_lib"]);
+    assert_eq!(config.min_coverage, Some(90.0));
+    assert_eq!(config.coverage_exempt["rules/docs"], "generated");
+    assert!(config.coverage_below_min.contains("rules/filelen"));
     assert_eq!(config.labels.standard, "// std");
     assert_eq!(config.labels.internal, "// internal");
     assert_eq!(config.labels.external, "// external");
@@ -86,14 +92,16 @@ fn from_file_defaults_lint_path_to_src() {
 }
 
 #[test]
-fn from_file_rejects_unknown_lint_field() {
+fn from_file_rejects_unknown_fields() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("rusttools.toml");
-    fs::write(&path, "[lint]\nassert-paths = [\"tests\"]\n").unwrap();
+    for source in ["typo = 1", "[labels]\ntypo = 1", "[lint]\ntypo = 1"] {
+        fs::write(&path, source).unwrap();
 
-    let error = Config::from_file(&path).unwrap_err();
+        let error = Config::from_file(&path).unwrap_err();
 
-    assert!(error.contains("unknown field `assert-paths`"));
+        assert!(error.contains("unknown field `typo`"), "{source}");
+    }
 }
 
 #[test]

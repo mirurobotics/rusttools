@@ -10,7 +10,6 @@ fn run_passes_module_above_its_minimum() {
         check(&[module(Some(90.0), 90.4)], &CovgateOptions::default());
 
     assert_eq!(0, exit_code);
-    assert!(stdout.contains("Checking per-module coverage (default minimum: 80%)"));
     assert!(stdout.contains("✅ app: 90.4% (requires 90%)"));
     assert!(stdout.contains("All modules meet minimum coverage requirement"));
 }
@@ -61,38 +60,46 @@ fn run_defaults_minimum_without_covgate() {
 }
 
 #[test]
-fn run_applies_custom_default() {
-    let opts = CovgateOptions {
-        default_threshold: 70.0,
-        ..CovgateOptions::default()
-    };
-    let cases = [("at default", 70.0, 0), ("below default", 69.99, 1)];
-    for (name, coverage, expected) in cases {
-        let line = format!("app: {coverage}% (requires 70%)");
+fn run_applies_coverage_config() {
+    let exempt = "coverage_exempt.app = 'x'";
+    let listed = "coverage_below_min = ['app']";
+    let cases = [
+        ("min_coverage = 90", None, 89.99, 1, "(minimum: 90%)"),
+        ("min_coverage = 100", None, 100.0, 0, "(requires 100%)"),
+        (exempt, None, 0.0, 0, "➖ app"),
+        (exempt, Some(95.0), 95.0, 1, "delete its .covgate"),
+        (listed, Some(50.0), 50.0, 0, "✅ app: 50% (requires 50%)"),
+        (listed, Some(50.0), 49.99, 1, "❌ app: 49.99% (requires"),
+        (listed, Some(50.0), 55.5, 1, "update .covgate to >= 55)"),
+        (
+            listed,
+            Some(79.9),
+            80.0,
+            1,
+            "remove it from coverage_below_min",
+        ),
+        (listed, None, 50.0, 1, "score must be in a .covgate"),
+        ("", Some(79.99), 90.0, 1, ".covgate is below the 80%"),
+    ];
+    for (config, threshold, coverage, expected, line) in cases {
+        let modules = [module(threshold, coverage)];
 
-        let CheckRun { exit_code, stdout } = check(&[module(None, coverage)], &opts);
+        let CheckRun { exit_code, stdout } =
+            check_config(&modules, config, &CovgateOptions::default());
 
-        assert_eq!(expected, exit_code, "{name}");
-        assert!(stdout.contains(&line), "{name}");
+        assert_eq!(expected, exit_code, "{config}: {line}");
+        assert!(stdout.contains(line), "{config}: {line}");
     }
 }
 
 #[test]
-fn run_passes_module_at_zero_minimum() {
+fn run_fails_on_unmeasured_config_entries() {
+    let config = "coverage_exempt = { cli = 'x' }\ncoverage_below_min = ['parser']";
     let CheckRun { exit_code, stdout } =
-        check(&[module(Some(0.0), 0.0)], &CovgateOptions::default());
-
-    assert_eq!(0, exit_code);
-    assert!(stdout.contains("✅ app: 0% (requires 0%)"));
-}
-
-#[test]
-fn run_fails_loose_zero_minimum() {
-    let CheckRun { exit_code, stdout } =
-        check(&[module(Some(0.0), 50.0)], &CovgateOptions::default());
+        check_config(&[module(None, 80.0)], config, &CovgateOptions::default());
 
     assert_eq!(1, exit_code);
-    assert!(stdout.contains("❌ app: 50% (requires 0%; loose:"));
+    assert_eq!(2, stdout.matches(": not measured;").count());
 }
 
 #[test]
@@ -123,7 +130,7 @@ fn run_suggests_minimum_within_tolerance() {
 fn run_allows_gap_up_to_tolerance() {
     let cases = [
         ("at tolerance", 90.0, 90.5, 0.5, 0),
-        ("at tolerance with float noise", 15.51, 16.01, 0.5, 0),
+        ("at tolerance with float noise", 90.0, 90.2, 0.2, 0),
         ("over tolerance", 90.0, 90.51, 0.5, 1),
         ("custom tolerance", 90.0, 92.0, 2.0, 0),
     ];
@@ -167,8 +174,13 @@ struct CheckRun {
 }
 
 fn check(modules: &[ModuleCoverage], opts: &CovgateOptions) -> CheckRun {
+    check_config(modules, "", opts)
+}
+
+fn check_config(modules: &[ModuleCoverage], config: &str, opts: &CovgateOptions) -> CheckRun {
+    let policy = CoveragePolicy::from_config(toml::from_str(config).unwrap()).unwrap();
     let mut stdout = Vec::new();
-    let exit_code = run(modules, opts, &mut stdout);
+    let exit_code = run(modules, &policy, opts, &mut stdout);
     CheckRun {
         exit_code,
         stdout: String::from_utf8(stdout).unwrap(),

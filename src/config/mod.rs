@@ -1,16 +1,27 @@
 // standard crates
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 // external crates
 use serde::Deserialize;
 
 #[derive(Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Config {
     #[serde(default)]
     pub internal_crates: Vec<String>,
 
     #[serde(default)]
     pub exclude: Vec<String>,
+
+    #[serde(default)]
+    pub min_coverage: Option<f64>,
+
+    #[serde(default)]
+    pub coverage_exempt: BTreeMap<String, String>,
+
+    #[serde(default)]
+    pub coverage_below_min: BTreeSet<String>,
 
     #[serde(default)]
     pub labels: Labels,
@@ -20,6 +31,7 @@ pub struct Config {
 }
 
 #[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Labels {
     #[serde(default = "default_standard_label")]
     pub standard: String,
