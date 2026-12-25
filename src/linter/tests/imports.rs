@@ -203,6 +203,42 @@ pub use get::*;
 }
 
 #[test]
+fn run_checks_mod_rs_with_code_after_reexports() {
+    let dir = tempdir().unwrap();
+    fs::write(
+        dir.path().join("mod.rs"),
+        "\
+pub use crate::errors::*;
+
+pub struct Storage;
+",
+    )
+    .unwrap();
+
+    let LinterRun {
+        exit_code, stdout, ..
+    } = run_linter(Some(dir.path()), false, &LinterOptions::default());
+
+    assert_eq!(exit_code, 1);
+    assert!(stdout.contains("missing-header"), "{stdout}");
+}
+
+#[test]
+fn fix_mode_fails_when_a_file_cannot_be_written() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("missing").join("lib.rs");
+    let mut totals = Totals::default();
+    let mut out = Vec::new();
+
+    write_fixed(&path, &path, "", &mut totals, &mut Vec::new(), &mut out);
+
+    let stderr = String::from_utf8(out).unwrap();
+    assert!(stderr.contains("error: could not write"), "{stderr}");
+    assert_eq!(totals.files_fixed, 0);
+    assert_eq!(report_outcome(true, &totals, 0, &mut Vec::new()), 1);
+}
+
+#[test]
 fn run_warns_and_continues_when_rs_path_is_unreadable() {
     let dir = tempdir().unwrap();
     fs::create_dir(dir.path().join("broken.rs")).unwrap();
