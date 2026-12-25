@@ -1,6 +1,5 @@
 // standard crates
 use std::collections::BTreeMap;
-use std::fmt::Display;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -106,14 +105,7 @@ fn display_name(src: &Path, dir: &Path) -> String {
     relative.display().to_string()
 }
 
-pub fn covgate_path(module: &str) -> String {
-    if module == SRC_DIR {
-        return format!("{SRC_DIR}/{COVGATE_FILE}");
-    }
-    format!("{SRC_DIR}/{module}/{COVGATE_FILE}")
-}
-
-pub fn read_threshold(covgate_file: &Path) -> Result<Option<f64>, String> {
+fn read_threshold(covgate_file: &Path) -> Result<Option<f64>, String> {
     let content = match std::fs::read_to_string(covgate_file) {
         Ok(content) => content,
         Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
@@ -122,18 +114,17 @@ pub fn read_threshold(covgate_file: &Path) -> Result<Option<f64>, String> {
             return Err(message);
         }
     };
-    parse_threshold(&content, &covgate_file.display()).map(Some)
-}
-
-pub fn parse_threshold(content: &str, source: &impl Display) -> Result<f64, String> {
     let first_line = content.lines().next().unwrap_or_default().trim();
     let minimum = first_line
         .parse::<f64>()
-        .map_err(|error| format!("could not parse {source}: {error}"))?;
+        .map_err(|error| format!("could not parse {}: {error}", covgate_file.display()))?;
     if !is_percent(minimum) {
-        return Err(format!("{source} must be between 0 and 100"));
+        return Err(format!(
+            "{} must be between 0 and 100",
+            covgate_file.display()
+        ));
     }
-    Ok(minimum)
+    Ok(Some(minimum))
 }
 
 pub fn is_percent(value: f64) -> bool {

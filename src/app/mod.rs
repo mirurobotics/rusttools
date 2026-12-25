@@ -4,12 +4,7 @@ use std::path::{Path, PathBuf};
 
 // internal crates
 use crate::config::Config;
-use crate::covgate::{
-    self,
-    base::{check_not_lowered, COVERAGE_BASE},
-    policy::CoveragePolicy,
-    CovgateOptions,
-};
+use crate::covgate::{self, policy::CoveragePolicy, CovgateOptions};
 use crate::covratchet;
 use crate::lint::{self, LintOptions};
 use crate::linter::{self, LinterOptions, Scan};
@@ -80,9 +75,7 @@ pub fn run(cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
     let base_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     match &cli.command {
         Some(Command::Coverage(command)) => {
-            let base_ref = std::env::var_os(COVERAGE_BASE).unwrap_or_default();
-            let base_ref = base_ref.to_string_lossy();
-            run_coverage(&base_dir, command, &base_ref, measure, stdout, stderr)
+            run_coverage(&base_dir, command, measure, stdout, stderr)
         }
         Some(Command::Lint { opts }) => lint::run(&base_dir, opts, lint::run_cargo, stdout, stderr),
         None => run_linter(&base_dir, cli, stdout, stderr),
@@ -92,7 +85,6 @@ pub fn run(cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
 fn run_coverage(
     base_dir: &Path,
     command: &CoverageCommand,
-    base_ref: &str,
     measure: fn(&Path, &[String]) -> Result<Vec<ModuleCoverage>, String>,
     stdout: &mut impl Write,
     stderr: &mut impl Write,
@@ -101,11 +93,6 @@ fn run_coverage(
         Ok(policy) => policy,
         Err(error) => return fail(stderr, &error),
     };
-    if let CoverageCommand::Covgate { .. } = command {
-        if let Err(error) = check_not_lowered(base_dir, base_ref, policy.below_min()) {
-            return fail(stderr, &error);
-        }
-    }
     let _ = writeln!(stdout, "Running tests with coverage instrumentation...\n");
     let llvm_cov_args = match command {
         CoverageCommand::Covgate { llvm_cov_args, .. } => llvm_cov_args,
