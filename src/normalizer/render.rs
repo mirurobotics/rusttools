@@ -54,12 +54,8 @@ fn render_child_entries(segment: &str, node: &ImportNode) -> Vec<String> {
         }
     }
 
-    if !node.self_import && node.renames.is_empty() && node.glob && node.children.is_empty() {
-        return vec![format!("{segment}::*")];
-    }
-
     let entry = match render_group_parts(node).as_slice() {
-        [part] if !node.children.is_empty() => format!("{segment}::{part}"),
+        [part] => format!("{segment}::{part}"),
         parts => format!("{segment}::{{{}}}", parts.join(", ")),
     };
     vec![entry]
