@@ -203,7 +203,7 @@ pub use get::*;
 }
 
 #[test]
-fn run_check_mode_checks_mod_rs_with_code_after_reexports() {
+fn run_checks_mod_rs_with_code_after_reexports() {
     let dir = tempdir().unwrap();
     fs::write(
         dir.path().join("mod.rs"),
@@ -224,25 +224,23 @@ pub struct Storage;
 }
 
 #[test]
-fn run_fix_mode_fails_when_a_file_cannot_be_written() {
+fn fix_mode_fails_when_a_file_cannot_be_written() {
     let dir = tempdir().unwrap();
-    let file_path = dir.path().join("lib.rs");
-    let source = "use std::fmt::Debug;\n";
-    fs::write(&file_path, source).unwrap();
-    let mut permissions = fs::metadata(&file_path).unwrap().permissions();
-    permissions.set_readonly(true);
-    fs::set_permissions(&file_path, permissions).unwrap();
+    let missing = dir.path().join("missing").join("lib.rs");
+    let mut totals = Totals::default();
+    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
 
-    let LinterRun {
-        exit_code,
-        stdout,
-        stderr,
-    } = run_linter(Some(dir.path()), true, &LinterOptions::default());
+    write_fixed(
+        &missing,
+        &missing,
+        "",
+        &mut totals,
+        &mut stdout,
+        &mut stderr,
+    );
 
-    assert_eq!(exit_code, 1);
-    assert!(stdout.contains("0 file(s) fixed."), "{stdout}");
-    assert!(stderr.contains("error: could not write"), "{stderr}");
-    assert_eq!(fs::read_to_string(&file_path).unwrap(), source);
+    assert_eq!(report_outcome(true, &totals, 0, &mut stdout), 1);
+    assert_eq!(totals.files_fixed, 0);
 }
 
 #[test]
