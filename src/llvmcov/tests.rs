@@ -3,10 +3,7 @@ use std::ffi::OsStr;
 use std::fs;
 
 // internal crates
-use crate::llvmcov::{
-    report::{Function, Position, Region, SourceFile},
-    *,
-};
+use crate::llvmcov::*;
 
 // external crates
 use tempfile::tempdir;
@@ -15,9 +12,7 @@ const REPORT: &str = r#"{
   "data": [
     {
       "files": [
-        {
-          "filename": "/repo/src/app/mod.rs"
-        }
+        { "filename": "/repo/src/app/mod.rs" }
       ],
       "functions": [
         {
@@ -189,7 +184,6 @@ fn coverage_by_dir_sums_own_files() {
             vec![("/src/app", 37.5), ("/src/app/sub", 33.33)],
         ),
         ("no regions", vec![file("/src/app/mod.rs", 0, 0)], vec![]),
-        ("outside src", vec![file("/tests/a.rs", 4, 4)], vec![]),
     ];
     let src = Path::new("/src");
     for (name, files, expected) in cases {

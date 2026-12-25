@@ -1,5 +1,4 @@
 mod files;
-mod report;
 mod testonly;
 
 // standard crates
@@ -9,10 +8,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 // internal crates
-use crate::llvmcov::{
-    files::{file_coverages, FileCoverage, Regions},
-    report::{parse_report, Export},
-};
+use crate::llvmcov::files::{file_coverages, FileCoverage, Regions};
+
+// external crates
+use serde::Deserialize;
 
 const SRC_DIR: &str = "src";
 const COVGATE_FILE: &str = ".covgate";
@@ -27,7 +26,8 @@ pub struct ModuleCoverage {
 
 pub fn measure(root: &Path, llvm_cov_args: &[String]) -> Result<Vec<ModuleCoverage>, String> {
     let export = run_llvm_cov(root, llvm_cov_args)?;
-    module_coverages(&root.join(SRC_DIR), &file_coverages(&export)?)
+    let src = root.join(SRC_DIR);
+    module_coverages(&src, &file_coverages(&src, &export)?)
 }
 
 fn run_llvm_cov(root: &Path, llvm_cov_args: &[String]) -> Result<Export, String> {
@@ -51,6 +51,16 @@ fn llvm_cov_command(root: &Path, llvm_cov_args: &[String]) -> Command {
     command
 }
 
+fn parse_report(json: &[u8]) -> Result<Export, String> {
+    let report: Report = serde_json::from_slice(json)
+        .map_err(|error| format!("could not parse cargo llvm-cov output: {error}"))?;
+    report
+        .data
+        .into_iter()
+        .next()
+        .ok_or_else(|| "cargo llvm-cov output has no coverage data".to_string())
+}
+
 fn module_coverages(src: &Path, files: &[FileCoverage]) -> Result<Vec<ModuleCoverage>, String> {
     let coverage = coverage_by_dir(src, files);
     if coverage.is_empty() {
@@ -64,9 +74,7 @@ fn module_coverages(src: &Path, files: &[FileCoverage]) -> Result<Vec<ModuleCove
 
 fn coverage_by_dir(src: &Path, files: &[FileCoverage]) -> BTreeMap<PathBuf, f64> {
     let mut by_dir: BTreeMap<PathBuf, Regions> = BTreeMap::new();
-    let measured = files
-        .iter()
-        .filter(|file| file.regions.count > 0 && file.filename.starts_with(src));
+    let measured = files.iter().filter(|file| file.regions.count > 0);
     for file in measured {
         let dir = file.filename.parent().unwrap_or(src);
         let totals = by_dir.entry(dir.to_path_buf()).or_default();
@@ -130,6 +138,51 @@ pub fn is_percent(value: f64) -> bool {
 pub fn write_threshold(covgate_file: &Path, minimum: f64) -> Result<(), String> {
     std::fs::write(covgate_file, format!("{minimum}\n"))
         .map_err(|error| format!("could not write {}: {error}", covgate_file.display()))
+}
+
+#[derive(Deserialize)]
+struct Report {
+    data: Vec<Export>,
+}
+
+#[derive(Debug, PartialEq, Deserialize)]
+struct Export {
+    files: Vec<SourceFile>,
+    functions: Vec<Function>,
+}
+
+#[derive(Debug, PartialEq, Deserialize)]
+struct SourceFile {
+    filename: PathBuf,
+}
+
+#[derive(Debug, PartialEq, Deserialize)]
+struct Function {
+    filenames: Vec<PathBuf>,
+    regions: Vec<Region>,
+}
+
+#[derive(Debug, PartialEq, Deserialize)]
+#[serde(from = "[u64; 8]")]
+struct Region {
+    start: Position,
+    is_covered: bool,
+}
+
+impl From<[u64; 8]> for Region {
+    fn from(fields: [u64; 8]) -> Self {
+        let [line, column, _, _, execution_count, ..] = fields;
+        Self {
+            start: Position { line, column },
+            is_covered: execution_count > 0,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Position {
+    line: u64,
+    column: u64,
 }
 
 #[cfg(test)]

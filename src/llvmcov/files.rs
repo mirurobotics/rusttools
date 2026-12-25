@@ -4,10 +4,7 @@ use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 
 // internal crates
-use crate::llvmcov::{
-    report::{Export, Function, Position, Region},
-    testonly::test_only_lines,
-};
+use crate::llvmcov::{testonly::test_only_lines, Export, Function, Position, Region};
 
 #[derive(Debug, PartialEq)]
 pub struct FileCoverage {
@@ -21,41 +18,37 @@ pub struct Regions {
     pub covered: u64,
 }
 
-pub fn file_coverages(export: &Export) -> Result<Vec<FileCoverage>, String> {
-    let functions = functions_by_file(&export.functions);
+pub fn file_coverages(src: &Path, export: &Export) -> Result<Vec<FileCoverage>, String> {
     export
         .files
         .iter()
         .map(|file| file.filename.as_path())
-        .map(|filename| {
-            let functions = functions.get(filename).map_or(&[][..], Vec::as_slice);
-            file_coverage(filename, functions)
-        })
+        .filter(|filename| filename.starts_with(src))
+        .map(|filename| file_coverage(filename, &export.functions))
         .collect()
 }
 
-fn functions_by_file(functions: &[Function]) -> BTreeMap<&Path, Vec<&Function>> {
-    let mut by_file: BTreeMap<&Path, Vec<&Function>> = BTreeMap::new();
-    for function in functions {
-        if let Some(filename) = function.filenames.first() {
-            by_file.entry(filename).or_default().push(function);
-        }
-    }
-    by_file
-}
-
-fn file_coverage(filename: &Path, functions: &[&Function]) -> Result<FileCoverage, String> {
+fn file_coverage(filename: &Path, functions: &[Function]) -> Result<FileCoverage, String> {
     let source = std::fs::read_to_string(filename)
         .map_err(|error| format!("could not read {}: {error}", filename.display()))?;
     let excluded = test_only_lines(&source)
         .map_err(|error| format!("could not parse {}: {error}", filename.display()))?;
+    let own_functions = functions.iter().filter(|function| {
+        function
+            .filenames
+            .first()
+            .is_some_and(|main| main == filename)
+    });
     Ok(FileCoverage {
         filename: filename.to_path_buf(),
-        regions: regions_outside(&excluded, functions),
+        regions: regions_outside(&excluded, own_functions),
     })
 }
 
-fn regions_outside(excluded: &[RangeInclusive<u64>], functions: &[&Function]) -> Regions {
+fn regions_outside<'a>(
+    excluded: &[RangeInclusive<u64>],
+    functions: impl Iterator<Item = &'a Function>,
+) -> Regions {
     let mut by_start: BTreeMap<Position, Regions> = BTreeMap::new();
     for function in functions {
         let Some(start) = function.regions.first().map(|region| region.start) else {
@@ -89,7 +82,7 @@ mod tests {
 
     // internal crates
     use super::*;
-    use crate::llvmcov::report::SourceFile;
+    use crate::llvmcov::SourceFile;
 
     // external crates
     use tempfile::tempdir;
@@ -110,7 +103,7 @@ mod tests {
     #[test]
     fn file_coverages_counts_regions_outside_test_code() {
         let src = tempdir().unwrap();
-        let path = write_source(src.path());
+        let path = write_source(src.path(), "app.rs");
         let run = |covered: &[bool]| function(&path, RUN_LINE, covered);
         let stop = function(&path, STOP_LINE, &[true]);
         let check = function(&path, CHECK_LINE, &[true, true]);
@@ -120,7 +113,7 @@ mod tests {
             ("inline test", vec![run(&[true, false]), check], 2, 1),
             (
                 "generic instantiations",
-                vec![run(&[true, false, false]), run(&[true, true, false])],
+                vec![run(&[true, true, false]), run(&[true, false, false])],
                 3,
                 2,
             ),
@@ -131,10 +124,28 @@ mod tests {
                 regions: Regions { count, covered },
             }];
 
-            let actual = file_coverages(&export(&path, functions)).unwrap();
+            let actual = file_coverages(src.path(), &export(&[&path], functions)).unwrap();
 
             assert_eq!(expected, actual, "{name}");
         }
+    }
+
+    #[test]
+    fn file_coverages_matches_functions_to_files_in_src() {
+        let src = tempdir().unwrap();
+        let app = write_source(src.path(), "app.rs");
+        let cli = write_source(src.path(), "cli.rs");
+        let outside = Path::new("/missing/build.rs");
+        let functions = vec![
+            function(&app, RUN_LINE, &[true]),
+            function(&cli, RUN_LINE, &[true, false]),
+        ];
+        let export = export(&[&app, &cli, outside], functions);
+
+        let files = file_coverages(src.path(), &export).unwrap();
+
+        let counts: Vec<u64> = files.iter().map(|file| file.regions.count).collect();
+        assert_eq!(vec![1, 2], counts);
     }
 
     #[test]
@@ -142,21 +153,24 @@ mod tests {
         let src = tempdir().unwrap();
         let missing = src.path().join("missing.rs");
 
-        let result = file_coverages(&export(&missing, vec![]));
+        let result = file_coverages(src.path(), &export(&[&missing], vec![]));
 
         assert!(result.is_err());
     }
 
-    fn write_source(src: &Path) -> PathBuf {
-        let path = src.join("app.rs");
+    fn write_source(src: &Path, name: &str) -> PathBuf {
+        let path = src.join(name);
         fs::write(&path, SOURCE).unwrap();
         path
     }
 
-    fn export(filename: &Path, functions: Vec<Function>) -> Export {
-        let files = vec![SourceFile {
-            filename: filename.to_path_buf(),
-        }];
+    fn export(filenames: &[&Path], functions: Vec<Function>) -> Export {
+        let files = filenames
+            .iter()
+            .map(|filename| SourceFile {
+                filename: filename.to_path_buf(),
+            })
+            .collect();
         Export { files, functions }
     }
 
