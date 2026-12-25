@@ -1,6 +1,8 @@
 // internal crates
-use crate::normalizer::render::*;
-use crate::normalizer::resolve::{ImportNode, LeafKind};
+use crate::normalizer::{
+    render::*,
+    resolve::{ImportNode, LeafKind},
+};
 
 #[test]
 fn render_anchor_handles_self_alias_and_glob() {
