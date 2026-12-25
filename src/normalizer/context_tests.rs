@@ -16,10 +16,8 @@ fn relative_source_file_context_uses_base_dir() {
     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
     std::fs::write(&file, "fn main() {}\n").unwrap();
 
-    let ctx = FileContext::from_path_relative_to(
-        Some(base_dir.as_path()),
-        Path::new("deployments.rs"),
-    );
+    let ctx =
+        FileContext::from_path_relative_to(Some(base_dir.as_path()), Path::new("deployments.rs"));
     assert_eq!(ctx.module_path, vec!["http", "deployments"]);
     assert!(!ctx.is_test_path);
 }
