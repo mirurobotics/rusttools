@@ -58,14 +58,11 @@ pub fn parse(content: &str) -> ImportBlock {
     let lines: Vec<&str> = content.lines().collect();
     let mut items = Vec::new();
     let mut i = skip_leading_prelude(&lines);
-    let mut pending_attrs: Vec<String> = Vec::new();
     let start_line = i + 1;
 
-    while let Some(next) = parse_block_item(&lines, i, &mut items, &mut pending_attrs) {
+    while let Some(next) = parse_block_item(&lines, i, &mut items) {
         i = next;
     }
-
-    flush_attrs_as_comments(&mut items, &mut pending_attrs, i + 1);
 
     while matches!(items.last(), Some(ImportBlockItem::BlankLine { .. })) {
         items.pop();
@@ -78,17 +75,11 @@ pub fn parse(content: &str) -> ImportBlock {
     }
 }
 
-fn parse_block_item(
-    lines: &[&str],
-    i: usize,
-    items: &mut Vec<ImportBlockItem>,
-    pending_attrs: &mut Vec<String>,
-) -> Option<usize> {
+fn parse_block_item(lines: &[&str], i: usize, items: &mut Vec<ImportBlockItem>) -> Option<usize> {
     let line = *lines.get(i)?;
     let trimmed = line.trim();
 
     if trimmed.is_empty() {
-        flush_attrs_as_comments(items, pending_attrs, i);
         items.push(ImportBlockItem::BlankLine { line: i + 1 });
         return Some(i + 1);
     }
@@ -97,48 +88,24 @@ fn parse_block_item(
         if !is_group_header_comment(trimmed) {
             return None;
         }
-        push_header_comment(items, pending_attrs, line, i);
+        items.push(ImportBlockItem::Comment {
+            text: line.to_string(),
+            line: i + 1,
+        });
         return Some(i + 1);
     }
 
-    if trimmed.starts_with("#[") {
-        if !attrs_lead_to_use(lines, i) {
-            return None;
-        }
-        pending_attrs.push(line.to_string());
-        return Some(i + 1);
-    }
-
-    if trimmed.starts_with("use ") || trimmed.starts_with("pub use ") {
-        let ParsedUse { stmt, next } = parse_use_statement(lines, i, pending_attrs);
-        items.push(ImportBlockItem::Use(stmt));
-        return Some(next);
-    }
-
-    None
+    let use_index = find_use_below_attrs(lines, i)?;
+    let ParsedUse { stmt, next } = parse_use_statement(lines, i, use_index);
+    items.push(ImportBlockItem::Use(stmt));
+    Some(next)
 }
 
-fn push_header_comment(
-    items: &mut Vec<ImportBlockItem>,
-    pending_attrs: &mut Vec<String>,
-    line: &str,
-    i: usize,
-) {
-    flush_attrs_as_comments(items, pending_attrs, i);
-    items.push(ImportBlockItem::Comment {
-        text: line.to_string(),
-        line: i + 1,
-    });
-}
-
-fn flush_attrs_as_comments(
-    items: &mut Vec<ImportBlockItem>,
-    pending_attrs: &mut Vec<String>,
-    line: usize,
-) {
-    for attr in pending_attrs.drain(..) {
-        items.push(ImportBlockItem::Comment { text: attr, line });
-    }
+fn find_use_below_attrs(lines: &[&str], start: usize) -> Option<usize> {
+    let is_attr = |line: &&&str| line.trim().starts_with("#[");
+    let use_index = start + lines[start..].iter().take_while(is_attr).count();
+    let trimmed = lines.get(use_index)?.trim();
+    (trimmed.starts_with("use ") || trimmed.starts_with("pub use ")).then_some(use_index)
 }
 
 struct ParsedUse {
@@ -146,7 +113,7 @@ struct ParsedUse {
     next: usize,
 }
 
-fn parse_use_statement(lines: &[&str], start: usize, pending_attrs: &mut Vec<String>) -> ParsedUse {
+fn parse_use_statement(lines: &[&str], attrs_start: usize, start: usize) -> ParsedUse {
     let first_line = lines[start];
     let mut text = String::new();
     let mut brace_depth: i32 = 0;
@@ -174,7 +141,10 @@ fn parse_use_statement(lines: &[&str], start: usize, pending_attrs: &mut Vec<Str
         line: start + 1,
         root_crate: sort_key.split("::").next().unwrap_or("").to_string(),
         sort_key,
-        attrs: std::mem::take(pending_attrs),
+        attrs: lines[attrs_start..start]
+            .iter()
+            .map(|attr| attr.to_string())
+            .collect(),
     };
     ParsedUse { stmt, next: i }
 }
@@ -225,19 +195,6 @@ fn is_group_header_comment(trimmed: &str) -> bool {
         || lowered.starts_with("// internal")
         || lowered.starts_with("// external")
         || lowered.starts_with("// std ")
-}
-
-fn attrs_lead_to_use(lines: &[&str], start: usize) -> bool {
-    let mut index = start;
-    while index < lines.len() {
-        let trimmed = lines[index].trim();
-        if trimmed.starts_with("#[") {
-            index += 1;
-            continue;
-        }
-        return trimmed.starts_with("use ") || trimmed.starts_with("pub use ");
-    }
-    false
 }
 
 fn extract_sort_key(line: &str) -> String {

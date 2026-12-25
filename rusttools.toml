@@ -1,5 +1,5 @@
 internal_crates = []
-min_coverage = 91
+min_coverage = 93
 
 [labels]
 standard = "// standard crates"

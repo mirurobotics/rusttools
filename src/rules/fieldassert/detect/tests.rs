@@ -164,6 +164,7 @@ fn test_counts_asserts_in_every_statement() {
             "if and else",
             "if ready { assert_eq!(req.a, 1); } else { assert_eq!(req.b, 2); }".to_string(),
         ),
+        ("if without else", format!("if ready {{ {asserts} }}")),
         (
             "match arms",
             "match kind { A => assert_eq!(req.a, 1), B => { assert_eq!(req.b, 2); } }".to_string(),

@@ -72,3 +72,6 @@ pub struct EnabledRules {
     pub path: Vec<Rule>,
     pub assert_path: Vec<Rule>,
 }
+
+#[cfg(test)]
+mod tests;
