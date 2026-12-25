@@ -91,8 +91,8 @@ fn status_of(module: &ModuleCoverage, policy: &CoveragePolicy, opts: &CovgateOpt
         Requirement::Exempt => Status::Exempt,
         Requirement::ExemptCovgate => Status::Fail("exempt, so delete its .covgate".into()),
         Requirement::MetMinimum => Status::Fail(format!(
-            "meets the {min_coverage}% minimum; raise its .covgate and remove it from \
-             coverage_below_min"
+            "meets the {min_coverage}% minimum; remove it from coverage_below_min, and raise its \
+             .covgate if that is lower"
         )),
         Requirement::LowCovgate => Status::Fail(format!(
             ".covgate is below the {min_coverage}% minimum; raise it or, if coverage is too low, \

@@ -92,14 +92,16 @@ fn from_file_defaults_lint_path_to_src() {
 }
 
 #[test]
-fn from_file_rejects_unknown_lint_field() {
+fn from_file_rejects_unknown_fields() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("rusttools.toml");
-    fs::write(&path, "[lint]\nassert-paths = [\"tests\"]\n").unwrap();
+    for source in ["typo = 1", "[labels]\ntypo = 1", "[lint]\ntypo = 1"] {
+        fs::write(&path, source).unwrap();
 
-    let error = Config::from_file(&path).unwrap_err();
+        let error = Config::from_file(&path).unwrap_err();
 
-    assert!(error.contains("unknown field `assert-paths`"));
+        assert!(error.contains("unknown field `typo`"), "{source}");
+    }
 }
 
 #[test]
