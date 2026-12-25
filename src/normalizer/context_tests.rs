@@ -64,6 +64,18 @@ fn non_source_path_context_is_empty() {
 }
 
 #[test]
+fn paths_without_a_source_file_keep_their_folders() {
+    let cases = [
+        ("no parts below src", "daemon/src", Vec::new()),
+        ("folder below src", "daemon/src/http", vec!["http"]),
+    ];
+    for (name, path, expected) in cases {
+        let ctx = FileContext::from_path_relative_to(None, Path::new(path));
+        assert_eq!(ctx.module_path, expected, "{name}");
+    }
+}
+
+#[test]
 fn resolve_absolute_path_handles_super_chains() {
     let ctx = FileContext {
         module_path: vec!["server".to_string(), "handlers".to_string()],
@@ -94,6 +106,18 @@ fn resolve_absolute_path_rejects_non_internal_roots() {
         resolve_absolute_path(&ctx, &["tokio".to_string(), "fs".to_string()]),
         None
     );
+}
+
+#[test]
+fn resolve_absolute_path_rejects_paths_without_an_anchor() {
+    let ctx = FileContext {
+        module_path: vec!["http".to_string()],
+        is_test_path: false,
+    };
+
+    for path in [Vec::new(), vec!["crate".to_string()]] {
+        assert_eq!(resolve_absolute_path(&ctx, &path), None, "{path:?}");
+    }
 }
 
 #[test]

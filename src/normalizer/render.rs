@@ -16,16 +16,8 @@ pub(crate) fn render_anchor(anchor: &str, tree: &ImportNode) -> String {
         return format!("use crate::{anchor}::*;\n");
     }
 
-    if !tree.self_import && tree.renames.is_empty() && !tree.glob && tree.children.len() == 1 {
-        let (segment, child) = tree
-            .children
-            .iter()
-            .next()
-            .unwrap_or_else(|| unreachable!());
-        let child_entries = render_child_entries(segment, child);
-        if child_entries.len() == 1 {
-            return format!("use crate::{anchor}::{};\n", child_entries[0]);
-        }
+    if let Some(entry) = render_only_child(tree) {
+        return format!("use crate::{anchor}::{entry};\n");
     }
 
     format!(
@@ -82,20 +74,19 @@ fn render_child_entries(segment: &str, node: &ImportNode) -> Vec<String> {
         return vec![format!("{segment}::*")];
     }
 
-    if !node.self_import && node.renames.is_empty() && !node.glob && node.children.len() == 1 {
-        let (child_segment, child) = node
-            .children
-            .iter()
-            .next()
-            .unwrap_or_else(|| unreachable!());
-        let child_entries = render_child_entries(child_segment, child);
-        if child_entries.len() == 1 {
-            return vec![format!("{segment}::{}", child_entries[0])];
-        }
+    if let Some(entry) = render_only_child(node) {
+        return vec![format!("{segment}::{entry}")];
     }
 
     let parts = render_group_parts(node);
     vec![format!("{segment}::{{{}}}", parts.join(", "))]
+}
+
+fn render_only_child(node: &ImportNode) -> Option<String> {
+    match render_group_parts(node).as_slice() {
+        [part] if !node.children.is_empty() => Some(part.clone()),
+        _ => None,
+    }
 }
 
 #[cfg(test)]
