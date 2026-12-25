@@ -81,7 +81,7 @@ pub fn run(
 fn status_of(module: &ModuleCoverage, min_coverage: f64, opts: &CovgateOptions) -> Status {
     match module.threshold {
         Some(minimum) if minimum < min_coverage => Status::Fail(format!(
-            ".covgate is below the {min_coverage}% minimum; add tests, then raise it"
+            ".covgate is below the {min_coverage}% minimum; raise it, adding tests if needed"
         )),
         Some(minimum) => covgate_status(module.coverage, minimum, opts),
         None => minimum_status(module.coverage, min_coverage),

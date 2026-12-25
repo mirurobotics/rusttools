@@ -65,6 +65,8 @@ fn run_applies_min_coverage() {
         (90.0, None, 89.99, 1, "(minimum: 90%)"),
         (100.0, None, 100.0, 0, "(requires 100%)"),
         (80.0, Some(79.99), 90.0, 1, ".covgate is below the 80%"),
+        (80.0, Some(50.0), 50.0, 1, ".covgate is below the 80%"),
+        (90.0, Some(85.0), 85.0, 1, ".covgate is below the 90%"),
     ];
     for (min_coverage, threshold, coverage, expected, line) in cases {
         let modules = [module(threshold, coverage)];

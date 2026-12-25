@@ -199,7 +199,7 @@ fn run_coverage_checks_config_before_measuring() {
         opts: CovgateOptions::default(),
         llvm_cov_args: Vec::new(),
     };
-    let run = run_command(dir.path(), &command);
+    let run = run_command(dir.path(), &command, below_minimum);
     assert_eq!((1, ""), (run.exit_code, run.stdout.as_str()));
     assert!(run.stderr.contains("min_coverage must be between"));
 }
@@ -217,7 +217,7 @@ fn run_coverage_dispatches_covgate() {
         exit_code,
         stdout,
         stderr,
-    } = run_command(dir.path(), &command);
+    } = run_command(dir.path(), &command, below_minimum);
 
     assert_eq!(1, exit_code);
     assert!(stdout.contains("❌ app: 50% (requires 90%)"));
@@ -236,11 +236,43 @@ fn run_coverage_dispatches_covratchet() {
         exit_code,
         stdout,
         stderr,
-    } = run_command(dir.path(), &command);
+    } = run_command(dir.path(), &command, below_minimum);
 
     assert_eq!(0, exit_code);
     assert!(stdout.contains("─  app: 50% (threshold: 90%)"));
     assert!(stderr.is_empty());
+}
+
+#[test]
+fn run_coverage_applies_min_coverage_from_config() {
+    let dir = tempdir().unwrap();
+    std::fs::write(dir.path().join("rusttools.toml"), "min_coverage = 90").unwrap();
+    let covgate = CoverageCommand::Covgate {
+        opts: CovgateOptions::default(),
+        llvm_cov_args: Vec::new(),
+    };
+    let covratchet = CoverageCommand::Covratchet {
+        llvm_cov_args: Vec::new(),
+    };
+    let cases = [
+        (covgate, 1, "❌ app: 85% (requires 90%)"),
+        (covratchet, 0, "─  app: 85% (no .covgate)"),
+    ];
+    for (command, expected, line) in cases {
+        let run = run_command(dir.path(), &command, without_covgate);
+
+        assert_eq!(expected, run.exit_code, "{line}");
+        assert!(run.stdout.contains(line), "{line}");
+    }
+}
+
+fn without_covgate(_: &Path, _: &[String]) -> Result<Vec<ModuleCoverage>, String> {
+    Ok(vec![ModuleCoverage {
+        name: "app".to_string(),
+        covgate_file: PathBuf::from(".covgate"),
+        threshold: None,
+        coverage: 85.0,
+    }])
 }
 
 struct CommandRun {
@@ -249,10 +281,14 @@ struct CommandRun {
     stderr: String,
 }
 
-fn run_command(dir: &Path, command: &CoverageCommand) -> CommandRun {
+fn run_command(
+    dir: &Path,
+    command: &CoverageCommand,
+    measure: fn(&Path, &[String]) -> Result<Vec<ModuleCoverage>, String>,
+) -> CommandRun {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let exit_code = run_coverage(dir, command, below_minimum, &mut stdout, &mut stderr);
+    let exit_code = run_coverage(dir, command, measure, &mut stdout, &mut stderr);
     CommandRun {
         exit_code,
         stdout: String::from_utf8(stdout).unwrap(),
