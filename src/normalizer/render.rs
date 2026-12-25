@@ -3,27 +3,11 @@ use crate::normalizer::resolve::ImportNode;
 use crate::parser::UseStatement;
 
 pub(crate) fn render_anchor(anchor: &str, tree: &ImportNode) -> String {
-    if tree.self_import && tree.renames.is_empty() && !tree.glob && tree.children.is_empty() {
-        return format!("use crate::{anchor};\n");
+    let path = format!("crate::{anchor}");
+    match render_child_entries(&path, tree).as_slice() {
+        [entry] => format!("use {entry};\n"),
+        _ => format!("use {path}::{{{}}};\n", render_group_parts(tree).join(", ")),
     }
-
-    if !tree.self_import && tree.renames.len() == 1 && !tree.glob && tree.children.is_empty() {
-        let alias = tree.renames.iter().next().unwrap_or(&String::new()).clone();
-        return format!("use crate::{anchor} as {alias};\n");
-    }
-
-    if !tree.self_import && tree.renames.is_empty() && tree.glob && tree.children.is_empty() {
-        return format!("use crate::{anchor}::*;\n");
-    }
-
-    if let Some(entry) = render_only_child(tree) {
-        return format!("use crate::{anchor}::{entry};\n");
-    }
-
-    format!(
-        "use crate::{anchor}::{{{}}};\n",
-        render_group_parts(tree).join(", ")
-    )
 }
 
 pub(crate) fn render_original(stmt: &UseStatement) -> String {
@@ -74,19 +58,11 @@ fn render_child_entries(segment: &str, node: &ImportNode) -> Vec<String> {
         return vec![format!("{segment}::*")];
     }
 
-    if let Some(entry) = render_only_child(node) {
-        return vec![format!("{segment}::{entry}")];
-    }
-
-    let parts = render_group_parts(node);
-    vec![format!("{segment}::{{{}}}", parts.join(", "))]
-}
-
-fn render_only_child(node: &ImportNode) -> Option<String> {
-    match render_group_parts(node).as_slice() {
-        [part] if !node.children.is_empty() => Some(part.clone()),
-        _ => None,
-    }
+    let entry = match render_group_parts(node).as_slice() {
+        [part] if !node.children.is_empty() => format!("{segment}::{part}"),
+        parts => format!("{segment}::{{{}}}", parts.join(", ")),
+    };
+    vec![entry]
 }
 
 #[cfg(test)]

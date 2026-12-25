@@ -141,13 +141,23 @@ fn normalize_keeps_self_first_when_merging() {
 }
 
 #[test]
-fn normalize_keeps_unparsable_imports() {
-    let import = stmt(1, "use super::{errors;", "super");
+fn normalize_keeps_imports_it_cannot_resolve() {
+    let cases = [
+        ("unparsable", "use super::{errors;", "super"),
+        (
+            "crate root",
+            "use crate::{self as app, http::Client};",
+            "crate",
+        ),
+    ];
+    for (name, source, root) in cases {
+        let import = stmt(1, source, root);
 
-    let normalized = normalize(Path::new("daemon/src/http/deployments.rs"), &[&import]);
+        let normalized = normalize(Path::new("daemon/src/http/deployments.rs"), &[&import]);
 
-    assert_eq!(normalized.len(), 1);
-    assert_eq!(normalized[0].text, "use super::{errors;\n");
+        assert_eq!(normalized.len(), 1, "{name}");
+        assert_eq!(normalized[0].text, format!("{source}\n"), "{name}");
+    }
 }
 
 #[test]
