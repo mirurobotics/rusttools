@@ -3,35 +3,11 @@ use crate::normalizer::resolve::ImportNode;
 use crate::parser::UseStatement;
 
 pub(crate) fn render_anchor(anchor: &str, tree: &ImportNode) -> String {
-    if tree.self_import && tree.renames.is_empty() && !tree.glob && tree.children.is_empty() {
-        return format!("use crate::{anchor};\n");
+    let path = format!("crate::{anchor}");
+    match render_child_entries(&path, tree).as_slice() {
+        [entry] => format!("use {entry};\n"),
+        _ => format!("use {path}::{{{}}};\n", render_group_parts(tree).join(", ")),
     }
-
-    if !tree.self_import && tree.renames.len() == 1 && !tree.glob && tree.children.is_empty() {
-        let alias = tree.renames.iter().next().unwrap_or(&String::new()).clone();
-        return format!("use crate::{anchor} as {alias};\n");
-    }
-
-    if !tree.self_import && tree.renames.is_empty() && tree.glob && tree.children.is_empty() {
-        return format!("use crate::{anchor}::*;\n");
-    }
-
-    if !tree.self_import && tree.renames.is_empty() && !tree.glob && tree.children.len() == 1 {
-        let (segment, child) = tree
-            .children
-            .iter()
-            .next()
-            .unwrap_or_else(|| unreachable!());
-        let child_entries = render_child_entries(segment, child);
-        if child_entries.len() == 1 {
-            return format!("use crate::{anchor}::{};\n", child_entries[0]);
-        }
-    }
-
-    format!(
-        "use crate::{anchor}::{{{}}};\n",
-        render_group_parts(tree).join(", ")
-    )
 }
 
 pub(crate) fn render_original(stmt: &UseStatement) -> String {
@@ -78,24 +54,11 @@ fn render_child_entries(segment: &str, node: &ImportNode) -> Vec<String> {
         }
     }
 
-    if !node.self_import && node.renames.is_empty() && node.glob && node.children.is_empty() {
-        return vec![format!("{segment}::*")];
-    }
-
-    if !node.self_import && node.renames.is_empty() && !node.glob && node.children.len() == 1 {
-        let (child_segment, child) = node
-            .children
-            .iter()
-            .next()
-            .unwrap_or_else(|| unreachable!());
-        let child_entries = render_child_entries(child_segment, child);
-        if child_entries.len() == 1 {
-            return vec![format!("{segment}::{}", child_entries[0])];
-        }
-    }
-
-    let parts = render_group_parts(node);
-    vec![format!("{segment}::{{{}}}", parts.join(", "))]
+    let entry = match render_group_parts(node).as_slice() {
+        [part] => format!("{segment}::{part}"),
+        parts => format!("{segment}::{{{}}}", parts.join(", ")),
+    };
+    vec![entry]
 }
 
 #[cfg(test)]

@@ -87,6 +87,80 @@ fn normalize_preserves_aliases_and_self_imports() {
 }
 
 #[test]
+fn normalize_renders_every_super_import_form() {
+    let cases = [
+        ("use super::*;", "use crate::http::*;\n"),
+        ("use super::errors::*;", "use crate::http::errors::*;\n"),
+        (
+            "use super::errors::{HTTPErr, Trace};",
+            "use crate::http::errors::{HTTPErr, Trace};\n",
+        ),
+        (
+            "use super::{errors, errors as errs};",
+            "use crate::http::{errors, errors as errs};\n",
+        ),
+        (
+            "use super::errors::{Trace, Trace as ErrTrace};",
+            "use crate::http::errors::{Trace, Trace as ErrTrace};\n",
+        ),
+        (
+            "use super::{self as web, *};",
+            "use crate::http::{self as web, *};\n",
+        ),
+        ("use super::errors::{self};", "use crate::http::errors;\n"),
+        (
+            "use super::errors::{self as errs};",
+            "use crate::http::errors as errs;\n",
+        ),
+    ];
+    for (source, expected) in cases {
+        let import = stmt(1, source, "super");
+
+        let normalized = normalize(Path::new("daemon/src/http/deployments.rs"), &[&import]);
+
+        assert_eq!(normalized.len(), 1, "{source}");
+        assert_eq!(normalized[0].text, expected, "{source}");
+    }
+}
+
+#[test]
+fn normalize_keeps_self_first_when_merging() {
+    let uses = [
+        stmt(1, "use crate::filesys::dir::{self, Dir};", "crate"),
+        stmt(2, "use crate::filesys::dir::Entry;", "crate"),
+    ];
+    let refs = uses.iter().collect::<Vec<_>>();
+
+    let normalized = normalize(Path::new("daemon/src/filesys/file.rs"), &refs);
+
+    assert_eq!(normalized.len(), 1);
+    assert_eq!(
+        normalized[0].text,
+        "use crate::filesys::dir::{self, Dir, Entry};\n"
+    );
+}
+
+#[test]
+fn normalize_keeps_imports_it_cannot_resolve() {
+    let cases = [
+        ("unparsable", "use super::{errors;", "super"),
+        (
+            "crate root",
+            "use crate::{self as app, http::Client};",
+            "crate",
+        ),
+    ];
+    for (name, source, root) in cases {
+        let import = stmt(1, source, root);
+
+        let normalized = normalize(Path::new("daemon/src/http/deployments.rs"), &[&import]);
+
+        assert_eq!(normalized.len(), 1, "{name}");
+        assert_eq!(normalized[0].text, format!("{source}\n"), "{name}");
+    }
+}
+
+#[test]
 fn normalize_skips_test_super_imports() {
     let uses = [stmt(1, "use super::mock::Helper;", "super")];
     let refs = uses.iter().collect::<Vec<_>>();

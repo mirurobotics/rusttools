@@ -7,7 +7,7 @@ use crate::normalizer::context::{resolve_absolute_path, FileContext};
 use crate::parser::UseStatement;
 
 // external crates
-use syn::{ItemUse, UseTree};
+use syn::{Ident, ItemUse, UseTree};
 
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ImportNode {
@@ -177,22 +177,14 @@ fn flatten_use_tree(tree: &UseTree, prefix: &mut Vec<String>, out: &mut Vec<Flat
             flatten_use_tree(&path.tree, prefix, out);
             prefix.pop();
         }
-        UseTree::Name(name) => {
-            let mut path = prefix.clone();
-            path.push(name.ident.to_string());
-            out.push(FlatLeaf {
-                path,
-                kind: LeafKind::SelfImport,
-            });
-        }
-        UseTree::Rename(rename) => {
-            let mut path = prefix.clone();
-            path.push(rename.ident.to_string());
-            out.push(FlatLeaf {
-                path,
-                kind: LeafKind::Rename(rename.rename.to_string()),
-            });
-        }
+        UseTree::Name(name) => out.push(FlatLeaf {
+            path: leaf_path(prefix, &name.ident),
+            kind: LeafKind::SelfImport,
+        }),
+        UseTree::Rename(rename) => out.push(FlatLeaf {
+            path: leaf_path(prefix, &rename.ident),
+            kind: LeafKind::Rename(rename.rename.to_string()),
+        }),
         UseTree::Glob(_) => out.push(FlatLeaf {
             path: prefix.clone(),
             kind: LeafKind::Glob,
@@ -203,4 +195,12 @@ fn flatten_use_tree(tree: &UseTree, prefix: &mut Vec<String>, out: &mut Vec<Flat
             }
         }
     }
+}
+
+fn leaf_path(prefix: &[String], ident: &Ident) -> Vec<String> {
+    let mut path = prefix.to_vec();
+    if ident != "self" {
+        path.push(ident.to_string());
+    }
+    path
 }

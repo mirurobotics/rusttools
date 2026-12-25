@@ -97,6 +97,18 @@ fn resolve_absolute_path_rejects_non_internal_roots() {
 }
 
 #[test]
+fn resolve_absolute_path_rejects_anchorless_paths() {
+    let ctx = FileContext {
+        module_path: vec!["http".to_string()],
+        is_test_path: false,
+    };
+
+    for path in [Vec::new(), vec!["crate".to_string()]] {
+        assert_eq!(resolve_absolute_path(&ctx, &path), None, "{path:?}");
+    }
+}
+
+#[test]
 fn resolve_absolute_path_rejects_too_many_supers() {
     let ctx = FileContext {
         module_path: vec!["http".to_string()],
