@@ -2,19 +2,18 @@
 use std::io::Write;
 
 // internal crates
-use crate::covgate::policy::{CoveragePolicy, Requirement};
 use crate::llvmcov::{write_threshold, ModuleCoverage};
 
 pub fn run(
     modules: &[ModuleCoverage],
-    policy: &CoveragePolicy,
+    min_coverage: f64,
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> i32 {
     let _ = writeln!(stdout, "\nUpdating .covgate files (ratchet up only)...\n");
     let mut updated = 0;
     for module in modules {
-        let outcome = outcome_of(module, policy);
+        let outcome = outcome_of(module, min_coverage);
         if let Err(error) = save_outcome(module, &outcome) {
             let _ = writeln!(stderr, "error: {error}");
             return 1;
@@ -30,11 +29,10 @@ pub fn run(
     0
 }
 
-fn outcome_of(module: &ModuleCoverage, policy: &CoveragePolicy) -> Outcome {
+fn outcome_of(module: &ModuleCoverage, min_coverage: f64) -> Outcome {
     let actual = module.coverage;
     let Some(minimum) = module.threshold else {
-        let is_unlisted = matches!(policy.requirement_for(module), Requirement::MinCoverage);
-        if is_unlisted && actual >= policy.min_coverage() {
+        if actual >= min_coverage {
             return Outcome::New { actual };
         }
         return Outcome::NoCovgate { actual };

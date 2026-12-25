@@ -67,23 +67,22 @@ fn run_writes_new_covgate() {
 }
 
 #[test]
-fn run_skips_new_covgate_below_minimum_or_in_config() {
+fn run_skips_new_covgate_below_minimum() {
     let dir = tempdir().unwrap();
     let covgate_file = dir.path().join(".covgate");
-    let cases = [
-        ("", 79.99),
-        ("min_coverage = 90", 89.99),
-        ("coverage_exempt.app = 'x'", 95.0),
-        ("coverage_below_min = ['app']", 95.0),
-    ];
-    for (config, coverage) in cases {
+    let cases = [(80.0, 79.99), (90.0, 89.99)];
+    for (min_coverage, coverage) in cases {
         let modules = [module(&covgate_file, None, coverage)];
         let line = format!("─  app: {coverage}% (no .covgate)");
 
-        let RatchetRun { exit_code, stdout } = ratchet_config(&modules, config);
+        let RatchetRun { exit_code, stdout } = ratchet_minimum(&modules, min_coverage);
 
-        assert_eq!((0, false), (exit_code, covgate_file.exists()), "{config}");
-        assert!(stdout.contains(&line), "{config}");
+        assert_eq!(
+            (0, false),
+            (exit_code, covgate_file.exists()),
+            "{min_coverage}"
+        );
+        assert!(stdout.contains(&line), "{min_coverage}");
     }
 }
 
@@ -95,7 +94,7 @@ fn run_fails_when_covgate_file_cannot_be_written() {
 
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let exit_code = run(&modules, &policy(""), &mut stdout, &mut stderr);
+    let exit_code = run(&modules, 80.0, &mut stdout, &mut stderr);
 
     assert_eq!(1, exit_code);
     assert!(!stderr.is_empty());
@@ -123,19 +122,15 @@ struct RatchetRun {
 }
 
 fn ratchet(modules: &[ModuleCoverage]) -> RatchetRun {
-    ratchet_config(modules, "")
+    ratchet_minimum(modules, 80.0)
 }
 
-fn ratchet_config(modules: &[ModuleCoverage], config: &str) -> RatchetRun {
+fn ratchet_minimum(modules: &[ModuleCoverage], min_coverage: f64) -> RatchetRun {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let exit_code = run(modules, &policy(config), &mut stdout, &mut stderr);
+    let exit_code = run(modules, min_coverage, &mut stdout, &mut stderr);
     RatchetRun {
         exit_code,
         stdout: String::from_utf8(stdout).unwrap(),
     }
-}
-
-fn policy(config: &str) -> CoveragePolicy {
-    CoveragePolicy::from_config(toml::from_str(config).unwrap()).unwrap()
 }

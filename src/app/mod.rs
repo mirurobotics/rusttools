@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 // internal crates
 use crate::config::Config;
-use crate::covgate::{self, policy::CoveragePolicy, CovgateOptions};
+use crate::covgate::{self, CovgateOptions};
 use crate::covratchet;
 use crate::lint::{self, LintOptions};
 use crate::linter::{self, LinterOptions, Scan};
@@ -89,8 +89,8 @@ fn run_coverage(
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> i32 {
-    let policy = match read_policy(base_dir) {
-        Ok(policy) => policy,
+    let min_coverage = match read_min_coverage(base_dir) {
+        Ok(min_coverage) => min_coverage,
         Err(error) => return fail(stderr, &error),
     };
     let _ = writeln!(stdout, "Running tests with coverage instrumentation...\n");
@@ -103,13 +103,15 @@ fn run_coverage(
         Err(error) => return fail(stderr, &error),
     };
     match command {
-        CoverageCommand::Covgate { opts, .. } => covgate::run(&modules, &policy, opts, stdout),
-        CoverageCommand::Covratchet { .. } => covratchet::run(&modules, &policy, stdout, stderr),
+        CoverageCommand::Covgate { opts, .. } => covgate::run(&modules, min_coverage, opts, stdout),
+        CoverageCommand::Covratchet { .. } => {
+            covratchet::run(&modules, min_coverage, stdout, stderr)
+        }
     }
 }
 
-fn read_policy(base_dir: &Path) -> Result<CoveragePolicy, String> {
-    CoveragePolicy::from_config(Config::find_from(base_dir)?)
+fn read_min_coverage(base_dir: &Path) -> Result<f64, String> {
+    Config::find_from(base_dir)?.checked_min_coverage()
 }
 
 fn fail(stderr: &mut impl Write, error: &str) -> i32 {

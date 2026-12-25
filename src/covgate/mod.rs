@@ -1,10 +1,7 @@
-pub mod policy;
-
 // standard crates
 use std::io::Write;
 
 // internal crates
-use crate::covgate::policy::{CoveragePolicy, Requirement};
 use crate::llvmcov::{is_percent, ModuleCoverage};
 
 // external crates
@@ -54,29 +51,26 @@ fn parse_percent(raw: &str) -> Result<f64, String> {
 
 pub fn run(
     modules: &[ModuleCoverage],
-    policy: &CoveragePolicy,
+    min_coverage: f64,
     opts: &CovgateOptions,
     stdout: &mut impl Write,
 ) -> i32 {
     let _ = writeln!(
         stdout,
-        "\nChecking per-module coverage (minimum: {}%)...\n",
-        policy.min_coverage()
+        "\nChecking per-module coverage (minimum: {min_coverage}%)...\n"
     );
-    let unmeasured = policy.unmeasured_modules(modules);
-    let mut has_failures = !unmeasured.is_empty();
+    let mut has_failures = false;
     for module in modules {
-        let status = status_of(module, policy, opts);
+        let status = status_of(module, min_coverage, opts);
         has_failures |= matches!(status, Status::Fail(_));
         write_status(stdout, module, &status);
     }
-    write_unmeasured(stdout, &unmeasured);
 
     if has_failures {
         let _ = writeln!(
             stdout,
             "\nERROR: One or more modules are below their minimum coverage threshold \
-             or have loose or outdated coverage settings"
+             or have loose .covgate minimums"
         );
         return 1;
     }
@@ -84,25 +78,13 @@ pub fn run(
     0
 }
 
-fn status_of(module: &ModuleCoverage, policy: &CoveragePolicy, opts: &CovgateOptions) -> Status {
-    let actual = module.coverage;
-    let min_coverage = policy.min_coverage();
-    match policy.requirement_for(module) {
-        Requirement::Exempt => Status::Exempt,
-        Requirement::ExemptCovgate => Status::Fail("exempt, so delete its .covgate".into()),
-        Requirement::MetMinimum => Status::Fail(format!(
-            "meets the {min_coverage}% minimum; remove it from coverage_below_min, and raise its \
-             .covgate if that is lower"
+fn status_of(module: &ModuleCoverage, min_coverage: f64, opts: &CovgateOptions) -> Status {
+    match module.threshold {
+        Some(minimum) if minimum < min_coverage => Status::Fail(format!(
+            ".covgate is below the {min_coverage}% minimum; raise it, adding tests if needed"
         )),
-        Requirement::LowCovgate => Status::Fail(format!(
-            ".covgate is below the {min_coverage}% minimum; raise it or, if coverage is too low, \
-             list the module in coverage_below_min"
-        )),
-        Requirement::Covgate(score) => covgate_status(actual, score, opts),
-        Requirement::MissingCovgate => {
-            Status::Fail("in coverage_below_min, so its score must be in a .covgate".into())
-        }
-        Requirement::MinCoverage => minimum_status(actual, min_coverage),
+        Some(minimum) => covgate_status(module.coverage, minimum, opts),
+        None => minimum_status(module.coverage, min_coverage),
     }
 }
 
@@ -147,23 +129,12 @@ fn write_status(stdout: &mut impl Write, module: &ModuleCoverage, status: &Statu
     let _ = match status {
         Status::Pass(detail) => writeln!(stdout, "✅ {name}: {coverage}% ({detail})"),
         Status::Fail(detail) => writeln!(stdout, "❌ {name}: {coverage}% ({detail})"),
-        Status::Exempt => writeln!(stdout, "➖ {name}: {coverage}% (exempt)"),
     };
-}
-
-fn write_unmeasured(stdout: &mut impl Write, names: &[&str]) {
-    for name in names {
-        let _ = writeln!(
-            stdout,
-            "❌ {name}: not measured; remove it from coverage_exempt or coverage_below_min"
-        );
-    }
 }
 
 enum Status {
     Pass(String),
     Fail(String),
-    Exempt,
 }
 
 #[cfg(test)]
