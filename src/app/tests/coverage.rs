@@ -205,6 +205,20 @@ fn run_coverage_checks_config_before_measuring() {
 }
 
 #[test]
+fn run_coverage_fails_on_unparsable_config() {
+    let dir = tempdir().unwrap();
+    std::fs::write(dir.path().join("rusttools.toml"), "min_coverage = ").unwrap();
+    let command = CoverageCommand::Covratchet {
+        llvm_cov_args: Vec::new(),
+    };
+
+    let run = run_command(dir.path(), &command, below_minimum);
+
+    assert_eq!((1, ""), (run.exit_code, run.stdout.as_str()));
+    assert!(run.stderr.contains("rusttools.toml"), "{}", run.stderr);
+}
+
+#[test]
 fn run_coverage_dispatches_covgate() {
     let dir = tempdir().unwrap();
 

@@ -80,6 +80,21 @@ fn parse_with_attribute() {
 }
 
 #[test]
+fn parse_use_cut_off_by_end_of_file() {
+    let block = parse("use crate::mqtt::{\n    client::Client,\n");
+    let uses = block.use_statements();
+    assert_eq!(uses.len(), 1);
+    assert_eq!(uses[0].text, "use crate::mqtt::{\n    client::Client,\n");
+}
+
+#[test]
+fn stops_at_attribute_cut_off_by_end_of_file() {
+    let block = parse("use std::sync::Arc;\n#[allow(dead_code)]\n");
+    assert_eq!(block.use_statements().len(), 1);
+    assert_eq!(block.end_line, 2);
+}
+
+#[test]
 fn stops_at_separator_comment() {
     let content = "\
 use crate::models;

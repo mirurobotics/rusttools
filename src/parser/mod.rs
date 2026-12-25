@@ -65,8 +65,6 @@ pub fn parse(content: &str) -> ImportBlock {
         i = next;
     }
 
-    flush_attrs_as_comments(&mut items, &mut pending_attrs, i + 1);
-
     while matches!(items.last(), Some(ImportBlockItem::BlankLine { .. })) {
         items.pop();
     }
@@ -88,7 +86,6 @@ fn parse_block_item(
     let trimmed = line.trim();
 
     if trimmed.is_empty() {
-        flush_attrs_as_comments(items, pending_attrs, i);
         items.push(ImportBlockItem::BlankLine { line: i + 1 });
         return Some(i + 1);
     }
@@ -97,7 +94,10 @@ fn parse_block_item(
         if !is_group_header_comment(trimmed) {
             return None;
         }
-        push_header_comment(items, pending_attrs, line, i);
+        items.push(ImportBlockItem::Comment {
+            text: line.to_string(),
+            line: i + 1,
+        });
         return Some(i + 1);
     }
 
@@ -116,29 +116,6 @@ fn parse_block_item(
     }
 
     None
-}
-
-fn push_header_comment(
-    items: &mut Vec<ImportBlockItem>,
-    pending_attrs: &mut Vec<String>,
-    line: &str,
-    i: usize,
-) {
-    flush_attrs_as_comments(items, pending_attrs, i);
-    items.push(ImportBlockItem::Comment {
-        text: line.to_string(),
-        line: i + 1,
-    });
-}
-
-fn flush_attrs_as_comments(
-    items: &mut Vec<ImportBlockItem>,
-    pending_attrs: &mut Vec<String>,
-    line: usize,
-) {
-    for attr in pending_attrs.drain(..) {
-        items.push(ImportBlockItem::Comment { text: attr, line });
-    }
 }
 
 struct ParsedUse {
