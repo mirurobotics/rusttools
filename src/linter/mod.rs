@@ -107,10 +107,7 @@ fn run_rules(
 fn report_outcome(fix: bool, totals: &Totals, rule_issues: usize, stdout: &mut impl Write) -> i32 {
     if fix {
         let _ = writeln!(stdout, "\n{} file(s) fixed.", totals.files_fixed);
-        if rule_issues > 0 {
-            return 1;
-        }
-        return 0;
+        return i32::from(rule_issues + totals.write_failures > 0);
     }
 
     let total_issues = totals.diagnostics + rule_issues;
@@ -136,6 +133,7 @@ struct ImportCheck<'a> {
 struct Totals {
     diagnostics: usize,
     files_fixed: usize,
+    write_failures: usize,
 }
 
 pub fn load_config(base_dir: &Path, config: Option<&Path>) -> Result<Config, String> {
@@ -244,6 +242,7 @@ fn write_fixed(
             "error: could not write {}: {error}",
             display_path.display()
         );
+        totals.write_failures += 1;
         return;
     }
 
