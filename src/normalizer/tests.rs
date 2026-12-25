@@ -124,17 +124,20 @@ fn normalize_renders_every_super_import_form() {
 }
 
 #[test]
-fn normalize_merges_self_imports_of_one_module() {
+fn normalize_keeps_self_first_when_merging() {
     let uses = [
-        stmt(1, "use crate::filesys::dir;", "crate"),
-        stmt(2, "use crate::filesys::dir::{self, Dir};", "crate"),
+        stmt(1, "use crate::filesys::dir::{self, Dir};", "crate"),
+        stmt(2, "use crate::filesys::dir::Entry;", "crate"),
     ];
     let refs = uses.iter().collect::<Vec<_>>();
 
     let normalized = normalize(Path::new("daemon/src/filesys/file.rs"), &refs);
 
     assert_eq!(normalized.len(), 1);
-    assert_eq!(normalized[0].text, "use crate::filesys::dir::{self, Dir};\n");
+    assert_eq!(
+        normalized[0].text,
+        "use crate::filesys::dir::{self, Dir, Entry};\n"
+    );
 }
 
 #[test]
