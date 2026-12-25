@@ -78,6 +78,17 @@ fn check_not_lowered_reads_config_above_root() {
 }
 
 #[test]
+fn check_not_lowered_prefers_nearest_config() {
+    let repo = commit_base(Some("min_coverage = 90"), None);
+    let root = repo.path().join("src");
+    fs::write(root.join(CONFIG_FILE), "coverage_exempt = { app = 'x' }").unwrap();
+    git(&root, &["add", "--all"]);
+    git(&root, &["commit", "--quiet", "--message", "nearer"]);
+
+    assert_eq!(Ok(()), check(&root, "HEAD", &[("app", 60.0)]));
+}
+
+#[test]
 fn check_not_lowered_skips_git_without_ref_or_scores() {
     let dir = tempdir().unwrap();
     let cases = [

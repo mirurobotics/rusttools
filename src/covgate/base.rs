@@ -98,6 +98,8 @@ fn run_git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let output = Command::new("git")
         .args(args)
         .current_dir(dir)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_INDEX_FILE")
         .output()
         .map_err(|error| format!("could not run git: {error}"))?;
     if !output.status.success() {
