@@ -57,11 +57,10 @@ fn parse_report(json: &[u8]) -> Result<Vec<FileCoverage>, String> {
 }
 
 fn module_coverages(src: &Path, files: &[FileCoverage]) -> Result<Vec<ModuleCoverage>, String> {
-    let coverage = coverage_by_dir(src, files);
-    if coverage.is_empty() {
+    if !files.iter().any(|file| is_measured(src, file)) {
         return Err(format!("no measured source files under {}", src.display()));
     }
-    coverage
+    coverage_by_dir(src, files)
         .into_iter()
         .map(|(dir, percent)| module_coverage(src, &dir, percent))
         .collect()
@@ -71,7 +70,7 @@ fn coverage_by_dir(src: &Path, files: &[FileCoverage]) -> BTreeMap<PathBuf, f64>
     let mut by_dir: BTreeMap<PathBuf, Regions> = BTreeMap::new();
     let measured = files
         .iter()
-        .filter(|file| file.summary.regions.count > 0 && file.filename.starts_with(src))
+        .filter(|file| is_measured(src, file))
         .filter(|file| !is_generated(&file.filename));
     for file in measured {
         let dir = file.filename.parent().unwrap_or(src);
@@ -85,12 +84,17 @@ fn coverage_by_dir(src: &Path, files: &[FileCoverage]) -> BTreeMap<PathBuf, f64>
         .collect()
 }
 
+fn is_measured(src: &Path, file: &FileCoverage) -> bool {
+    file.summary.regions.count > 0 && file.filename.starts_with(src)
+}
+
 fn is_generated(path: &Path) -> bool {
     let content = std::fs::read_to_string(path).unwrap_or_default();
     content
         .lines()
         .take_while(|line| line.trim().is_empty() || line.starts_with("//"))
-        .any(|line| line.starts_with("// Code generated ") && line.ends_with(" DO NOT EDIT."))
+        .filter_map(|line| line.strip_prefix("// Code generated "))
+        .any(|rest| rest.ends_with(" DO NOT EDIT."))
 }
 
 fn percent_covered(regions: &Regions) -> f64 {
