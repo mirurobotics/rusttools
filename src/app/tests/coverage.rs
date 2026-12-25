@@ -133,7 +133,6 @@ fn run_coverage_fails_when_measure_fails() {
         &CoverageCommand::Covratchet {
             llvm_cov_args: Vec::new(),
         },
-        "",
         failed_measure,
         &mut stdout,
         &mut stderr,
@@ -174,7 +173,6 @@ fn run_coverage_passes_llvm_cov_args_to_measure() {
         let exit_code = run_coverage(
             Path::new("."),
             &command,
-            "",
             echo_llvm_cov_args,
             &mut stdout,
             &mut stderr,
@@ -207,22 +205,6 @@ fn run_coverage_checks_config_before_measuring() {
 }
 
 #[test]
-fn run_coverage_checks_base_before_measuring() {
-    let dir = tempdir().unwrap();
-    let config = "coverage_below_min = ['app']";
-    std::fs::write(dir.path().join("rusttools.toml"), config).unwrap();
-    let command = CoverageCommand::Covgate {
-        opts: CovgateOptions::default(),
-        llvm_cov_args: Vec::new(),
-    };
-
-    let run = run_command(dir.path(), &command);
-
-    assert_eq!((1, ""), (run.exit_code, run.stdout.as_str()));
-    assert!(run.stderr.contains("COVERAGE_BASE \"missing\""));
-}
-
-#[test]
 fn run_coverage_dispatches_covgate() {
     let dir = tempdir().unwrap();
 
@@ -245,8 +227,6 @@ fn run_coverage_dispatches_covgate() {
 #[test]
 fn run_coverage_dispatches_covratchet() {
     let dir = tempdir().unwrap();
-    let config = "coverage_below_min = ['app']";
-    std::fs::write(dir.path().join("rusttools.toml"), config).unwrap();
 
     let command = CoverageCommand::Covratchet {
         llvm_cov_args: Vec::new(),
@@ -272,14 +252,7 @@ struct CommandRun {
 fn run_command(dir: &Path, command: &CoverageCommand) -> CommandRun {
     let mut stdout = Vec::new();
     let mut stderr = Vec::new();
-    let exit_code = run_coverage(
-        dir,
-        command,
-        "missing",
-        below_minimum,
-        &mut stdout,
-        &mut stderr,
-    );
+    let exit_code = run_coverage(dir, command, below_minimum, &mut stdout, &mut stderr);
     CommandRun {
         exit_code,
         stdout: String::from_utf8(stdout).unwrap(),
