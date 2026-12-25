@@ -226,20 +226,13 @@ pub struct Storage;
 #[test]
 fn fix_mode_fails_when_a_file_cannot_be_written() {
     let dir = tempdir().unwrap();
-    let missing = dir.path().join("missing").join("lib.rs");
+    let path = dir.path().join("missing").join("lib.rs");
     let mut totals = Totals::default();
-    let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+    let mut out = Vec::new();
 
-    write_fixed(
-        &missing,
-        &missing,
-        "",
-        &mut totals,
-        &mut stdout,
-        &mut stderr,
-    );
+    write_fixed(&path, &path, "", &mut totals, &mut out, &mut Vec::new());
 
-    assert_eq!(report_outcome(true, &totals, 0, &mut stdout), 1);
+    assert_eq!(report_outcome(true, &totals, 0, &mut out), 1);
     assert_eq!(totals.files_fixed, 0);
 }
 
