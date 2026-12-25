@@ -3,7 +3,10 @@ use std::ffi::OsStr;
 use std::fs;
 
 // internal crates
-use crate::llvmcov::*;
+use crate::llvmcov::{
+    report::{Function, Position, Region, SourceFile},
+    *,
+};
 
 // external crates
 use tempfile::tempdir;
@@ -15,15 +18,20 @@ const REPORT: &str = r#"{
         {
           "filename": "/repo/src/app/mod.rs",
           "summary": {
-            "lines": { "count": 20, "covered": 18, "percent": 90.0 },
-            "regions": { "count": 10, "covered": 9, "notcovered": 1, "percent": 90.0 }
+            "regions": { "count": 2, "covered": 1, "notcovered": 1, "percent": 50.0 }
           }
-        },
+        }
+      ],
+      "functions": [
         {
-          "filename": "/repo/src/parser/mod.rs",
-          "summary": {
-            "regions": { "count": 4, "covered": 1, "notcovered": 3, "percent": 25.0 }
-          }
+          "name": "app::run",
+          "count": 7,
+          "filenames": ["/repo/src/app/mod.rs"],
+          "regions": [
+            [3, 5, 9, 2, 7, 0, 0, 0],
+            [4, 8, 4, 12, 0, 0, 0, 0],
+            [5, 1, 5, 6, 7, 0, 0, 3]
+          ]
         }
       ],
       "totals": {}
@@ -68,11 +76,21 @@ fn llvm_cov_command_appends_llvm_cov_args() {
 }
 
 #[test]
-fn parse_report_reads_region_summaries() {
-    let expected = vec![
-        file("/repo/src/app/mod.rs", 10, 9),
-        file("/repo/src/parser/mod.rs", 4, 1),
-    ];
+fn parse_report_reads_files_and_functions() {
+    let filename = PathBuf::from("/repo/src/app/mod.rs");
+    let expected = Export {
+        files: vec![SourceFile {
+            filename: filename.clone(),
+        }],
+        functions: vec![Function {
+            filenames: vec![filename],
+            regions: vec![
+                region(3, 5, true, true),
+                region(4, 8, true, false),
+                region(5, 1, false, true),
+            ],
+        }],
+    };
 
     assert_eq!(expected, parse_report(REPORT.as_bytes()).unwrap());
 }
@@ -179,7 +197,6 @@ fn coverage_by_dir_sums_own_files() {
             vec![("/src/app", 37.5), ("/src/app/sub", 33.33)],
         ),
         ("no regions", vec![file("/src/app/mod.rs", 0, 0)], vec![]),
-        ("outside src", vec![file("/tests/a.rs", 4, 4)], vec![]),
     ];
     let src = Path::new("/src");
     for (name, files, expected) in cases {
@@ -264,12 +281,18 @@ fn write_threshold_fails_when_directory_is_missing() {
     assert!(write_threshold(&covgate_file, 95.5).is_err());
 }
 
+fn region(line: u64, column: u64, is_code: bool, is_covered: bool) -> Region {
+    Region {
+        start: Position { line, column },
+        is_code,
+        is_covered,
+    }
+}
+
 fn file(filename: impl Into<PathBuf>, count: u64, covered: u64) -> FileCoverage {
     FileCoverage {
         filename: filename.into(),
-        summary: Summary {
-            regions: Regions { count, covered },
-        },
+        regions: Regions { count, covered },
     }
 }
 

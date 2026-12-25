@@ -77,3 +77,7 @@ fn count_code_regions(regions: &[Region]) -> Regions {
         covered: code.filter(|region| region.is_covered).count() as u64,
     }
 }
+
+#[cfg(test)]
+#[path = "files_tests.rs"]
+mod tests;

@@ -71,3 +71,7 @@ fn requires_test(predicate: &Meta) -> bool {
         _ => false,
     }
 }
+
+#[cfg(test)]
+#[path = "testonly_tests.rs"]
+mod tests;
