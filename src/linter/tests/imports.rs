@@ -234,6 +234,7 @@ fn fix_mode_fails_when_a_file_cannot_be_written() {
 
     let stderr = String::from_utf8(out).unwrap();
     assert!(stderr.contains("error: could not write"), "{stderr}");
+    assert_eq!(totals.files_fixed, 0);
     assert_eq!(report_outcome(true, &totals, 0, &mut Vec::new()), 1);
 }
 
