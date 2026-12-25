@@ -150,6 +150,55 @@ fn test_example() {
 }
 
 #[test]
+fn test_counts_asserts_in_every_statement() {
+    let asserts = "assert_eq!(req.a, 1); assert_eq!(req.b, 2);";
+    let cases = [
+        ("block", format!("{{ {asserts} }}")),
+        ("for", format!("for _ in 0..1 {{ {asserts} }}")),
+        ("while", format!("while next() {{ {asserts} }}")),
+        ("loop", format!("loop {{ {asserts} }}")),
+        ("unsafe", format!("unsafe {{ {asserts} }}")),
+        ("let", format!("let done = {{ {asserts} }};")),
+        ("after an empty let", format!("let req; {asserts}")),
+        (
+            "if and else",
+            "if ready { assert_eq!(req.a, 1); } else { assert_eq!(req.b, 2); }".to_string(),
+        ),
+        (
+            "match arms",
+            "match kind { A => assert_eq!(req.a, 1), B => { assert_eq!(req.b, 2); } }".to_string(),
+        ),
+    ];
+    for (name, body) in cases {
+        let src = format!("mod other;\n#[test]\nfn test_example() {{\n{body}\n}}\n");
+        let violations = check_file(Path::new("nested.rs"), &src, 2);
+        assert_eq!(violations.len(), 1, "{name}");
+        assert!(violations[0].message.starts_with("2 assert_eq!"), "{name}");
+    }
+}
+
+#[test]
+fn test_ignores_code_without_own_field_asserts() {
+    let cases = [
+        ("other macro", "assert_ne!(req.a, 1); assert_ne!(req.b, 2);"),
+        ("no field", "assert_eq!(a, 1); assert_eq!(a, 2);"),
+        (
+            "unparsable argument",
+            "assert_eq!(req.a => 1); assert_eq!(req.b => 2);",
+        ),
+        (
+            "nested function",
+            "fn check() { assert_eq!(req.a, 1); assert_eq!(req.b, 2); }",
+        ),
+    ];
+    for (name, body) in cases {
+        let src = format!("#[test]\nfn test_example() {{\n{body}\n}}\n");
+        let violations = check_file(Path::new("ignored.rs"), &src, 2);
+        assert!(violations.is_empty(), "{name}");
+    }
+}
+
+#[test]
 fn test_parse_first_arg_simple() {
     let tokens: TokenStream = "req.call, Call::GetDeployment".parse().unwrap();
     let expr = parse_first_arg(&tokens).unwrap();
