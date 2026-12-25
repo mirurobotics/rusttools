@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 // internal crates
 use crate::config::Config;
-use crate::covgate::{self, policy::CoveragePolicy, CovgateOptions};
+use crate::covgate::{self, base::check_not_lowered, policy::CoveragePolicy, CovgateOptions};
 use crate::covratchet;
 use crate::lint::{self, LintOptions};
 use crate::linter::{self, LinterOptions, Scan};
@@ -71,11 +71,14 @@ pub enum CoverageCommand {
     },
 }
 
+const COVERAGE_BASE_VAR: &str = "COVERAGE_BASE";
+
 pub fn run(cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
     let base_dir = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
     match &cli.command {
         Some(Command::Coverage(command)) => {
-            run_coverage(&base_dir, command, measure, stdout, stderr)
+            let base_ref = std::env::var(COVERAGE_BASE_VAR).unwrap_or_default();
+            run_coverage(&base_dir, command, &base_ref, measure, stdout, stderr)
         }
         Some(Command::Lint { opts }) => lint::run(&base_dir, opts, lint::run_cargo, stdout, stderr),
         None => run_linter(&base_dir, cli, stdout, stderr),
@@ -85,11 +88,12 @@ pub fn run(cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {
 fn run_coverage(
     base_dir: &Path,
     command: &CoverageCommand,
+    base_ref: &str,
     measure: fn(&Path, &[String]) -> Result<Vec<ModuleCoverage>, String>,
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> i32 {
-    let policy = match read_policy(base_dir) {
+    let policy = match read_policy(base_dir, base_ref) {
         Ok(policy) => policy,
         Err(error) => {
             let _ = writeln!(stderr, "\nerror: {error}");
@@ -114,8 +118,10 @@ fn run_coverage(
     }
 }
 
-fn read_policy(base_dir: &Path) -> Result<CoveragePolicy, String> {
-    CoveragePolicy::from_config(Config::find_from(base_dir)?)
+fn read_policy(base_dir: &Path, base_ref: &str) -> Result<CoveragePolicy, String> {
+    let policy = CoveragePolicy::from_config(Config::find_from(base_dir)?)?;
+    check_not_lowered(base_dir, base_ref, policy.below_min())?;
+    Ok(policy)
 }
 
 fn run_linter(base_dir: &Path, cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {

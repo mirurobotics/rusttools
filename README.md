@@ -74,6 +74,8 @@ src = "main.rs only: main reads the process arguments and exits, so no test can 
 
 An entry for a module that isn't measured fails, as does a module in both settings or an exempt module with a `.covgate`.
 
+When the `COVERAGE_BASE` environment variable names a git ref, both subcommands also fail, before running the tests, if the `.covgate` of a module in `coverage_below_min` is lower than what that commit required of the module. The ref must be fetched.
+
 Both subcommands run `cargo llvm-cov --json --manifest-path Cargo.toml` and append every argument after the first `--` verbatim, so `lint-imports covgate -- --package app -- --skip slow::` passes `--package app` to cargo-llvm-cov and `--skip slow::` to the test binaries.
 
 | Flag | Default | Purpose |

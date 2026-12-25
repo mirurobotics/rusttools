@@ -30,6 +30,10 @@ impl CoveragePolicy {
         self.min_coverage
     }
 
+    pub fn below_min(&self) -> &BTreeSet<String> {
+        &self.below_min
+    }
+
     pub fn requirement_for(&self, module: &ModuleCoverage) -> Requirement {
         let exempt = self.exempt.contains_key(&module.name);
         let listed = self.below_min.contains(&module.name);
@@ -52,6 +56,15 @@ impl CoveragePolicy {
             .filter(|name| !modules.iter().any(|module| module.name == *name))
             .collect()
     }
+}
+
+pub fn required_score(config: &Config, module: &str, threshold: Option<f64>) -> Option<f64> {
+    if config.coverage_exempt.contains_key(module) {
+        return None;
+    }
+    let min_coverage = config.min_coverage.unwrap_or(LOWEST_MIN_COVERAGE);
+    let min_coverage = min_coverage.max(LOWEST_MIN_COVERAGE);
+    Some(threshold.unwrap_or(min_coverage).min(min_coverage))
 }
 
 fn check_min_coverage(min_coverage: f64) -> Result<(), String> {
