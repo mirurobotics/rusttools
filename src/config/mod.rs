@@ -92,13 +92,6 @@ fn default_lint_path() -> PathBuf {
 impl Config {
     /// Walk up from `start` looking for `rusttools.toml`.
     pub fn find_from(start: &Path) -> Result<Self, String> {
-        match Self::find_file(start) {
-            Some(file) => Self::from_file(&file),
-            None => Ok(Self::default()),
-        }
-    }
-
-    pub fn find_file(start: &Path) -> Option<PathBuf> {
         let start = if start.is_file() {
             start.parent().map(Path::to_path_buf).unwrap_or_default()
         } else {
@@ -109,11 +102,11 @@ impl Config {
         while let Some(current) = dir {
             let candidate = current.join(CONFIG_FILE);
             if candidate.is_file() {
-                return Some(candidate);
+                return Self::from_file(&candidate);
             }
             dir = current.parent().map(Path::to_path_buf);
         }
-        None
+        Ok(Self::default())
     }
 
     pub fn from_file(path: &Path) -> Result<Self, String> {

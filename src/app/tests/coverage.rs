@@ -258,6 +258,8 @@ fn run_coverage_dispatches_covgate() {
 #[test]
 fn run_coverage_dispatches_covratchet() {
     let dir = tempdir().unwrap();
+    let config = "coverage_below_min = ['app']";
+    std::fs::write(dir.path().join("rusttools.toml"), config).unwrap();
 
     let command = CoverageCommand::Covratchet {
         llvm_cov_args: Vec::new(),

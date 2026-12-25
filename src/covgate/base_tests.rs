@@ -42,6 +42,21 @@ fn check_not_lowered_compares_with_base_requirement() {
 }
 
 #[test]
+fn check_not_lowered_reads_given_commit() {
+    let repo = commit_base(Some("min_coverage = 90"), Some("85"));
+    fs::write(repo.path().join("src/app/.covgate"), "70").unwrap();
+    git(
+        repo.path(),
+        &["commit", "--quiet", "--all", "--message", "head"],
+    );
+
+    let error = check(repo.path(), "HEAD^1", &[("app", 84.0), ("new", 89.0)]).unwrap_err();
+
+    assert!(error.contains("app: 84% is below the required 85%"));
+    assert!(error.contains("new: 89% is below the required 90%"));
+}
+
+#[test]
 fn check_not_lowered_names_every_lowered_module() {
     let repo = commit_base(None, None);
     let scores = [("app", 70.0), ("new/module", 60.0), ("src", 0.0)];
@@ -57,6 +72,7 @@ fn check_not_lowered_names_every_lowered_module() {
 fn check_not_lowered_reads_config_above_root() {
     let repo = commit_base(Some("coverage_exempt = { app = 'x' }"), None);
     let root = repo.path().join("src");
+    fs::write(root.join(CONFIG_FILE), "").unwrap();
 
     assert_eq!(Ok(()), check(&root, "HEAD", &[("app", 60.0)]));
 }
@@ -86,7 +102,7 @@ fn check_not_lowered_fails_on_unresolved_ref() {
     let repo = commit_base(None, None);
     for base_ref in ["missing", "--all", "HEAD:src"] {
         let error = check(repo.path(), base_ref, &[("app", 90.0)]).unwrap_err();
-        assert!(error.starts_with("COVERAGE_BASE"), "{base_ref}");
+        assert!(error.contains("COVERAGE_BASE"), "{base_ref}");
     }
 }
 
@@ -100,6 +116,24 @@ fn check_not_lowered_fails_on_unreadable_base() {
         let repo = commit_base(config, covgate);
         let error = check(repo.path(), "HEAD", &[("app", 90.0)]).unwrap_err();
         assert!(error.starts_with("could not parse"), "{name}");
+    }
+}
+
+#[test]
+fn check_not_lowered_fails_on_missing_object() {
+    let cases = [
+        ("HEAD:src/app/.covgate", "git show failed"),
+        ("HEAD^{tree}", "git ls-tree failed"),
+    ];
+    for (revision, expected) in cases {
+        let repo = commit_base(None, Some("85"));
+        let object = run_git(repo.path(), &["rev-parse", revision]).unwrap();
+        let object_file = format!(".git/objects/{}/{}", &object[..2], object[2..].trim());
+        fs::remove_file(repo.path().join(object_file)).unwrap();
+
+        let error = check(repo.path(), "HEAD", &[("app", 90.0)]).unwrap_err();
+
+        assert!(error.starts_with(expected), "{error}");
     }
 }
 
@@ -122,7 +156,7 @@ fn check_not_lowered_fails_when_git_cannot_run() {
 
     let error = check_not_lowered(&root, "HEAD", &below_min).unwrap_err();
 
-    assert!(error.starts_with("could not run git"));
+    assert!(error.contains("could not run git"));
 }
 
 fn check(root: &Path, base_ref: &str, scores: &[(&str, f64)]) -> Result<(), String> {
@@ -159,9 +193,12 @@ fn commit_base(config: Option<&str>, app_covgate: Option<&str>) -> TempDir {
 fn git(root: &Path, args: &[&str]) {
     let status = Command::new("git")
         .args(["-c", "user.name=test", "-c", "user.email=test@example.com"])
-        .args(["-c", "commit.gpgsign=false"])
         .args(args)
         .current_dir(root)
+        .env_remove("GIT_DIR")
+        .env_remove("GIT_INDEX_FILE")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
         .status()
         .unwrap();
     assert!(status.success());

@@ -1,12 +1,14 @@
 // standard crates
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 // internal crates
 use crate::config::{Config, CONFIG_FILE};
 use crate::covgate::policy::required_score;
 use crate::llvmcov::{covgate_path, parse_threshold, read_threshold};
+
+pub const COVERAGE_BASE: &str = "COVERAGE_BASE";
 
 pub fn check_not_lowered(
     root: &Path,
@@ -53,9 +55,9 @@ impl<'a> Base<'a> {
     }
 
     fn required_score(&self, module: &str) -> Result<Option<f64>, String> {
-        let object = object_name(&self.commit, &covgate_path(module));
-        let threshold = show(self.root, &object)
-            .map(|content| parse_threshold(&content, &object))
+        let file = covgate_path(module);
+        let threshold = read_file(self.root, &self.commit, &file)?
+            .map(|content| parse_threshold(&content, &object_name(&self.commit, &file)))
             .transpose()?;
         Ok(required_score(&self.config, module, threshold))
     }
@@ -63,43 +65,46 @@ impl<'a> Base<'a> {
 
 fn resolve_commit(root: &Path, base_ref: &str) -> Result<String, String> {
     let revision = format!("{base_ref}^{{commit}}");
-    let args = ["rev-parse", "--verify", "--quiet", "--end-of-options"];
-    git_stdout(
-        root,
-        &[args.as_slice(), &[&revision]].concat(),
-        Stdio::inherit(),
-    )?
-    .map(|commit| commit.trim().to_string())
-    .ok_or_else(|| format!("COVERAGE_BASE {base_ref:?} is not a commit in this repository"))
+    let args = ["rev-parse", "--verify", "--end-of-options", &revision];
+    let commit = run_git(root, &args)
+        .map_err(|error| format!("could not resolve {COVERAGE_BASE} {base_ref:?}: {error}"))?;
+    Ok(commit.trim().to_string())
 }
 
 fn read_config(root: &Path, commit: &str) -> Result<Config, String> {
-    let config_file = Config::find_file(root);
-    let config_dir = config_file.as_deref().and_then(Path::parent);
-    let object = object_name(commit, CONFIG_FILE);
-    let content = show(config_dir.unwrap_or(root), &object);
-    Config::parse(&content.unwrap_or_default(), &object)
+    for dir in root.ancestors() {
+        if let Some(content) = read_file(dir, commit, CONFIG_FILE)? {
+            return Config::parse(&content, &object_name(commit, CONFIG_FILE));
+        }
+        if dir.join(".git").exists() {
+            break;
+        }
+    }
+    Ok(Config::default())
+}
+
+fn read_file(dir: &Path, commit: &str, file: &str) -> Result<Option<String>, String> {
+    if run_git(dir, &["ls-tree", "--name-only", commit, "--", file])?.is_empty() {
+        return Ok(None);
+    }
+    run_git(dir, &["show", &object_name(commit, file)]).map(Some)
 }
 
 fn object_name(commit: &str, file: &str) -> String {
     format!("{commit}:./{file}")
 }
 
-fn show(dir: &Path, object: &str) -> Option<String> {
-    git_stdout(dir, &["show", object], Stdio::null())
-        .ok()
-        .flatten()
-}
-
-fn git_stdout(dir: &Path, args: &[&str], stderr: Stdio) -> Result<Option<String>, String> {
+fn run_git(dir: &Path, args: &[&str]) -> Result<String, String> {
     let output = Command::new("git")
         .args(args)
         .current_dir(dir)
-        .stderr(stderr)
         .output()
         .map_err(|error| format!("could not run git: {error}"))?;
-    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
-    Ok(output.status.success().then_some(stdout))
+    if !output.status.success() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        return Err(format!("git {} failed: {}", args[0], stderr.trim()));
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 #[cfg(test)]

@@ -5,6 +5,3 @@ min_coverage = 80
 standard = "// standard crates"
 internal = "// internal crates"
 external = "// external crates"
-
-[coverage_exempt]
-src = "main.rs only: main reads the process arguments and exits, so no test can call it"

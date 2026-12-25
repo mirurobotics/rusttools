@@ -65,7 +65,7 @@ min_coverage = 85
 coverage_below_min = ["storage/s3"]
 
 [coverage_exempt]
-src = "main.rs only: main reads the process arguments and exits, so no test can call it"
+"storage/generated" = "generated code, tested in the repo that generates it"
 ```
 
 - `min_coverage`: the repo-wide minimum, from 80 (the default) to 100.
@@ -74,7 +74,7 @@ src = "main.rs only: main reads the process arguments and exits, so no test can 
 
 An entry for a module that isn't measured fails, as does a module in both settings or an exempt module with a `.covgate`.
 
-When the `COVERAGE_BASE` environment variable names a git ref, both subcommands also fail, before running the tests, if the `.covgate` of a module in `coverage_below_min` is lower than what that commit required of the module. The ref must be fetched.
+When the `COVERAGE_BASE` environment variable names a git ref, `covgate` also fails, before running the tests, if a module in `coverage_below_min` has a lower `.covgate` than that commit allows: the lower of the module's `.covgate` and the minimum there, the minimum if it had no `.covgate`, and anything if it was exempt. The ref must be fetched.
 
 Both subcommands run `cargo llvm-cov --json --manifest-path Cargo.toml` and append every argument after the first `--` verbatim, so `lint-imports covgate -- --package app -- --skip slow::` passes `--package app` to cargo-llvm-cov and `--skip slow::` to the test binaries.
 
