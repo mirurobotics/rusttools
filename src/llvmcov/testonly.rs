@@ -35,10 +35,6 @@ impl<'ast> Visit<'ast> for TestOnlyVisitor {
         syn::visit::visit_item_impl(self, node);
     }
 
-    fn visit_item_macro(&mut self, node: &'ast syn::ItemMacro) {
-        self.add_if_test_only(&node.attrs, node);
-    }
-
     fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
         self.add_if_test_only(&node.attrs, node);
         syn::visit::visit_impl_item_fn(self, node);
@@ -94,11 +90,6 @@ mod tests {
                 "impl function",
                 "struct App;\nimpl App {\n    #[cfg(test)]\n    fn check() {}\n    fn run() {}\n}\n",
                 3..=4,
-            ),
-            (
-                "macro",
-                "#[cfg(test)]\npaste! {\n    mod tests {}\n}\n",
-                1..=4,
             ),
         ];
         for (name, source, expected) in cases {
