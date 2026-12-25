@@ -113,7 +113,11 @@ mod tests {
             ("inline test", vec![run(&[true, false]), check], 2, 1),
             (
                 "generic instantiations",
-                vec![run(&[true, true, false]), run(&[true, false, false])],
+                vec![
+                    run(&[true, false, false]),
+                    run(&[true, true, false]),
+                    run(&[true, false, false]),
+                ],
                 3,
                 2,
             ),
@@ -136,10 +140,9 @@ mod tests {
         let app = write_source(src.path(), "app.rs");
         let cli = write_source(src.path(), "cli.rs");
         let outside = Path::new("/missing/build.rs");
-        let functions = vec![
-            function(&app, RUN_LINE, &[true]),
-            function(&cli, RUN_LINE, &[true, false]),
-        ];
+        let mut run = function(&app, RUN_LINE, &[true]);
+        run.filenames.push(cli.clone());
+        let functions = vec![run, function(&cli, STOP_LINE, &[true, false])];
         let export = export(&[&app, &cli, outside], functions);
 
         let files = file_coverages(src.path(), &export).unwrap();
