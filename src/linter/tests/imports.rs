@@ -230,10 +230,11 @@ fn fix_mode_fails_when_a_file_cannot_be_written() {
     let mut totals = Totals::default();
     let mut out = Vec::new();
 
-    write_fixed(&path, &path, "", &mut totals, &mut out, &mut Vec::new());
+    write_fixed(&path, &path, "", &mut totals, &mut Vec::new(), &mut out);
 
-    assert_eq!(report_outcome(true, &totals, 0, &mut out), 1);
-    assert_eq!(totals.files_fixed, 0);
+    let stderr = String::from_utf8(out).unwrap();
+    assert!(stderr.contains("error: could not write"), "{stderr}");
+    assert_eq!(report_outcome(true, &totals, 0, &mut Vec::new()), 1);
 }
 
 #[test]
