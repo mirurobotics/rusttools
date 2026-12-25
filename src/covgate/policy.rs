@@ -17,7 +17,7 @@ pub struct CoveragePolicy {
 impl CoveragePolicy {
     pub fn from_config(config: Config) -> Result<Self, String> {
         let policy = Self {
-            min_coverage: configured_min_coverage(&config),
+            min_coverage: config.min_coverage.unwrap_or(LOWEST_MIN_COVERAGE),
             exempt: config.coverage_exempt,
             below_min: config.coverage_below_min,
         };
@@ -28,10 +28,6 @@ impl CoveragePolicy {
 
     pub fn min_coverage(&self) -> f64 {
         self.min_coverage
-    }
-
-    pub fn below_min(&self) -> &BTreeSet<String> {
-        &self.below_min
     }
 
     pub fn requirement_for(&self, module: &ModuleCoverage) -> Requirement {
@@ -56,18 +52,6 @@ impl CoveragePolicy {
             .filter(|name| !modules.iter().any(|module| module.name == *name))
             .collect()
     }
-}
-
-pub fn required_score(config: &Config, module: &str, threshold: Option<f64>) -> Option<f64> {
-    if config.coverage_exempt.contains_key(module) {
-        return None;
-    }
-    let min_coverage = configured_min_coverage(config).max(LOWEST_MIN_COVERAGE);
-    Some(threshold.unwrap_or(min_coverage).min(min_coverage))
-}
-
-fn configured_min_coverage(config: &Config) -> f64 {
-    config.min_coverage.unwrap_or(LOWEST_MIN_COVERAGE)
 }
 
 fn check_min_coverage(min_coverage: f64) -> Result<(), String> {
