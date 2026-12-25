@@ -1,12 +1,10 @@
 // standard crates
-use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Display;
 use std::path::{Path, PathBuf};
 
 // external crates
 use serde::Deserialize;
 
-pub const CONFIG_FILE: &str = "rusttools.toml";
+const LOWEST_MIN_COVERAGE: f64 = 80.0;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -19,12 +17,6 @@ pub struct Config {
 
     #[serde(default)]
     pub min_coverage: Option<f64>,
-
-    #[serde(default)]
-    pub coverage_exempt: BTreeMap<String, String>,
-
-    #[serde(default)]
-    pub coverage_below_min: BTreeSet<String>,
 
     #[serde(default)]
     pub labels: Labels,
@@ -90,6 +82,16 @@ fn default_lint_path() -> PathBuf {
 }
 
 impl Config {
+    pub fn checked_min_coverage(&self) -> Result<f64, String> {
+        let min_coverage = self.min_coverage.unwrap_or(LOWEST_MIN_COVERAGE);
+        if !(LOWEST_MIN_COVERAGE..=100.0).contains(&min_coverage) {
+            return Err(format!(
+                "min_coverage must be between {LOWEST_MIN_COVERAGE} and 100, got {min_coverage}"
+            ));
+        }
+        Ok(min_coverage)
+    }
+
     /// Walk up from `start` looking for `rusttools.toml`.
     pub fn find_from(start: &Path) -> Result<Self, String> {
         let start = if start.is_file() {
@@ -100,7 +102,7 @@ impl Config {
 
         let mut dir: Option<PathBuf> = Some(std::fs::canonicalize(&start).unwrap_or(start));
         while let Some(current) = dir {
-            let candidate = current.join(CONFIG_FILE);
+            let candidate = current.join("rusttools.toml");
             if candidate.is_file() {
                 return Self::from_file(&candidate);
             }
@@ -112,11 +114,8 @@ impl Config {
     pub fn from_file(path: &Path) -> Result<Self, String> {
         let content = std::fs::read_to_string(path)
             .map_err(|error| format!("could not read {}: {error}", path.display()))?;
-        Self::parse(&content, &path.display())
-    }
-
-    pub fn parse(content: &str, source: &impl Display) -> Result<Self, String> {
-        toml::from_str(content).map_err(|error| format!("could not parse {source}: {error}"))
+        toml::from_str(&content)
+            .map_err(|error| format!("could not parse {}: {error}", path.display()))
     }
 }
 

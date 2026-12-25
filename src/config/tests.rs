@@ -22,8 +22,6 @@ fn from_file_parses_toml() {
         r#"
 internal_crates = ["my_lib", "other_lib"]
 min_coverage = 90
-coverage_exempt = { "rules/docs" = "generated" }
-coverage_below_min = ["rules/filelen"]
 
 [labels]
 standard = "// std"
@@ -36,8 +34,6 @@ external = "// external"
     let config = Config::from_file(&path).unwrap();
     assert_eq!(config.internal_crates, vec!["my_lib", "other_lib"]);
     assert_eq!(config.min_coverage, Some(90.0));
-    assert_eq!(config.coverage_exempt["rules/docs"], "generated");
-    assert!(config.coverage_below_min.contains("rules/filelen"));
     assert_eq!(config.labels.standard, "// std");
     assert_eq!(config.labels.internal, "// internal");
     assert_eq!(config.labels.external, "// external");
@@ -123,6 +119,22 @@ fn from_file_malformed_returns_parse_error() {
 }
 
 #[test]
+fn checked_min_coverage_accepts_80_to_100() {
+    let cases = [
+        ("", Some(80.0)),
+        ("min_coverage = 80", Some(80.0)),
+        ("min_coverage = 100", Some(100.0)),
+        ("min_coverage = 79.99", None),
+        ("min_coverage = 100.01", None),
+        ("min_coverage = nan", None),
+    ];
+    for (content, expected) in cases {
+        let config: Config = toml::from_str(content).unwrap();
+        assert_eq!(expected, config.checked_min_coverage().ok(), "{content}");
+    }
+}
+
+#[test]
 fn find_from_walks_up() {
     let dir = tempfile::tempdir().unwrap();
     let child = dir.path().join("sub").join("deep");
@@ -133,8 +145,13 @@ fn find_from_walks_up() {
     )
     .unwrap();
 
-    let config = Config::find_from(&child).unwrap();
-    assert_eq!(config.internal_crates, vec!["found_it"]);
+    let file = child.join("mod.rs");
+    fs::write(&file, "").unwrap();
+
+    for start in [&child, &file] {
+        let config = Config::find_from(start).unwrap();
+        assert_eq!(config.internal_crates, vec!["found_it"]);
+    }
 }
 
 #[test]
