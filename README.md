@@ -91,7 +91,7 @@ Both subcommands run `cargo llvm-cov --json --manifest-path Cargo.toml` and appe
 | `--assert-paths <dir>...` | `[lint]` `assert_paths` | Test files to check for `field-by-field-assert` |
 | `--no-fix` | off | Check without fixing, as CI does: `cargo fmt -- --check` and no `--fix` |
 
-In the config file, the `[lint]` table holds the defaults above, and `packages` limits `cargo fmt` and `cargo clippy` to those packages with `--package`; `cargo machete` and `cargo audit` still cover the whole workspace. An unknown key in `[lint]` is an error. When the config file found or given can't be read or parsed, or excludes an unknown rule, both commands fail before checking anything.
+In the config file, the `[lint]` table holds the defaults above, and `packages` limits `cargo fmt` and `cargo clippy` to those packages with `--package`; `cargo machete` and `cargo audit` still cover the whole workspace. An unknown key in the file is an error. When the config file found or given can't be read or parsed, or excludes an unknown rule, both commands fail before checking anything.
 
 ```toml
 [lint]
