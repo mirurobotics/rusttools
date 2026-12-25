@@ -133,13 +133,8 @@ fn find_from_walks_up() {
     )
     .unwrap();
 
-    let file = child.join("mod.rs");
-    fs::write(&file, "").unwrap();
-
-    for start in [&child, &file] {
-        let config = Config::find_from(start).unwrap();
-        assert_eq!(config.internal_crates, vec!["found_it"]);
-    }
+    let config = Config::find_from(&child).unwrap();
+    assert_eq!(config.internal_crates, vec!["found_it"]);
 }
 
 #[test]

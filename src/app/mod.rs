@@ -91,10 +91,7 @@ fn run_coverage(
 ) -> i32 {
     let policy = match read_policy(base_dir) {
         Ok(policy) => policy,
-        Err(error) => {
-            let _ = writeln!(stderr, "\nerror: {error}");
-            return 1;
-        }
+        Err(error) => return fail(stderr, &error),
     };
     let _ = writeln!(stdout, "Running tests with coverage instrumentation...\n");
     let llvm_cov_args = match command {
@@ -103,10 +100,7 @@ fn run_coverage(
     };
     let modules = match measure(base_dir, llvm_cov_args) {
         Ok(modules) => modules,
-        Err(error) => {
-            let _ = writeln!(stderr, "\nerror: {error}");
-            return 1;
-        }
+        Err(error) => return fail(stderr, &error),
     };
     match command {
         CoverageCommand::Covgate { opts, .. } => covgate::run(&modules, &policy, opts, stdout),
@@ -116,6 +110,11 @@ fn run_coverage(
 
 fn read_policy(base_dir: &Path) -> Result<CoveragePolicy, String> {
     CoveragePolicy::from_config(Config::find_from(base_dir)?)
+}
+
+fn fail(stderr: &mut impl Write, error: &str) -> i32 {
+    let _ = writeln!(stderr, "\nerror: {error}");
+    1
 }
 
 fn run_linter(base_dir: &Path, cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {

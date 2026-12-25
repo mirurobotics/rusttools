@@ -19,5 +19,5 @@ fn lint_fails_when_cargo_cannot_run() {
 
     let stderr = String::from_utf8(output.stderr).unwrap();
     assert_eq!(output.status.code(), Some(1));
-    assert!(stderr.contains("cargo machete"), "{stderr}");
+    assert!(stderr.contains("could not run cargo machete"), "{stderr}");
 }

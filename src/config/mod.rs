@@ -1,9 +1,12 @@
 // standard crates
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Display;
 use std::path::{Path, PathBuf};
 
 // external crates
 use serde::Deserialize;
+
+pub const CONFIG_FILE: &str = "rusttools.toml";
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -97,7 +100,7 @@ impl Config {
 
         let mut dir: Option<PathBuf> = Some(std::fs::canonicalize(&start).unwrap_or(start));
         while let Some(current) = dir {
-            let candidate = current.join("rusttools.toml");
+            let candidate = current.join(CONFIG_FILE);
             if candidate.is_file() {
                 return Self::from_file(&candidate);
             }
@@ -109,8 +112,11 @@ impl Config {
     pub fn from_file(path: &Path) -> Result<Self, String> {
         let content = std::fs::read_to_string(path)
             .map_err(|error| format!("could not read {}: {error}", path.display()))?;
-        toml::from_str(&content)
-            .map_err(|error| format!("could not parse {}: {error}", path.display()))
+        Self::parse(&content, &path.display())
+    }
+
+    pub fn parse(content: &str, source: &impl Display) -> Result<Self, String> {
+        toml::from_str(content).map_err(|error| format!("could not parse {source}: {error}"))
     }
 }
 
