@@ -203,6 +203,7 @@ fn run_coverage_checks_config_before_measuring() {
     };
     let run = run_command(dir.path(), &command);
     assert_eq!((1, ""), (run.exit_code, run.stdout.as_str()));
+    assert!(run.stderr.contains("min_coverage must be between"));
 }
 
 #[test]

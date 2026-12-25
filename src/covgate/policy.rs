@@ -102,3 +102,7 @@ pub enum Requirement {
     MissingCovgate,
     MinCoverage,
 }
+
+#[cfg(test)]
+#[path = "policy_tests.rs"]
+mod tests;
