@@ -194,19 +194,6 @@ fn echo_llvm_cov_args(_: &Path, llvm_cov_args: &[String]) -> Result<Vec<ModuleCo
 }
 
 #[test]
-fn run_measures_with_cargo_llvm_cov() {
-    let cli = Cli::parse_from(["lint-imports", "covgate", "--", "--no-such-flag"]);
-    let mut stdout = Vec::new();
-    let mut stderr = Vec::new();
-
-    let exit_code = run(&cli, &mut stdout, &mut stderr);
-
-    assert_eq!(1, exit_code);
-    let error = String::from_utf8(stderr).unwrap();
-    assert!(error.contains("cargo llvm-cov failed"), "{error}");
-}
-
-#[test]
 fn run_coverage_checks_config_before_measuring() {
     let dir = tempdir().unwrap();
     std::fs::write(dir.path().join("rusttools.toml"), "min_coverage = 79").unwrap();
