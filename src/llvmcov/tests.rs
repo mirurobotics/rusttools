@@ -16,10 +16,7 @@ const REPORT: &str = r#"{
     {
       "files": [
         {
-          "filename": "/repo/src/app/mod.rs",
-          "summary": {
-            "regions": { "count": 2, "covered": 1, "notcovered": 1, "percent": 50.0 }
-          }
+          "filename": "/repo/src/app/mod.rs"
         }
       ],
       "functions": [
@@ -29,8 +26,7 @@ const REPORT: &str = r#"{
           "filenames": ["/repo/src/app/mod.rs"],
           "regions": [
             [3, 5, 9, 2, 7, 0, 0, 0],
-            [4, 8, 4, 12, 0, 0, 0, 0],
-            [5, 1, 5, 6, 7, 0, 0, 3]
+            [4, 8, 4, 12, 0, 0, 0, 0]
           ]
         }
       ],
@@ -84,11 +80,7 @@ fn parse_report_reads_files_and_functions() {
         }],
         functions: vec![Function {
             filenames: vec![filename],
-            regions: vec![
-                region(3, 5, true, true),
-                region(4, 8, true, false),
-                region(5, 1, false, true),
-            ],
+            regions: vec![region(3, 5, true), region(4, 8, false)],
         }],
     };
 
@@ -197,6 +189,7 @@ fn coverage_by_dir_sums_own_files() {
             vec![("/src/app", 37.5), ("/src/app/sub", 33.33)],
         ),
         ("no regions", vec![file("/src/app/mod.rs", 0, 0)], vec![]),
+        ("outside src", vec![file("/tests/a.rs", 4, 4)], vec![]),
     ];
     let src = Path::new("/src");
     for (name, files, expected) in cases {
@@ -281,10 +274,9 @@ fn write_threshold_fails_when_directory_is_missing() {
     assert!(write_threshold(&covgate_file, 95.5).is_err());
 }
 
-fn region(line: u64, column: u64, is_code: bool, is_covered: bool) -> Region {
+fn region(line: u64, column: u64, is_covered: bool) -> Region {
     Region {
         start: Position { line, column },
-        is_code,
         is_covered,
     }
 }

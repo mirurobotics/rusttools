@@ -4,8 +4,6 @@ use std::path::PathBuf;
 // external crates
 use serde::Deserialize;
 
-const CODE_REGION_KIND: u64 = 0;
-
 pub fn parse_report(json: &[u8]) -> Result<Export, String> {
     let report: Report = serde_json::from_slice(json)
         .map_err(|error| format!("could not parse cargo llvm-cov output: {error}"))?;
@@ -42,16 +40,14 @@ pub struct Function {
 #[serde(from = "[u64; 8]")]
 pub struct Region {
     pub start: Position,
-    pub is_code: bool,
     pub is_covered: bool,
 }
 
 impl From<[u64; 8]> for Region {
     fn from(fields: [u64; 8]) -> Self {
-        let [line, column, _, _, execution_count, _, _, kind] = fields;
+        let [line, column, _, _, execution_count, ..] = fields;
         Self {
             start: Position { line, column },
-            is_code: kind == CODE_REGION_KIND,
             is_covered: execution_count > 0,
         }
     }

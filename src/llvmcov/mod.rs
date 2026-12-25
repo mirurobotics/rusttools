@@ -9,8 +9,10 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 // internal crates
-use crate::llvmcov::files::{file_coverages, FileCoverage, Regions};
-use crate::llvmcov::report::{parse_report, Export};
+use crate::llvmcov::{
+    files::{file_coverages, FileCoverage, Regions},
+    report::{parse_report, Export},
+};
 
 const SRC_DIR: &str = "src";
 const COVGATE_FILE: &str = ".covgate";
@@ -25,9 +27,7 @@ pub struct ModuleCoverage {
 
 pub fn measure(root: &Path, llvm_cov_args: &[String]) -> Result<Vec<ModuleCoverage>, String> {
     let export = run_llvm_cov(root, llvm_cov_args)?;
-    let src = root.join(SRC_DIR);
-    let files = file_coverages(&src, &export)?;
-    module_coverages(&src, &files)
+    module_coverages(&root.join(SRC_DIR), &file_coverages(&export)?)
 }
 
 fn run_llvm_cov(root: &Path, llvm_cov_args: &[String]) -> Result<Export, String> {
@@ -64,7 +64,10 @@ fn module_coverages(src: &Path, files: &[FileCoverage]) -> Result<Vec<ModuleCove
 
 fn coverage_by_dir(src: &Path, files: &[FileCoverage]) -> BTreeMap<PathBuf, f64> {
     let mut by_dir: BTreeMap<PathBuf, Regions> = BTreeMap::new();
-    for file in files.iter().filter(|file| file.regions.count > 0) {
+    let measured = files
+        .iter()
+        .filter(|file| file.regions.count > 0 && file.filename.starts_with(src));
+    for file in measured {
         let dir = file.filename.parent().unwrap_or(src);
         let totals = by_dir.entry(dir.to_path_buf()).or_default();
         totals.count += file.regions.count;

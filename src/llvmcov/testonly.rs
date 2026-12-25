@@ -1,6 +1,5 @@
 // standard crates
 use std::ops::RangeInclusive;
-use std::path::Path;
 
 // external crates
 use syn::punctuated::Punctuated;
@@ -8,11 +7,8 @@ use syn::spanned::Spanned;
 use syn::visit::Visit;
 use syn::{Attribute, Meta, Token};
 
-pub fn test_only_lines(path: &Path) -> Result<Vec<RangeInclusive<u64>>, String> {
-    let source = std::fs::read_to_string(path)
-        .map_err(|error| format!("could not read {}: {error}", path.display()))?;
-    let ast = syn::parse_file(&source)
-        .map_err(|error| format!("could not parse {}: {error}", path.display()))?;
+pub fn test_only_lines(source: &str) -> syn::Result<Vec<RangeInclusive<u64>>> {
+    let ast = syn::parse_file(source)?;
     let mut visitor = TestOnlyVisitor::default();
     visitor.visit_file(&ast);
     Ok(visitor.lines)
@@ -37,6 +33,10 @@ impl<'ast> Visit<'ast> for TestOnlyVisitor {
     fn visit_item_impl(&mut self, node: &'ast syn::ItemImpl) {
         self.add_if_test_only(&node.attrs, node);
         syn::visit::visit_item_impl(self, node);
+    }
+
+    fn visit_item_macro(&mut self, node: &'ast syn::ItemMacro) {
+        self.add_if_test_only(&node.attrs, node);
     }
 
     fn visit_impl_item_fn(&mut self, node: &'ast syn::ImplItemFn) {
@@ -73,5 +73,73 @@ fn requires_test(predicate: &Meta) -> bool {
 }
 
 #[cfg(test)]
-#[path = "testonly_tests.rs"]
-mod tests;
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_only_lines_spans_test_items() {
+        let cases = [
+            (
+                "module with attributes",
+                "fn run() {}\n\n#[cfg(test)]\n#[allow(dead_code)]\nmod tests {\n    fn check() {}\n}\n",
+                3..=7,
+            ),
+            ("function", "#[cfg(test)]\nfn check() {\n}\n", 1..=3),
+            (
+                "impl",
+                "struct App;\n#[cfg(test)]\nimpl App {\n    fn check() {}\n}\n",
+                2..=5,
+            ),
+            (
+                "impl function",
+                "struct App;\nimpl App {\n    #[cfg(test)]\n    fn check() {}\n    fn run() {}\n}\n",
+                3..=4,
+            ),
+            (
+                "macro",
+                "#[cfg(test)]\npaste! {\n    mod tests {}\n}\n",
+                1..=4,
+            ),
+        ];
+        for (name, source, expected) in cases {
+            assert_eq!(vec![expected], test_only_lines(source).unwrap(), "{name}");
+        }
+    }
+
+    #[test]
+    fn test_only_lines_spans_code_that_requires_test() {
+        let predicates = [
+            "test",
+            "all(test, unix)",
+            "all(unix, all(debug_assertions, test))",
+        ];
+        for predicate in predicates {
+            let source = format!("#[cfg({predicate})]\nfn check() {{}}\n");
+            assert_eq!(
+                vec![1..=2],
+                test_only_lines(&source).unwrap(),
+                "{predicate}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_only_lines_ignores_code_built_without_test() {
+        let predicates = [
+            "any(test, unix)",
+            "not(test)",
+            "feature = \"test\"",
+            "all(unix, not(test))",
+            "all(unix, any(test, debug_assertions))",
+        ];
+        for predicate in predicates {
+            let source = format!("#[cfg({predicate})]\nfn run() {{}}\n");
+            assert!(test_only_lines(&source).unwrap().is_empty(), "{predicate}");
+        }
+    }
+
+    #[test]
+    fn test_only_lines_fails_on_unparsable_source() {
+        assert!(test_only_lines("fn {").is_err());
+    }
+}
