@@ -1,26 +1,19 @@
+pub mod policy;
+
 // standard crates
 use std::io::Write;
 
 // internal crates
+use crate::covgate::policy::{CoveragePolicy, Requirement};
 use crate::llvmcov::{is_percent, ModuleCoverage};
 
 // external crates
 use clap::{ArgAction, Args};
 
-const DEFAULT_THRESHOLD: f64 = 80.0;
 const DEFAULT_TIGHTNESS_TOLERANCE: f64 = 0.5;
 
 #[derive(Args, Debug, PartialEq)]
 pub struct CovgateOptions {
-    #[arg(
-        long = "default-threshold",
-        value_name = "PERCENT",
-        default_value_t = DEFAULT_THRESHOLD,
-        value_parser = parse_percent,
-        help = "Minimum coverage percent for a module without a .covgate file"
-    )]
-    pub default_threshold: f64,
-
     #[arg(
         long = "no-tightness",
         action = ArgAction::SetFalse,
@@ -41,7 +34,6 @@ pub struct CovgateOptions {
 impl Default for CovgateOptions {
     fn default() -> Self {
         Self {
-            default_threshold: DEFAULT_THRESHOLD,
             tightness: true,
             tightness_tolerance: DEFAULT_TIGHTNESS_TOLERANCE,
         }
@@ -60,50 +52,78 @@ fn parse_percent(raw: &str) -> Result<f64, String> {
     Ok(percent)
 }
 
-pub fn run(modules: &[ModuleCoverage], opts: &CovgateOptions, stdout: &mut impl Write) -> i32 {
+pub fn run(
+    modules: &[ModuleCoverage],
+    policy: &CoveragePolicy,
+    opts: &CovgateOptions,
+    stdout: &mut impl Write,
+) -> i32 {
     let _ = writeln!(
         stdout,
-        "\nChecking per-module coverage (default minimum: {}%)...\n",
-        opts.default_threshold
+        "\nChecking per-module coverage (minimum: {}%)...\n",
+        policy.min_coverage()
     );
-    let mut has_failures = false;
+    let unmeasured = policy.unmeasured_modules(modules);
+    let mut has_failures = !unmeasured.is_empty();
     for module in modules {
-        let status = status_of(module, opts);
-        has_failures |= matches!(status, Status::Below { .. } | Status::Loose { .. });
-        write_status(stdout, &module.name, &status);
+        let status = status_of(module, policy, opts);
+        has_failures |= matches!(status, Status::Fail(_));
+        write_status(stdout, module, &status);
     }
-    let _ = writeln!(stdout);
+    write_unmeasured(stdout, &unmeasured);
 
     if has_failures {
         let _ = writeln!(
             stdout,
-            "ERROR: One or more modules are below their minimum coverage threshold \
-             or have loose .covgate thresholds"
+            "\nERROR: One or more modules are below their minimum coverage threshold \
+             or have loose or outdated coverage settings"
         );
         return 1;
     }
-    let _ = writeln!(stdout, "✅ All modules meet minimum coverage requirement");
+    let _ = writeln!(stdout, "\n✅ All modules meet minimum coverage requirement");
     0
 }
 
-fn status_of(module: &ModuleCoverage, opts: &CovgateOptions) -> Status {
+fn status_of(module: &ModuleCoverage, policy: &CoveragePolicy, opts: &CovgateOptions) -> Status {
     let actual = module.coverage;
-    let minimum = module.threshold.unwrap_or(opts.default_threshold);
+    let min_coverage = policy.min_coverage();
+    match policy.requirement_for(module) {
+        Requirement::Exempt => Status::Exempt,
+        Requirement::ExemptCovgate => Status::Fail("exempt, so delete its .covgate".into()),
+        Requirement::MetMinimum => Status::Fail(format!(
+            "meets the {min_coverage}% minimum; raise its .covgate and remove it from \
+             coverage_below_min"
+        )),
+        Requirement::LowCovgate => Status::Fail(format!(
+            ".covgate is below the {min_coverage}% minimum; raise it or, if coverage is too low, \
+             list the module in coverage_below_min"
+        )),
+        Requirement::Covgate(score) => covgate_status(actual, score, opts),
+        Requirement::MissingCovgate => {
+            Status::Fail("in coverage_below_min, so its score must be in a .covgate".into())
+        }
+        Requirement::MinCoverage => minimum_status(actual, min_coverage),
+    }
+}
+
+fn covgate_status(actual: f64, minimum: f64, opts: &CovgateOptions) -> Status {
+    if !opts.tightness || !is_loose(actual, minimum, opts.tightness_tolerance) {
+        return minimum_status(actual, minimum);
+    }
+    let gap = round_to_hundredths(actual - minimum);
+    let at_least = tight_minimum(actual, opts.tightness_tolerance);
+    Status::Fail(format!(
+        "requires {minimum}%; loose: required lags actual by {gap}pp; \
+         update .covgate to >= {at_least}"
+    ))
+}
+
+fn minimum_status(actual: f64, minimum: f64) -> Status {
+    let requirement = format!("requires {minimum}%");
     if actual < minimum {
-        return Status::Below { actual, minimum };
+        return Status::Fail(requirement);
     }
-    let checks_tightness = module.threshold.is_some() && opts.tightness;
-    if checks_tightness && is_loose(actual, minimum, opts.tightness_tolerance) {
-        let gap = round_to_hundredths(actual - minimum);
-        let at_least = tight_minimum(actual, opts.tightness_tolerance);
-        return Status::Loose {
-            actual,
-            minimum,
-            gap,
-            at_least,
-        };
-    }
-    Status::Meets { actual, minimum }
+    Status::Pass(requirement)
 }
 
 fn tight_minimum(actual: f64, tolerance: f64) -> f64 {
@@ -122,42 +142,28 @@ fn round_to_hundredths(percent: f64) -> f64 {
     (percent * 100.0).round() / 100.0
 }
 
-fn write_status(stdout: &mut impl Write, name: &str, status: &Status) {
+fn write_status(stdout: &mut impl Write, module: &ModuleCoverage, status: &Status) {
+    let ModuleCoverage { name, coverage, .. } = module;
     let _ = match status {
-        Status::Below { actual, minimum } => {
-            writeln!(stdout, "❌ {name}: {actual}% (requires {minimum}%)")
-        }
-        Status::Loose {
-            actual,
-            minimum,
-            gap,
-            at_least,
-        } => writeln!(
-            stdout,
-            "❌ {name}: {actual}% (requires {minimum}%; loose: required lags actual by \
-             {gap}pp; update .covgate to >= {at_least})"
-        ),
-        Status::Meets { actual, minimum } => {
-            writeln!(stdout, "✅ {name}: {actual}% (requires {minimum}%)")
-        }
+        Status::Pass(detail) => writeln!(stdout, "✅ {name}: {coverage}% ({detail})"),
+        Status::Fail(detail) => writeln!(stdout, "❌ {name}: {coverage}% ({detail})"),
+        Status::Exempt => writeln!(stdout, "➖ {name}: {coverage}% (exempt)"),
     };
 }
 
+fn write_unmeasured(stdout: &mut impl Write, names: &[&str]) {
+    for name in names {
+        let _ = writeln!(
+            stdout,
+            "❌ {name}: not measured; remove it from coverage_exempt or coverage_below_min"
+        );
+    }
+}
+
 enum Status {
-    Below {
-        actual: f64,
-        minimum: f64,
-    },
-    Loose {
-        actual: f64,
-        minimum: f64,
-        gap: f64,
-        at_least: f64,
-    },
-    Meets {
-        actual: f64,
-        minimum: f64,
-    },
+    Pass(String),
+    Fail(String),
+    Exempt,
 }
 
 #[cfg(test)]

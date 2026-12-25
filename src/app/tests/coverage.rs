@@ -78,15 +78,8 @@ fn covgate_flags_default_to_covgate_options_default() {
 
 #[test]
 fn covgate_flags_parse_into_covgate_options() {
-    let flags = [
-        "--default-threshold",
-        "70",
-        "--no-tightness",
-        "--tightness-tolerance",
-        "1.5",
-    ];
+    let flags = ["--no-tightness", "--tightness-tolerance", "1.5"];
     let expected = CovgateOptions {
-        default_threshold: 70.0,
         tightness: false,
         tightness_tolerance: 1.5,
     };
@@ -98,11 +91,11 @@ fn covgate_flags_parse_into_covgate_options() {
 fn covgate_accepts_percent_bounds() {
     for (raw, threshold) in [("0", 0.0), ("100", 100.0)] {
         let expected = CovgateOptions {
-            default_threshold: threshold,
+            tightness_tolerance: threshold,
             ..CovgateOptions::default()
         };
 
-        let opts = covgate_options(&["--default-threshold", raw]);
+        let opts = covgate_options(&["--tightness-tolerance", raw]);
 
         assert_eq!(Some(expected), opts, "{raw}");
     }
@@ -111,10 +104,6 @@ fn covgate_accepts_percent_bounds() {
 #[test]
 fn covgate_rejects_invalid_percent() {
     let cases = [
-        ("not a number", "--default-threshold=abc"),
-        ("below 0", "--default-threshold=-1"),
-        ("above 100", "--default-threshold=100.01"),
-        ("nan", "--default-threshold=nan"),
         ("tolerance not a number", "--tightness-tolerance=abc"),
         ("tolerance below 0", "--tightness-tolerance=-1"),
         ("tolerance above 100", "--tightness-tolerance=100.01"),
@@ -200,6 +189,18 @@ fn run_coverage_passes_llvm_cov_args_to_measure() {
 
 fn echo_llvm_cov_args(_: &Path, llvm_cov_args: &[String]) -> Result<Vec<ModuleCoverage>, String> {
     Err(llvm_cov_args.join(" "))
+}
+
+#[test]
+fn run_coverage_checks_config_before_measuring() {
+    let dir = tempdir().unwrap();
+    std::fs::write(dir.path().join("rusttools.toml"), "min_coverage = 79").unwrap();
+    let command = CoverageCommand::Covgate {
+        opts: CovgateOptions::default(),
+        llvm_cov_args: Vec::new(),
+    };
+    let run = run_command(dir.path(), &command);
+    assert_eq!((1, ""), (run.exit_code, run.stdout.as_str()));
 }
 
 #[test]

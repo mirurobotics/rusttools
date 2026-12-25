@@ -3,7 +3,8 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 
 // internal crates
-use crate::covgate::{self, CovgateOptions};
+use crate::config::Config;
+use crate::covgate::{self, policy::CoveragePolicy, CovgateOptions};
 use crate::covratchet;
 use crate::lint::{self, LintOptions};
 use crate::linter::{self, LinterOptions, Scan};
@@ -50,8 +51,8 @@ pub enum Command {
 #[derive(Subcommand, Debug, PartialEq)]
 pub enum CoverageCommand {
     #[command(
-        about = "Check per-module coverage against .covgate thresholds or --default-threshold, \
-                 failing loose .covgate thresholds unless --no-tightness is set"
+        about = "Check per-module coverage against .covgate files and rusttools.toml, \
+                 failing loose thresholds unless --no-tightness is set"
     )]
     Covgate {
         #[command(flatten)]
@@ -62,7 +63,7 @@ pub enum CoverageCommand {
     },
     #[command(
         about = "Raise .covgate thresholds to current coverage and write one for each module \
-                 without it, never lowering a threshold"
+                 without it that meets min_coverage, never lowering a threshold"
     )]
     Covratchet {
         #[arg(last = true, help = LLVM_COV_ARGS_HELP)]
@@ -88,6 +89,13 @@ fn run_coverage(
     stdout: &mut impl Write,
     stderr: &mut impl Write,
 ) -> i32 {
+    let policy = match read_policy(base_dir) {
+        Ok(policy) => policy,
+        Err(error) => {
+            let _ = writeln!(stderr, "\nerror: {error}");
+            return 1;
+        }
+    };
     let _ = writeln!(stdout, "Running tests with coverage instrumentation...\n");
     let llvm_cov_args = match command {
         CoverageCommand::Covgate { llvm_cov_args, .. } => llvm_cov_args,
@@ -101,9 +109,13 @@ fn run_coverage(
         }
     };
     match command {
-        CoverageCommand::Covgate { opts, .. } => covgate::run(&modules, opts, stdout),
-        CoverageCommand::Covratchet { .. } => covratchet::run(&modules, stdout, stderr),
+        CoverageCommand::Covgate { opts, .. } => covgate::run(&modules, &policy, opts, stdout),
+        CoverageCommand::Covratchet { .. } => covratchet::run(&modules, &policy, stdout, stderr),
     }
+}
+
+fn read_policy(base_dir: &Path) -> Result<CoveragePolicy, String> {
+    CoveragePolicy::from_config(Config::find_from(base_dir)?)
 }
 
 fn run_linter(base_dir: &Path, cli: &Cli, stdout: &mut impl Write, stderr: &mut impl Write) -> i32 {

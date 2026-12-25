@@ -53,16 +53,31 @@ To suppress a rule:
 - `retvals`: put `// lint:allow(retvals)` on the line with the `fn` keyword, or on the line directly above it. A function, inherent method or trait declaration's method is reported when it returns a non-empty tuple, directly or inside `Result` or `Option`, `(T, bool)` included. Collections, iterators and futures of tuples count as one value. Methods in `impl Trait for` blocks and closures are not reported.
 - `field-by-field-assert`: put `// lint:allow(field-by-field-assert)` anywhere from the line with the test body's opening brace through the line with its closing brace.
 
-Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed. Each directory under `src` with measured files is a module, and its region coverage counts only the files directly in it. Its minimum is the first line of its `.covgate` file, in percent, or `--default-threshold` without one. cargo-llvm-cov leaves `tests.rs` and `*_tests.rs` files and `tests/` directories out of the report, so they are not modules:
+Two subcommands gate test coverage, run from the repo root with [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) installed. Each directory under `src` with measured files is a module, and its region coverage counts only the files directly in it. Its minimum is the first line of its `.covgate` file, in percent, or `min_coverage` in `rusttools.toml` without one. cargo-llvm-cov leaves `tests.rs` and `*_tests.rs` files and `tests/` directories out of the report, so they are not modules:
 
-- `lint-imports covgate` runs the tests once and fails if any module is below its minimum. Unless `--no-tightness` is set, it also fails when a `.covgate` minimum lags coverage by more than `--tightness-tolerance`.
-- `lint-imports covratchet` raises each `.covgate` minimum to the module's current coverage, writing a `.covgate` for modules without one, and never lowers a minimum.
+- `lint-imports covgate` runs the tests once and fails if any module is below its minimum, or if the settings below are broken. Unless `--no-tightness` is set, it also fails when a `.covgate` minimum lags coverage by more than `--tightness-tolerance`.
+- `lint-imports covratchet` raises each `.covgate` minimum to the module's current coverage, writing a `.covgate` for modules without one that meet `min_coverage` and are in neither `coverage_exempt` nor `coverage_below_min`, and never lowers a minimum.
 
-Both run `cargo llvm-cov --json --manifest-path Cargo.toml` and append every argument after the first `--` verbatim, so `lint-imports covgate -- --package app -- --skip slow::` passes `--package app` to cargo-llvm-cov and `--skip slow::` to the test binaries.
+Both read their settings from the nearest `rusttools.toml` in or above the working directory. Modules are named as `covgate` prints them:
+
+```toml
+min_coverage = 85
+coverage_below_min = ["storage/s3"]
+
+[coverage_exempt]
+src = "main.rs only: main reads the process arguments and exits, so no test can call it"
+```
+
+- `min_coverage`: the repo-wide minimum, from 80 (the default) to 100.
+- `coverage_exempt`: modules whose coverage is printed but not checked, each with a reason.
+- `coverage_below_min`: a temporary list of modules still under `min_coverage`. Only these may have a `.covgate` below it, and each needs one. A module that reaches `min_coverage` fails until it is removed from the list.
+
+An entry for a module that isn't measured fails, as does a module in both settings or an exempt module with a `.covgate`.
+
+Both subcommands run `cargo llvm-cov --json --manifest-path Cargo.toml` and append every argument after the first `--` verbatim, so `lint-imports covgate -- --package app -- --skip slow::` passes `--package app` to cargo-llvm-cov and `--skip slow::` to the test binaries.
 
 | Flag | Default | Purpose |
 | --- | --- | --- |
-| `--default-threshold <percent>` | 80 | `covgate`'s minimum for a module without a `.covgate` file |
 | `--no-tightness` | off | Don't fail `covgate` when a `.covgate` minimum lags coverage |
 | `--tightness-tolerance <percent>` | 0.5 | Max gap in percentage points between coverage and a `.covgate` minimum |
 

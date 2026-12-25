@@ -1,4 +1,5 @@
 // standard crates
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 // external crates
@@ -11,6 +12,15 @@ pub struct Config {
 
     #[serde(default)]
     pub exclude: Vec<String>,
+
+    #[serde(default)]
+    pub min_coverage: Option<f64>,
+
+    #[serde(default)]
+    pub coverage_exempt: BTreeMap<String, String>,
+
+    #[serde(default)]
+    pub coverage_below_min: BTreeSet<String>,
 
     #[serde(default)]
     pub labels: Labels,
@@ -124,6 +134,9 @@ mod tests {
             &path,
             r#"
 internal_crates = ["my_lib", "other_lib"]
+min_coverage = 90
+coverage_exempt = { "rules/docs" = "generated" }
+coverage_below_min = ["rules/filelen"]
 
 [labels]
 standard = "// std"
@@ -135,6 +148,9 @@ external = "// external"
 
         let config = Config::from_file(&path).unwrap();
         assert_eq!(config.internal_crates, vec!["my_lib", "other_lib"]);
+        assert_eq!(config.min_coverage, Some(90.0));
+        assert_eq!(config.coverage_exempt["rules/docs"], "generated");
+        assert!(config.coverage_below_min.contains("rules/filelen"));
         assert_eq!(config.labels.standard, "// std");
         assert_eq!(config.labels.internal, "// internal");
         assert_eq!(config.labels.external, "// external");
