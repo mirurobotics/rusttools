@@ -71,7 +71,8 @@ fn coverage_by_dir(src: &Path, files: &[FileCoverage]) -> BTreeMap<PathBuf, f64>
     let mut by_dir: BTreeMap<PathBuf, Regions> = BTreeMap::new();
     let measured = files
         .iter()
-        .filter(|file| file.summary.regions.count > 0 && file.filename.starts_with(src));
+        .filter(|file| file.summary.regions.count > 0 && file.filename.starts_with(src))
+        .filter(|file| !is_generated(&file.filename));
     for file in measured {
         let dir = file.filename.parent().unwrap_or(src);
         let totals = by_dir.entry(dir.to_path_buf()).or_default();
@@ -82,6 +83,14 @@ fn coverage_by_dir(src: &Path, files: &[FileCoverage]) -> BTreeMap<PathBuf, f64>
         .into_iter()
         .map(|(dir, regions)| (dir, percent_covered(&regions)))
         .collect()
+}
+
+fn is_generated(path: &Path) -> bool {
+    let content = std::fs::read_to_string(path).unwrap_or_default();
+    content
+        .lines()
+        .take_while(|line| line.trim().is_empty() || line.starts_with("//"))
+        .any(|line| line.starts_with("// Code generated ") && line.ends_with(" DO NOT EDIT."))
 }
 
 fn percent_covered(regions: &Regions) -> f64 {
