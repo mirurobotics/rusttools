@@ -73,18 +73,24 @@ fn run_assert_paths_flag_overrides_config() {
 
 #[test]
 fn run_scopes_fmt_and_clippy_to_configured_packages() {
+    let scoped = |args: &str| args.replacen("clippy", "clippy --package app --package core", 1);
+    let clippy_fix = scoped(CLIPPY_FIX_ARGS);
+    let clippy = scoped(CLIPPY_ARGS);
+    let clippy_panics = scoped(CLIPPY_PANICS_ARGS);
     let fix_invocations = [
         "fmt --package app --package core",
         "machete",
         "audit",
-        "clippy --package app --package core --fix --allow-dirty --all-targets -- -D warnings",
-        "clippy --package app --package core --no-deps --all-targets -- -D warnings",
+        &clippy_fix,
+        &clippy,
+        &clippy_panics,
     ];
     let check_invocations = [
         "fmt --package app --package core -- --check",
         "machete",
         "audit",
-        "clippy --package app --package core --no-deps --all-targets -- -D warnings",
+        &clippy,
+        &clippy_panics,
     ];
     let cases = [
         ("fix", true, fix_invocations.to_vec()),

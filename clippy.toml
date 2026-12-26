@@ -1,5 +1,8 @@
 too-many-arguments-threshold = 6
-allow-unwrap-in-tests = true
-allow-expect-in-tests = true
 allow-print-in-tests = true
 allow-dbg-in-tests = true
+disallowed-macros = [
+    { path = "std::assert", reason = "return an error instead of panicking" },
+    { path = "std::assert_eq", reason = "return an error instead of panicking" },
+    { path = "std::assert_ne", reason = "return an error instead of panicking" },
+]
