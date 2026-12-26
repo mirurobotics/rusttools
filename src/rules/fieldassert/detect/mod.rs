@@ -137,12 +137,10 @@ fn inner_block(expr: &syn::Expr) -> Option<&syn::Block> {
 }
 
 fn check_macro(mac: &syn::Macro, records: &mut Vec<(String, usize)>) {
-    let Some(segment) = mac.path.segments.last() else {
+    let last_segment = mac.path.segments.last();
+    let Some(segment) = last_segment.filter(|segment| segment.ident == "assert_eq") else {
         return;
     };
-    if segment.ident != "assert_eq" {
-        return;
-    }
 
     if let Some(first_arg) = parse_first_arg(&mac.tokens) {
         if let Some(receiver) = root_receiver(&first_arg) {
