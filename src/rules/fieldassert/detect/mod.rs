@@ -34,6 +34,11 @@ fn collect_from_items(items: &[syn::Item], input: &Input, diagnostics: &mut Vec<
     }
 }
 
+struct AssertGroup {
+    first_line: usize,
+    count: usize,
+}
+
 fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Diagnostic>) {
     let open_span = item_fn.block.brace_token.span.open();
     let close_span = item_fn.block.brace_token.span.close();
@@ -50,24 +55,27 @@ fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Dia
 
     collect_assert_eqs_from_stmts(&item_fn.block.stmts, &mut records);
 
-    let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
+    let mut groups: HashMap<String, AssertGroup> = HashMap::new();
     for (receiver, line) in records {
-        groups.entry(receiver).or_default().push(line);
+        let group = groups.entry(receiver).or_insert(AssertGroup {
+            first_line: line,
+            count: 0,
+        });
+        group.count += 1;
     }
 
-    for (receiver, line_numbers) in groups {
-        if line_numbers.len() >= input.limits.field_assert {
-            let first_line = line_numbers.iter().min();
-            diagnostics.extend(first_line.map(|line| Diagnostic {
+    for (receiver, group) in groups {
+        if group.count >= input.limits.field_assert {
+            diagnostics.push(Diagnostic {
                 file: input.path.to_path_buf(),
-                line: *line,
+                line: group.first_line,
                 kind: NAME,
                 message: format!(
                     "{} assert_eq! calls on fields of `{receiver}` \u{2014} \
                      consider constructing an expected struct",
-                    line_numbers.len()
+                    group.count
                 ),
-            }));
+            });
         }
     }
 }
