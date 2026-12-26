@@ -88,18 +88,15 @@ pub fn normalize(file: &Path, uses: &[&UseStatement]) -> Vec<RenderedStatement> 
     }
 
     for (anchor, group) in groups {
-        if !group.needs_rewrite && group.lines.len() == 1 {
-            let stmt = group.originals[0];
-            rendered.push(RenderedStatement {
+        rendered.push(match group.originals.as_slice() {
+            [stmt] if !group.needs_rewrite => RenderedStatement {
                 line: stmt.line,
                 text: render_original_impl(stmt),
-            });
-            continue;
-        }
-
-        rendered.push(RenderedStatement {
-            line: group.first_line,
-            text: render_anchor(&anchor, &group.tree),
+            },
+            _ => RenderedStatement {
+                line: group.first_line,
+                text: render_anchor(&anchor, &group.tree),
+            },
         });
     }
 

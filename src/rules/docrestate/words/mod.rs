@@ -58,15 +58,13 @@ fn has_symbols(sentence: &str) -> bool {
 }
 
 fn has_single_quoted(sentence: &str) -> bool {
-    let chars: Vec<char> = sentence.chars().collect();
-    chars.iter().enumerate().any(|(index, character)| {
-        *character == '\''
-            && (index == 0 || !is_word_char(chars[index - 1]))
-            && chars[index + 1..]
-                .iter()
-                .position(|next| *next == '\'')
-                .is_some_and(|end| end > 0)
-    })
+    let Some((closed, _)) = sentence.rsplit_once('\'') else {
+        return false;
+    };
+    closed
+        .split('\'')
+        .zip(closed.split('\'').skip(1))
+        .any(|(before, quoted)| !before.ends_with(is_word_char) && !quoted.is_empty())
 }
 
 fn is_word_char(character: char) -> bool {
@@ -75,41 +73,38 @@ fn is_word_char(character: char) -> bool {
 
 fn split_name(name: &str) -> Vec<String> {
     let chars: Vec<char> = name.chars().collect();
-    let mut words = Vec::new();
-    let mut start = 0;
-    for index in 1..=chars.len() {
-        if index < chars.len() && !is_boundary(&chars, index) {
-            continue;
+    let mut separated = String::new();
+    for (index, character) in chars.iter().enumerate() {
+        separated.push(*character);
+        if chars.get(index..).is_some_and(starts_with_boundary) {
+            separated.push('_');
         }
-        let word: String = chars[start..index].iter().collect();
-        let word = word.trim_matches('_');
-        if !word.is_empty() {
-            words.push(word.to_lowercase());
-        }
-        start = index;
     }
-    words
+    separated
+        .split('_')
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
+        .collect()
 }
 
-fn is_boundary(chars: &[char], index: usize) -> bool {
-    let previous = chars[index - 1];
-    let current = chars[index];
-    if current == '_'
-        || previous == '_'
-        || (previous.is_lowercase() && current.is_uppercase())
+fn starts_with_boundary(chars: &[char]) -> bool {
+    let [previous, current, after @ ..] = chars else {
+        return false;
+    };
+    if (previous.is_lowercase() && current.is_uppercase())
         || previous.is_numeric() != current.is_numeric()
     {
         return true;
     }
     previous.is_uppercase()
         && current.is_uppercase()
-        && chars.get(index + 1).is_some_and(|next| next.is_lowercase())
-        && !is_plural_s(chars, index + 1)
+        && after.first().is_some_and(|next| next.is_lowercase())
+        && !starts_with_plural_s(after)
 }
 
-fn is_plural_s(chars: &[char], index: usize) -> bool {
-    let next = chars.get(index + 1);
-    chars[index] == 's' && next.is_none_or(|letter| !letter.is_lowercase())
+fn starts_with_plural_s(chars: &[char]) -> bool {
+    let next = chars.get(1);
+    chars.starts_with(&['s']) && next.is_none_or(|letter| !letter.is_lowercase())
 }
 
 fn is_filler(word: &str) -> bool {

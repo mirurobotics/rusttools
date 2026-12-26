@@ -100,8 +100,9 @@ fn is_test_file(path: &Path) -> bool {
     else {
         return false;
     };
-    parts[root..]
+    parts
         .iter()
+        .skip(root)
         .any(|&part| part == "tests" || part == "tests.rs")
 }
 

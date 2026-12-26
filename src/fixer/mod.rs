@@ -116,13 +116,11 @@ fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -
 }
 
 fn lines_after_block<'a>(lines: &'a [&'a str], block_end_line_idx: usize) -> &'a [&'a str] {
-    let rest_lines = lines.get(block_end_line_idx..).unwrap_or(&[]);
-
-    let rest_skip = rest_lines
-        .iter()
-        .position(|line| !line.is_empty())
-        .unwrap_or(rest_lines.len());
-    &rest_lines[rest_skip..]
+    let mut rest_lines = lines.get(block_end_line_idx..).unwrap_or(&[]);
+    while let ["", after @ ..] = rest_lines {
+        rest_lines = after;
+    }
+    rest_lines
 }
 
 fn render_originals(stmts: &[&UseStatement]) -> Vec<String> {

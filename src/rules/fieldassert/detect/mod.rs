@@ -40,13 +40,10 @@ fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Dia
     let start_line = open_span.start().line;
     let end_line = close_span.end().line;
 
-    let lines: Vec<&str> = input.source.lines().collect();
     let fn_start = start_line.saturating_sub(1);
-    let fn_end = end_line.min(lines.len());
-    for line in &lines[fn_start..fn_end] {
-        if has_allow_marker(line, NAME) {
-            return;
-        }
+    let mut fn_lines = input.source.lines().take(end_line).skip(fn_start);
+    if fn_lines.any(|line| has_allow_marker(line, NAME)) {
+        return;
     }
 
     let mut records: Vec<(String, usize)> = Vec::new();
@@ -58,19 +55,19 @@ fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Dia
         groups.entry(receiver).or_default().push(line);
     }
 
-    for (receiver, mut line_numbers) in groups {
+    for (receiver, line_numbers) in groups {
         if line_numbers.len() >= input.limits.field_assert {
-            line_numbers.sort();
-            diagnostics.push(Diagnostic {
+            let first_line = line_numbers.iter().min();
+            diagnostics.extend(first_line.map(|line| Diagnostic {
                 file: input.path.to_path_buf(),
-                line: line_numbers[0],
+                line: *line,
                 kind: NAME,
                 message: format!(
                     "{} assert_eq! calls on fields of `{receiver}` \u{2014} \
                      consider constructing an expected struct",
                     line_numbers.len()
                 ),
-            });
+            }));
         }
     }
 }
@@ -144,8 +141,9 @@ fn check_macro(mac: &syn::Macro, records: &mut Vec<(String, usize)>) {
 
     if let Some(first_arg) = parse_first_arg(&mac.tokens) {
         if let Some(receiver) = root_receiver(&first_arg) {
-            let line = mac.path.segments[0].ident.span().start().line;
-            records.push((receiver, line));
+            let first_segment = mac.path.segments.first();
+            let line = first_segment.map(|segment| segment.ident.span().start().line);
+            records.extend(line.map(|line| (receiver, line)));
         }
     }
 }

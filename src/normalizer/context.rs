@@ -27,22 +27,20 @@ impl FileContext {
             })
             .collect();
 
-        let Some(root_idx) = components
+        let root_parts = components
             .iter()
             .rposition(|part| part == "src" || part == "tests")
-        else {
+            .and_then(|root_idx| components.get(root_idx..));
+        let Some([root, file_parts @ ..]) = root_parts else {
             return Self {
                 module_path: Vec::new(),
                 is_test_path: false,
             };
         };
 
-        let is_test_path = components[root_idx] == "tests";
-        let module_path = to_module_path(&components[root_idx + 1..]);
-
         Self {
-            module_path,
-            is_test_path,
+            module_path: to_module_path(file_parts),
+            is_test_path: root == "tests",
         }
     }
 }
@@ -87,34 +85,21 @@ fn to_module_path(file_parts: &[String]) -> Vec<String> {
 }
 
 pub(crate) fn resolve_absolute_path(ctx: &FileContext, path: &[String]) -> Option<Vec<String>> {
-    if path.is_empty() {
-        return None;
-    }
+    let root = path.first()?;
+    let mut root_len = path.iter().take_while(|part| *part == root).count();
+    let mut absolute = ctx.module_path.clone();
 
-    let mut idx = 0usize;
-    let mut absolute = Vec::new();
-
-    match path[0].as_str() {
+    match root.as_str() {
         "crate" => {
-            idx = 1;
+            root_len = 1;
+            absolute.clear();
         }
-        "super" => {
-            absolute = ctx.module_path.clone();
-            while idx < path.len() && path[idx] == "super" {
-                absolute.pop()?;
-                idx += 1;
-            }
-        }
-        "self" => {
-            absolute = ctx.module_path.clone();
-            while idx < path.len() && path[idx] == "self" {
-                idx += 1;
-            }
-        }
+        "super" => absolute.truncate(absolute.len().checked_sub(root_len)?),
+        "self" => {}
         _ => return None,
     }
 
-    absolute.extend(path[idx..].iter().cloned());
+    absolute.extend(path.iter().skip(root_len).cloned());
     if absolute.is_empty() {
         return None;
     }
