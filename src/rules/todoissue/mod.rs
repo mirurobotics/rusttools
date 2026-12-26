@@ -73,7 +73,8 @@ fn has_link(text: &str) -> bool {
     let lower = text.to_ascii_lowercase();
     lower
         .match_indices("http")
-        .any(|(start, _)| has_host(&lower[start + 4..]))
+        .filter_map(|(start, scheme)| lower.get(start + scheme.len()..))
+        .any(has_host)
 }
 
 fn has_host(after_http: &str) -> bool {
@@ -81,10 +82,11 @@ fn has_host(after_http: &str) -> bool {
     let Some(host) = after_scheme.strip_prefix("://") else {
         return false;
     };
-    let end = host
-        .find(|character: char| !is_host_char(character))
-        .unwrap_or(host.len());
-    let mut labels = host[..end].split('.').map(str::is_empty);
+    let mut labels = host
+        .split(|character: char| !is_host_char(character))
+        .take(1)
+        .flat_map(|name| name.split('.'))
+        .map(str::is_empty);
     labels.next() == Some(false) && labels.next() == Some(false)
 }
 

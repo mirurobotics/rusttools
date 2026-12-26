@@ -34,41 +34,46 @@ fn collect_from_items(items: &[syn::Item], input: &Input, diagnostics: &mut Vec<
     }
 }
 
+struct AssertGroup {
+    first_line: usize,
+    count: usize,
+}
+
 fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Diagnostic>) {
     let open_span = item_fn.block.brace_token.span.open();
     let close_span = item_fn.block.brace_token.span.close();
     let start_line = open_span.start().line;
     let end_line = close_span.end().line;
 
-    let lines: Vec<&str> = input.source.lines().collect();
     let fn_start = start_line.saturating_sub(1);
-    let fn_end = end_line.min(lines.len());
-    for line in &lines[fn_start..fn_end] {
-        if has_allow_marker(line, NAME) {
-            return;
-        }
+    let mut fn_lines = input.source.lines().take(end_line).skip(fn_start);
+    if fn_lines.any(|line| has_allow_marker(line, NAME)) {
+        return;
     }
 
     let mut records: Vec<(String, usize)> = Vec::new();
 
     collect_assert_eqs_from_stmts(&item_fn.block.stmts, &mut records);
 
-    let mut groups: HashMap<String, Vec<usize>> = HashMap::new();
+    let mut groups: HashMap<String, AssertGroup> = HashMap::new();
     for (receiver, line) in records {
-        groups.entry(receiver).or_default().push(line);
+        let group = groups.entry(receiver).or_insert(AssertGroup {
+            first_line: line,
+            count: 0,
+        });
+        group.count += 1;
     }
 
-    for (receiver, mut line_numbers) in groups {
-        if line_numbers.len() >= input.limits.field_assert {
-            line_numbers.sort();
+    for (receiver, group) in groups {
+        if group.count >= input.limits.field_assert {
             diagnostics.push(Diagnostic {
                 file: input.path.to_path_buf(),
-                line: line_numbers[0],
+                line: group.first_line,
                 kind: NAME,
                 message: format!(
                     "{} assert_eq! calls on fields of `{receiver}` \u{2014} \
                      consider constructing an expected struct",
-                    line_numbers.len()
+                    group.count
                 ),
             });
         }
@@ -132,19 +137,14 @@ fn inner_block(expr: &syn::Expr) -> Option<&syn::Block> {
 }
 
 fn check_macro(mac: &syn::Macro, records: &mut Vec<(String, usize)>) {
-    let is_assert_eq = mac
-        .path
-        .segments
-        .last()
-        .is_some_and(|segment| segment.ident == "assert_eq");
-
-    if !is_assert_eq {
+    let last_segment = mac.path.segments.last();
+    let Some(segment) = last_segment.filter(|segment| segment.ident == "assert_eq") else {
         return;
-    }
+    };
 
     if let Some(first_arg) = parse_first_arg(&mac.tokens) {
         if let Some(receiver) = root_receiver(&first_arg) {
-            let line = mac.path.segments[0].ident.span().start().line;
+            let line = segment.ident.span().start().line;
             records.push((receiver, line));
         }
     }

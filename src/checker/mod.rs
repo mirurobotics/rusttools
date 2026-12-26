@@ -1,4 +1,5 @@
 // standard crates
+use std::collections::BTreeMap;
 use std::path::Path;
 
 // internal crates
@@ -79,42 +80,27 @@ fn check_headers(
     config: &Config,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
-    let mut groups_present = Vec::new();
-    let mut seen = [false; 3];
-    for (group, _) in classified {
-        let idx = *group as usize;
-        if !seen[idx] {
-            seen[idx] = true;
-            groups_present.push(*group);
-        }
+    let mut first_lines = BTreeMap::new();
+    for (group, stmt) in classified {
+        first_lines.entry(*group).or_insert(stmt.line);
     }
-    groups_present.sort();
 
-    for group in &groups_present {
+    for (group, line) in first_lines {
         let expected_label = match group {
             ImportGroup::Standard => &config.labels.standard,
             ImportGroup::Internal => &config.labels.internal,
             ImportGroup::External => &config.labels.external,
         };
 
-        let first_stmt = classified
-            .iter()
-            .find(|(stmt_group, _)| stmt_group == group)
-            .map(|(_, stmt)| *stmt);
-
-        let Some(first) = first_stmt else {
-            continue;
-        };
-
-        match find_header(block, first.line, expected_label) {
+        match find_header(block, line, expected_label) {
             HeaderMatch::Found => {}
             HeaderMatch::Wrong(found) => diagnostics.push(Diagnostic {
-                line: first.line,
+                line,
                 kind: "wrong-header".to_string(),
                 message: format!("expected header `{expected_label}`, found `{found}`"),
             }),
             HeaderMatch::Missing => diagnostics.push(Diagnostic {
-                line: first.line,
+                line,
                 kind: "missing-header".to_string(),
                 message: format!("missing `{expected_label}` header before {group} imports"),
             }),
@@ -131,7 +117,7 @@ fn find_header(block: &ImportBlock, first_line: usize, expected_label: &str) -> 
         return HeaderMatch::Missing;
     };
 
-    for item in block.items[..idx].iter().rev() {
+    for item in block.items.iter().take(idx).rev() {
         match item {
             ImportBlockItem::BlankLine { .. } => continue,
             ImportBlockItem::Comment { text, .. } => {

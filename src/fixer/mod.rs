@@ -117,12 +117,8 @@ fn splice_import_block(content: &str, block: &ImportBlock, import_block: &str) -
 
 fn lines_after_block<'a>(lines: &'a [&'a str], block_end_line_idx: usize) -> &'a [&'a str] {
     let rest_lines = lines.get(block_end_line_idx..).unwrap_or(&[]);
-
-    let rest_skip = rest_lines
-        .iter()
-        .position(|line| !line.is_empty())
-        .unwrap_or(rest_lines.len());
-    &rest_lines[rest_skip..]
+    let blank_count = rest_lines.iter().take_while(|line| line.is_empty()).count();
+    rest_lines.get(blank_count..).unwrap_or(&[])
 }
 
 fn render_originals(stmts: &[&UseStatement]) -> Vec<String> {

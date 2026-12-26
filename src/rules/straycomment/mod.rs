@@ -42,16 +42,23 @@ fn code_tokens(input: &Input) -> Vec<Token> {
 }
 
 fn is_stray(group: &[Comment], tokens: &[Token]) -> bool {
-    let first_line = group[0].start.line;
-    let last_line = group[group.len() - 1].end_line();
-    let is_header = tokens
+    let is_header = group.first().is_some_and(|first| is_header(first, tokens));
+    let is_attached = group.last().is_some_and(|last| is_attached(last, tokens));
+    !is_header && !is_attached
+}
+
+fn is_header(comment: &Comment, tokens: &[Token]) -> bool {
+    tokens
         .first()
-        .is_none_or(|token| token.start.line > first_line);
+        .is_none_or(|token| token.start.line > comment.start.line)
+}
+
+fn is_attached(comment: &Comment, tokens: &[Token]) -> bool {
+    let last_line = comment.end_line();
     let below = tokens.partition_point(|token| token.start.line <= last_line);
-    let is_above_code = tokens
+    tokens
         .get(below)
-        .is_some_and(|token| is_code_at(token, last_line + 1));
-    !is_header && !is_above_code
+        .is_some_and(|token| is_code_at(token, last_line + 1))
 }
 
 fn is_code_at(token: &Token, line: usize) -> bool {

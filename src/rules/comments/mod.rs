@@ -42,12 +42,17 @@ pub fn comments(source: &str) -> Vec<Comment> {
     let chars = code_chars(source);
     let mut comments = Vec::new();
     let mut index = 0;
-    while index < chars.len() {
+    while let Some((start, _)) = chars.get(index) {
         let end = comment_end(&chars, index);
         if end > index {
-            let text: String = chars[index..end].iter().map(|pair| pair.1).collect();
+            let text: String = chars
+                .iter()
+                .take(end)
+                .skip(index)
+                .map(|pair| pair.1)
+                .collect();
             comments.push(Comment {
-                start: chars[index].0,
+                start: *start,
                 shape: comment_shape(&text),
                 doc: doc_kind(&text),
                 text,
@@ -70,7 +75,8 @@ fn code_chars(source: &str) -> Vec<(LineColumn, char)> {
         if is_doc_comment {
             continue;
         }
-        for pair in chars[first..].iter_mut().take_while(|pair| pair.0 < end) {
+        let literal = chars.iter_mut().skip(first);
+        for pair in literal.take_while(|pair| pair.0 < end) {
             pair.1 = '_';
         }
     }
@@ -124,7 +130,7 @@ fn comment_end(chars: &[(LineColumn, char)], start: usize) -> usize {
 
 fn line_end(chars: &[(LineColumn, char)], start: usize) -> usize {
     let is_in_line = |pair: &&(LineColumn, char)| pair.1 != '\n';
-    start + chars[start..].iter().take_while(is_in_line).count()
+    start + chars.iter().skip(start).take_while(is_in_line).count()
 }
 
 fn block_end(chars: &[(LineColumn, char)], start: usize) -> usize {
@@ -174,11 +180,12 @@ fn doc_kind(text: &str) -> DocKind {
 }
 
 fn is_own_line(chars: &[(LineColumn, char)], start: usize, end: usize) -> bool {
-    let before = chars[..start]
+    let before = chars
         .iter()
+        .take(start)
         .rev()
         .take_while(|pair| pair.1 != '\n');
-    let after = chars[end..].iter().take_while(|pair| pair.1 != '\n');
+    let after = chars.iter().skip(end).take_while(|pair| pair.1 != '\n');
     before.chain(after).all(|pair| pair.1.is_whitespace())
 }
 
@@ -268,7 +275,7 @@ impl Comment {
             DocKind::Plain => "//".len(),
             DocKind::Outer | DocKind::Inner => "//!".len(),
         };
-        let body = &self.text[opener_len..];
+        let body = self.text.get(opener_len..).unwrap_or_default();
         match self.shape {
             CommentShape::Line => body,
             CommentShape::Block => body.strip_suffix("*/").unwrap_or(body),

@@ -23,6 +23,19 @@ fn main() {}
 }
 
 #[test]
+fn header_covers_every_import_in_its_group() {
+    let content = "\
+// standard crates
+use std::fs;
+use std::sync::Arc;
+
+fn main() {}
+";
+    let diags = check_content(content);
+    assert!(diags.is_empty(), "expected no diagnostics, got: {diags:?}");
+}
+
+#[test]
 fn wrong_group_order() {
     let content = "\
 // external crates

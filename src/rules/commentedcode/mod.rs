@@ -33,21 +33,25 @@ fn find_code(group: &[Comment]) -> Option<usize> {
 }
 
 fn code_start(run: &[Comment]) -> Option<usize> {
-    let start = if parse(run) == Parsed::Code {
+    let first = if parse(run) == Parsed::Code {
         run.iter()
-            .position(|comment| !code_text(comment).trim().is_empty())
+            .find(|comment| !code_text(comment).trim().is_empty())
     } else {
-        (0..run.len())
-            .filter(|&start| can_start_code(&run[start]))
-            .find(|&start| starts_code(&run[start..]))
+        run.iter()
+            .enumerate()
+            .filter(|(_, comment)| can_start_code(comment))
+            .find(|(index, _)| run.get(*index..).is_some_and(starts_code))
+            .map(|(_, comment)| comment)
     };
-    start.map(|start| run[start].start.line)
+    first.map(|comment| comment.start.line)
 }
 
 fn starts_code(run: &[Comment]) -> bool {
-    (1..=run.len())
-        .filter(|&end| end == 1 || end == run.len() || ends_statement(&run[end - 1]))
-        .map(|end| parse(&run[..end]))
+    (1..)
+        .zip(run)
+        .filter(|(end, comment)| *end == 1 || *end == run.len() || ends_statement(comment))
+        .filter_map(|(end, _)| run.get(..end))
+        .map(parse)
         .find(|parsed| *parsed != Parsed::NotCode)
         .is_some_and(|parsed| parsed == Parsed::Code)
 }
@@ -67,7 +71,8 @@ fn ends_statement(comment: &Comment) -> bool {
         .chain(block_comments)
         .map(|(index, _)| index)
         .chain([text.len()])
-        .any(|end| text[..end].trim_end().ends_with([';', '}']))
+        .filter_map(|end| text.get(..end))
+        .any(|code| code.trim_end().ends_with([';', '}']))
 }
 
 #[derive(PartialEq)]

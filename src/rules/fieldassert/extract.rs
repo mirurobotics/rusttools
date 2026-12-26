@@ -22,11 +22,9 @@ fn root_receiver_inner(expr: &syn::Expr, seen_field: bool) -> Option<String> {
             if !seen_field {
                 return None;
             }
-            if path.path.segments.len() == 1 {
-                Some(path.path.segments[0].ident.to_string())
-            } else {
-                None
-            }
+            let segments = &path.path.segments;
+            let only_segment = segments.first().filter(|_| segments.len() == 1);
+            only_segment.map(|segment| segment.ident.to_string())
         }
 
         _ => None,

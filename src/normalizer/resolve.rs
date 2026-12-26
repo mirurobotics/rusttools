@@ -19,7 +19,7 @@ pub(crate) struct ImportNode {
 
 impl ImportNode {
     pub(crate) fn insert(&mut self, path: &[String], kind: &LeafKind) {
-        if path.is_empty() {
+        let Some((segment, rest)) = path.split_first() else {
             match kind {
                 LeafKind::SelfImport => self.self_import = true,
                 LeafKind::Glob => self.glob = true,
@@ -28,12 +28,12 @@ impl ImportNode {
                 }
             }
             return;
-        }
+        };
 
         self.children
-            .entry(path[0].clone())
+            .entry(segment.clone())
             .or_default()
-            .insert(&path[1..], kind);
+            .insert(rest, kind);
     }
 
     pub(crate) fn merge(&mut self, other: ImportNode) {

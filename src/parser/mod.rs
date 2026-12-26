@@ -103,7 +103,7 @@ fn parse_block_item(lines: &[&str], i: usize, items: &mut Vec<ImportBlockItem>) 
 
 fn find_use_below_attrs(lines: &[&str], start: usize) -> Option<usize> {
     let is_attr = |line: &&&str| line.trim().starts_with("#[");
-    let use_index = start + lines[start..].iter().take_while(is_attr).count();
+    let use_index = start + lines.iter().skip(start).take_while(is_attr).count();
     let trimmed = lines.get(use_index)?.trim();
     (trimmed.starts_with("use ") || trimmed.starts_with("pub use ")).then_some(use_index)
 }
@@ -114,39 +114,36 @@ struct ParsedUse {
 }
 
 fn parse_use_statement(lines: &[&str], attrs_start: usize, start: usize) -> ParsedUse {
-    let first_line = lines[start];
     let mut text = String::new();
     let mut brace_depth: i32 = 0;
-    let mut i = start;
+    let mut next = start;
 
-    loop {
-        let line = lines[i];
+    for line in lines.iter().skip(start) {
         text.push_str(line);
         text.push('\n');
 
         brace_depth += brace_delta(line);
-        i += 1;
+        next += 1;
 
         if line.trim().ends_with(';') && brace_depth <= 0 {
             break;
         }
-        if i >= lines.len() {
-            break;
-        }
     }
 
-    let sort_key = extract_sort_key(first_line);
+    let sort_key = extract_sort_key(text.lines().next().unwrap_or_default());
     let stmt = UseStatement {
         text,
         line: start + 1,
         root_crate: sort_key.split("::").next().unwrap_or("").to_string(),
         sort_key,
-        attrs: lines[attrs_start..start]
+        attrs: lines
             .iter()
+            .take(start)
+            .skip(attrs_start)
             .map(|attr| attr.to_string())
             .collect(),
     };
-    ParsedUse { stmt, next: i }
+    ParsedUse { stmt, next }
 }
 
 fn brace_delta(line: &str) -> i32 {
@@ -160,16 +157,13 @@ fn brace_delta(line: &str) -> i32 {
 }
 
 fn skip_leading_prelude(lines: &[&str]) -> usize {
-    let mut i = 0;
-    while i < lines.len() {
-        let trimmed = lines[i].trim();
-        if trimmed.is_empty() || is_module_declaration(trimmed) || is_allow_marker(trimmed) {
-            i += 1;
-            continue;
-        }
-        break;
-    }
-    i
+    lines
+        .iter()
+        .map(|line| line.trim())
+        .take_while(|trimmed| {
+            trimmed.is_empty() || is_module_declaration(trimmed) || is_allow_marker(trimmed)
+        })
+        .count()
 }
 
 fn is_module_declaration(trimmed: &str) -> bool {
