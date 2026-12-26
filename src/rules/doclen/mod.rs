@@ -18,10 +18,7 @@ pub fn check(input: &Input) -> Vec<Diagnostic> {
     visitor
         .docs
         .chunk_by(is_same_doc)
-        .filter_map(|group| {
-            let first = group.first();
-            first.and_then(|doc| over_limit(doc, prose_line_count(group), input))
-        })
+        .filter_map(|group| over_limit(group, input))
         .filter(|diag| !is_allowed_on_line_or_previous(&lines, diag.line, NAME))
         .collect()
 }
@@ -122,17 +119,19 @@ fn is_same_doc(above: &Doc, below: &Doc) -> bool {
     above.owner == below.owner && above.placement == below.placement
 }
 
-fn over_limit(doc: &Doc, count: usize, input: &Input) -> Option<Diagnostic> {
-    let limit = match doc.placement {
+fn over_limit(group: &[Doc], input: &Input) -> Option<Diagnostic> {
+    let first = group.first()?;
+    let limit = match first.placement {
         DocPlacement::Module => input.limits.doclen_module,
         DocPlacement::Item => input.limits.doclen,
     };
+    let count = prose_line_count(group);
     if limit == 0 || count <= limit {
         return None;
     }
     Some(Diagnostic {
         file: input.path.to_path_buf(),
-        line: doc.line,
+        line: first.line,
         kind: NAME,
         message: format!("doc comment is {count} lines (limit {limit})"),
     })
