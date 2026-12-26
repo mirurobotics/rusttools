@@ -11,10 +11,35 @@ use crate::lint::*;
 // external crates
 use tempfile::tempdir;
 
-const CLIPPY_FIX_ARGS: &str = "clippy --fix --allow-dirty --all-targets -- -D warnings";
-const CLIPPY_ARGS: &str = "clippy --no-deps --all-targets -- -D warnings";
-const FIX_INVOCATIONS: [&str; 5] = ["fmt", "machete", "audit", CLIPPY_FIX_ARGS, CLIPPY_ARGS];
-const CHECK_INVOCATIONS: [&str; 4] = ["fmt -- --check", "machete", "audit", CLIPPY_ARGS];
+const CLIPPY_FIX_ARGS: &str = "clippy --fix --allow-dirty --all-targets -- \
+    -D warnings -A clippy::disallowed_macros";
+const CLIPPY_ARGS: &str = "clippy --no-deps --all-targets -- \
+    -D warnings -A clippy::disallowed_macros";
+const CLIPPY_PANICS_ARGS: &str = "clippy --no-deps -- \
+    -D clippy::panic \
+    -D clippy::unreachable \
+    -D clippy::todo \
+    -D clippy::unimplemented \
+    -D clippy::unwrap_used \
+    -D clippy::expect_used \
+    -D clippy::indexing_slicing \
+    -D clippy::string_slice \
+    -D clippy::disallowed_macros";
+const FIX_INVOCATIONS: [&str; 6] = [
+    "fmt",
+    "machete",
+    "audit",
+    CLIPPY_FIX_ARGS,
+    CLIPPY_ARGS,
+    CLIPPY_PANICS_ARGS,
+];
+const CHECK_INVOCATIONS: [&str; 5] = [
+    "fmt -- --check",
+    "machete",
+    "audit",
+    CLIPPY_ARGS,
+    CLIPPY_PANICS_ARGS,
+];
 
 const STEP_OUTPUT: &str = "\
 Running custom linter...

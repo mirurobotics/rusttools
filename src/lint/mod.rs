@@ -27,6 +27,8 @@ const CLIPPY_FIX: Invocation = &[
     "--",
     "-D",
     "warnings",
+    "-A",
+    "clippy::disallowed_macros",
 ];
 const CLIPPY: Invocation = &[
     "clippy",
@@ -35,6 +37,31 @@ const CLIPPY: Invocation = &[
     "--",
     "-D",
     "warnings",
+    "-A",
+    "clippy::disallowed_macros",
+];
+const CLIPPY_PANICS: Invocation = &[
+    "clippy",
+    "--no-deps",
+    "--",
+    "-D",
+    "clippy::panic",
+    "-D",
+    "clippy::unreachable",
+    "-D",
+    "clippy::todo",
+    "-D",
+    "clippy::unimplemented",
+    "-D",
+    "clippy::unwrap_used",
+    "-D",
+    "clippy::expect_used",
+    "-D",
+    "clippy::indexing_slicing",
+    "-D",
+    "clippy::string_slice",
+    "-D",
+    "clippy::disallowed_macros",
 ];
 
 #[derive(Args, Debug, PartialEq)]
@@ -136,9 +163,9 @@ fn run_custom_linter(
 
 fn cargo_steps(fix: bool, packages: &[String]) -> [(&'static str, Vec<Vec<&str>>); 4] {
     let (fmt, clippy) = if fix {
-        (FMT, vec![CLIPPY_FIX, CLIPPY])
+        (FMT, vec![CLIPPY_FIX, CLIPPY, CLIPPY_PANICS])
     } else {
-        (FMT_CHECK, vec![CLIPPY])
+        (FMT_CHECK, vec![CLIPPY, CLIPPY_PANICS])
     };
     let scoped = |invocation| with_packages(invocation, packages);
     [

@@ -67,7 +67,7 @@ Both subcommands run `cargo llvm-cov --json --manifest-path Cargo.toml` and appe
 | `--no-tightness` | off | Don't fail `covgate` when a `.covgate` minimum lags coverage |
 | `--tightness-tolerance <percent>` | 0.5 | Max gap in percentage points between coverage and a `.covgate` minimum |
 
-`lint-imports lint` runs the whole Rust lint suite from the repo root, with [cargo-machete](https://github.com/bnjbvr/cargo-machete) and [cargo-audit](https://github.com/rustsec/rustsec/tree/main/cargo-audit) installed: the custom linter above, `cargo fmt`, `cargo machete`, `cargo audit` and `cargo clippy --no-deps --all-targets -- -D warnings`. It runs every step even after one fails, prints how long each took, and fails naming the steps that failed. By default it fixes what it can: the custom linter runs as with `--fix`, `cargo fmt` rewrites files, and `cargo clippy --fix --allow-dirty --all-targets -- -D warnings` runs before the clippy check, which is skipped if `clippy --fix` fails. It also takes the custom linter's `--config`, `--assert-paths` and threshold flags.
+`lint-imports lint` runs the whole Rust lint suite from the repo root, with [cargo-machete](https://github.com/bnjbvr/cargo-machete) and [cargo-audit](https://github.com/rustsec/rustsec/tree/main/cargo-audit) installed: the custom linter above, `cargo fmt`, `cargo machete`, `cargo audit`, `cargo clippy --no-deps --all-targets` with warnings denied, and a second `cargo clippy` pass that [bans panics](#panics) outside tests. It runs every step even after one fails, prints how long each took, and fails naming the steps that failed. By default it fixes what it can: the custom linter runs as with `--fix`, `cargo fmt` rewrites files, and `cargo clippy --fix --allow-dirty --all-targets` runs before the clippy checks. If one clippy command fails, those after it are skipped. It also takes the custom linter's `--config`, `--assert-paths` and threshold flags.
 
 | Flag | Default | Purpose |
 | --- | --- | --- |
@@ -84,6 +84,14 @@ assert_paths = ["app"]
 packages = ["app"]
 ```
 
+## Panics
+
+`lint-imports lint` denies these clippy lints in libraries, binaries and build scripts, but not in tests, benches or examples: `panic`, `unreachable`, `todo`, `unimplemented`, `unwrap_used`, `expect_used`, `indexing_slicing` and `string_slice`. Return an error, or use `get` and match on the `Option`.
+
+It denies `disallowed_macros` there too. To ban `assert!`, `assert_eq!`, `assert_ne!` and their `debug_` forms, copy `disallowed-macros` from [`clippy.toml`](clippy.toml) into the consuming repo; tests can still use anything on that list.
+
+If a panic is the only right behavior, put `#[expect(clippy::<lint>, reason = "...")]` on the smallest item that needs it.
+
 ## Rules covered by clippy and rustc
 
 Some gotools rules already exist in clippy or rustc, so rusttools doesn't reimplement them. rusttools enforces them on itself; copy the `[lints.rust]` and `[lints.clippy]` tables from its [`Cargo.toml`](Cargo.toml) and its [`clippy.toml`](clippy.toml) into each consuming repo. In a workspace, put them under `[workspace.lints.rust]` and `[workspace.lints.clippy]` in the root manifest and add `lints.workspace = true` to each member; cargo ignores a `[lints]` table in a virtual manifest.
@@ -91,7 +99,6 @@ Some gotools rules already exist in clippy or rustc, so rusttools doesn't reimpl
 | gotools rule | Lint |
 | --- | --- |
 | `paramcount` | `too_many_arguments` |
-| `typeassert` | `unwrap_used`, `expect_used` |
 | `nofmt` | `print_stdout`, `print_stderr`, `dbg_macro` |
 
 rustfmt covers gotools' `collapse`, `funcsig` and `funcinline`, and `linelen` only in part: it leaves long string literals, comments and some macro bodies unbroken.
