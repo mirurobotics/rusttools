@@ -11,10 +11,8 @@ use crate::lint::*;
 // external crates
 use tempfile::tempdir;
 
-const CLIPPY_FIX_ARGS: &str = "clippy --fix --allow-dirty --all-targets -- \
-    -D warnings -A clippy::disallowed_macros";
-const CLIPPY_ARGS: &str = "clippy --no-deps --all-targets -- \
-    -D warnings -A clippy::disallowed_macros";
+const CLIPPY_FIX_ARGS: &str = "clippy --fix --allow-dirty --all-targets -- -D warnings";
+const CLIPPY_ARGS: &str = "clippy --no-deps --all-targets -- -D warnings";
 const CLIPPY_PANICS_ARGS: &str = "clippy --no-deps -- \
     -D clippy::panic \
     -D clippy::unreachable \

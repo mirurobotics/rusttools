@@ -27,8 +27,6 @@ const CLIPPY_FIX: Invocation = &[
     "--",
     "-D",
     "warnings",
-    "-A",
-    "clippy::disallowed_macros",
 ];
 const CLIPPY: Invocation = &[
     "clippy",
@@ -37,8 +35,6 @@ const CLIPPY: Invocation = &[
     "--",
     "-D",
     "warnings",
-    "-A",
-    "clippy::disallowed_macros",
 ];
 const CLIPPY_PANICS: Invocation = &[
     "clippy",

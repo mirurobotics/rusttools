@@ -22,6 +22,7 @@ static_mut_refs = "deny"
 
 [lints.clippy]
 too_many_arguments = "deny"
+disallowed_macros = "allow"
 print_stdout = "deny"
 print_stderr = "deny"
 dbg_macro = "deny"

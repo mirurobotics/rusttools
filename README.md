@@ -88,7 +88,7 @@ packages = ["app"]
 
 `lint-imports lint` denies these clippy lints in libraries, binaries and build scripts, but not in tests, benches or examples: `panic`, `unreachable`, `todo`, `unimplemented`, `unwrap_used`, `expect_used`, `indexing_slicing` and `string_slice`. Return an error, or use `get` and match on the `Option`.
 
-It denies `disallowed_macros` there too. To ban `assert!`, `assert_eq!`, `assert_ne!` and their `debug_` forms, copy `disallowed-macros` from [`clippy.toml`](clippy.toml) into the consuming repo; tests can still use anything on that list.
+It denies `disallowed_macros` there too. To ban `assert!`, `assert_eq!`, `assert_ne!` and their `debug_` forms, copy `disallowed-macros` from [`clippy.toml`](clippy.toml) into the consuming repo and set `disallowed_macros = "allow"` in its `[lints.clippy]`, so tests can still assert.
 
 If a panic is the only right behavior, put `#[expect(clippy::<lint>, reason = "...")]` on the smallest item that needs it.
 
