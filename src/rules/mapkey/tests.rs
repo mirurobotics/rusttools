@@ -22,6 +22,15 @@ type Names = std::
 }
 
 #[test]
+fn message_names_map_and_key_without_reference() {
+    let expected = "`BTreeMap` is keyed by a plain `str`; \
+                    name the key type, such as `type DeviceID = String`";
+    let diagnostics = check("type Names<'a> = BTreeMap<&'a str, u8>;\n");
+    assert_eq!(vec![1], lines(&diagnostics));
+    assert_eq!(expected, diagnostics[0].message);
+}
+
+#[test]
 fn every_built_in_key_reported() {
     let cases = [
         "String", "str", "char", "bool", "isize", "usize", "i8", "i16", "i32", "i64", "i128",
@@ -99,6 +108,16 @@ type Outer = HashMap<
 type Inner = HashMap<DeviceID, HashMap<String, Device>>;
 ";
     assert_eq!(vec![1, 3, 5], lines(&check(source)));
+}
+
+#[test]
+fn map_inside_macro_not_reported() {
+    let source = "\
+fn run() {
+    let tables = vec![HashMap::<String, u8>::new()];
+}
+";
+    assert!(check(source).is_empty());
 }
 
 #[test]
