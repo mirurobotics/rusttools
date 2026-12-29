@@ -11,6 +11,8 @@ use proc_macro2::{TokenStream, TokenTree};
 
 pub const NAME: &str = "field-by-field-assert";
 
+type Receiver = String;
+
 pub fn check(input: &Input) -> Vec<Diagnostic> {
     let mut diagnostics = Vec::new();
     collect_from_items(&input.ast.items, input, &mut diagnostics);
@@ -51,11 +53,11 @@ fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Dia
         return;
     }
 
-    let mut records: Vec<(String, usize)> = Vec::new();
+    let mut records: Vec<(Receiver, usize)> = Vec::new();
 
     collect_assert_eqs_from_stmts(&item_fn.block.stmts, &mut records);
 
-    let mut groups: HashMap<String, AssertGroup> = HashMap::new();
+    let mut groups: HashMap<Receiver, AssertGroup> = HashMap::new();
     for (receiver, line) in records {
         let group = groups.entry(receiver).or_insert(AssertGroup {
             first_line: line,

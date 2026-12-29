@@ -9,6 +9,8 @@ use syn::visit::Visit;
 
 pub const NAME: &str = "funcorder";
 
+type FunctionKey<'a> = &'a str;
+
 struct Function {
     name: String,
     line: usize,
@@ -23,7 +25,7 @@ struct References<'a> {
 
 struct Graph<'a> {
     functions: &'a [Function],
-    index: HashMap<&'a str, Vec<&'a Function>>,
+    index: HashMap<FunctionKey<'a>, Vec<&'a Function>>,
 }
 
 pub fn check(input: &Input) -> Vec<Diagnostic> {
@@ -212,7 +214,7 @@ fn is_self(expr: &syn::Expr) -> bool {
 
 impl<'a> Graph<'a> {
     fn new(functions: &'a [Function]) -> Self {
-        let mut index: HashMap<&str, Vec<&Function>> = HashMap::new();
+        let mut index: HashMap<FunctionKey, Vec<&Function>> = HashMap::new();
         for function in functions {
             index
                 .entry(function.name.as_str())
