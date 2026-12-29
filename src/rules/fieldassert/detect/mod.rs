@@ -53,7 +53,7 @@ fn check_test_fn(item_fn: &syn::ItemFn, input: &Input, diagnostics: &mut Vec<Dia
         return;
     }
 
-    let mut records: Vec<(Receiver, usize)> = Vec::new();
+    let mut records: Vec<(String, usize)> = Vec::new();
 
     collect_assert_eqs_from_stmts(&item_fn.block.stmts, &mut records);
 
