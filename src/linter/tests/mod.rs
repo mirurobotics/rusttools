@@ -7,6 +7,7 @@ mod funccomment;
 mod funcorder;
 mod genericname;
 mod imports;
+mod mapkey;
 mod mutableglobal;
 mod namelen;
 mod nestdepth;

@@ -9,12 +9,15 @@ use crate::parser::UseStatement;
 // external crates
 use syn::{Ident, ItemUse, UseTree};
 
+type Anchor = String;
+type Segment = String;
+
 #[derive(Debug, Clone, Default)]
 pub(crate) struct ImportNode {
     pub(crate) self_import: bool,
     pub(crate) glob: bool,
     pub(crate) renames: BTreeSet<String>,
-    pub(crate) children: BTreeMap<String, ImportNode>,
+    pub(crate) children: BTreeMap<Segment, ImportNode>,
 }
 
 impl ImportNode {
@@ -62,7 +65,7 @@ struct FlatLeaf {
 
 #[derive(Debug)]
 pub(crate) struct ResolvedEntry {
-    pub(crate) anchor: String,
+    pub(crate) anchor: Anchor,
     pub(crate) line: usize,
     pub(crate) needs_rewrite: bool,
     pub(crate) tree: ImportNode,
@@ -97,8 +100,8 @@ pub(crate) fn resolve_statements<'a>(
 
 pub(crate) fn collect_groups<'a>(
     resolutions: &[StatementResolution<'a>],
-) -> BTreeMap<String, AnchorGroup<'a>> {
-    let mut groups: BTreeMap<String, AnchorGroup<'a>> = BTreeMap::new();
+) -> BTreeMap<Anchor, AnchorGroup<'a>> {
+    let mut groups: BTreeMap<Anchor, AnchorGroup<'a>> = BTreeMap::new();
 
     for resolution in resolutions {
         let Some(entries) = &resolution.entries else {
@@ -145,7 +148,7 @@ pub(crate) fn resolve_entries(file: &Path, stmt: &UseStatement) -> Option<Vec<Re
     let mut prefix = Vec::new();
     flatten_use_tree(&item.tree, &mut prefix, &mut flat_leaves);
 
-    let mut grouped: BTreeMap<String, ImportNode> = BTreeMap::new();
+    let mut grouped: BTreeMap<Anchor, ImportNode> = BTreeMap::new();
     for leaf in flat_leaves {
         let absolute_path = resolve_absolute_path(&ctx, &leaf.path)?;
         let (anchor, relative) = absolute_path.split_first()?;

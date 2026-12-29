@@ -1,8 +1,8 @@
 // internal crates
 use crate::rules::{
     commentedcode, doclen, docrestate, errfmt, fieldassert, filelen, funccomment, funclen,
-    funcorder, genericname, mutableglobal, namelen, nestdepth, privdoc, retvals, straycomment,
-    todoissue, varname, Diagnostic, Input,
+    funcorder, genericname, mapkey, mutableglobal, namelen, nestdepth, privdoc, retvals,
+    straycomment, todoissue, varname, Diagnostic, Input,
 };
 
 const ASSERT_PATH_RULES: &[Rule] = &[Rule::new(fieldassert::NAME, fieldassert::check)];
@@ -25,6 +25,7 @@ const PATH_RULES: &[Rule] = &[
     Rule::new(commentedcode::NAME, commentedcode::check),
     Rule::new(genericname::NAME, genericname::check),
     Rule::new(retvals::NAME, retvals::check),
+    Rule::new(mapkey::NAME, mapkey::check),
 ];
 
 pub fn validate_exclude(exclude: &[String]) -> Result<(), String> {
