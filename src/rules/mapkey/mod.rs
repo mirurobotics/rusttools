@@ -73,9 +73,8 @@ fn built_in_name(key: &syn::Type) -> Option<&syn::Ident> {
     match key {
         syn::Type::Reference(reference) => built_in_name(&reference.elem),
         syn::Type::Path(node) => {
-            let name = &node.path.segments.last()?.ident;
-            let is_built_in = BUILT_INS.iter().any(|built_in| name == built_in);
-            is_built_in.then_some(name)
+            let name = node.path.segments.last().map(|segment| &segment.ident);
+            name.filter(|name| BUILT_INS.iter().any(|built_in| *name == built_in))
         }
         _ => None,
     }
