@@ -11,7 +11,7 @@ pub const NAME: &str = "mapkey";
 const MAPS: &[&str] = &["HashMap", "BTreeMap"];
 const BUILT_INS: &[&str] = &[
     "String", "str", "char", "bool", "isize", "usize", "i8", "i16", "i32", "i64", "i128", "u8",
-    "u16", "u32", "u64", "u128", "f32", "f64",
+    "u16", "u32", "u64", "u128",
 ];
 const HINT: &str = "name the key type, such as `type DeviceID = String`";
 
